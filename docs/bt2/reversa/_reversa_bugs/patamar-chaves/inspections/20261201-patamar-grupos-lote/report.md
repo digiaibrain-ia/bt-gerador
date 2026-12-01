@@ -1,6 +1,6 @@
 # Inspeção em profundidade: Patamar, grupos de chaves e comando em lote (medidor 1.10.234)
 
-Skill: `reversa-depth-inspection` (Sandeco, Reversa 1.3.6), seguida à mão neste espaço isolado. Data: 01/12/2026. Commit inspecionado: `0e87606`. Só diagnóstico: nada foi corrigido e nenhum bug foi registrado ainda (aguarda a escolha do Reginaldo, passo 3 da skill).
+Skill: `reversa-depth-inspection` (Sandeco, Reversa 1.3.6), seguida à mão neste espaço isolado. Data: 01/12/2026. Commit inspecionado: `0e87606`. Só diagnóstico: nada foi corrigido e os 4 candidatos foram aceitos pelo Reginaldo e registrados em `../../bugs/` (ver `generated/index.md`).
 Execução das lentes: em sequência pelo mesmo agente (a skill permite quando não há subagentes paralelos). Lente condicional de segurança/autorização: **não ativada** (sem sinal no mapa; a guarda D3 do fluxo não mudou). Lentes de desempenho, configuração e observabilidade foram cobertas dentro das seis obrigatórias.
 
 ## 1. Mapa da feature
@@ -20,7 +20,7 @@ Execução das lentes: em sequência pelo mesmo agente (a skill permite quando n
 
 ### Estados de erro e edge cases
 
-- **F-ERR-01** · severidade **alta** · confiança **alta** · **CONFIRMADO por reprodução** · `promoted_to: null` (aguarda escolha)
+- **F-ERR-01** · severidade **alta** · confiança **alta** · **CONFIRMADO por reprodução** · `promoted_to: BUG-20261201-RH3K`
   **"Abrir TODAS" (e a parada por DSE sem resposta e o degrau de 0 %) não abrem as chaves que têm comando em voo; com o lote isso dura até 6 s e atinge até 3 chaves.**
   - Esperado (spec): `MANUAL_GUIADO_v0.5.md` item 3: o botão "abre todas as chaves comandadas nos dois bancos, sem esperar o plano; é o mesmo ato da proteção 'DSE cai...'".
   - Real: `derrubaTudo()` (`33_patamar_guiado.js:296`) clica UMA vez em cada chave comandada; o clique (`31_chaves_e_bancos_painel.js:741-743`) retorna com "Comando anterior desta chave ainda em envio" se a chave está em `CH_PEND` e o envio tem menos de 12 s. Um lote mantém até 3 chaves em `CH_PEND` pelo tempo do POST (até a janela de 6 s do lote). Nada reabre essas chaves depois.
@@ -28,7 +28,7 @@ Execução das lentes: em sequência pelo mesmo agente (a skill permite quando n
   - Observações: a causa existe desde o clique chave a chave (guarda de 12 s); o lote e as janelas maiores (233/234 e fluxos v3.14/v3.13) aumentam o tempo e o número de chaves expostas. As proteções do PLC por perda de comunicação (FB101 zera `CbLigar`, vigia do HTML) não cobrem falha do DSE nem o degrau de 0 %.
   - Sinais: `operational-risk`. Carga de potência desacoplada nos testes de bancada reduz o risco; com gerador acoplado seria carga ligada depois de um pedido de parada.
 
-- **F-ERR-02** · severidade **média** · confiança **média** (prova estática, caminho causal completo; não reproduzido em execução) · `promoted_to: null`
+- **F-ERR-02** · severidade **média** · confiança **média** (prova estática, caminho causal completo; não reproduzido em execução) · `promoted_to: BUG-20261201-BOGP`
   **Um novo "Aplicar" enquanto um grupo está em voo deixa chaves do novo plano sem comando.**
   - Caminho: `lotaGrupo` chama `CH_LOTE`, que devolve `false` se qualquer chave do grupo está em `CH_PEND` (`31:786`); o plano B (`clicaGrupo`) clica, e o clique ignora a chave em envio (mesma guarda `31:741-743`). A chave é pulada em silêncio (só uma mensagem de 3 s) e o plano segue.
   - Evidência de que ocorre na prática: no log de 17/11 houve 4 cliques em "Aplicar" em 1,6 s (18:17:39.823, 18:17:39.975, 18:17:41.225, 18:17:41.423; `bt2_logs_20261130_212742.md`, linhas 1171 a 1174).
@@ -42,14 +42,14 @@ Execução das lentes: em sequência pelo mesmo agente (a skill permite quando n
 
 ### Concorrência e consistência
 
-- **F-CONC-01** · severidade **média** · confiança **média** (aritmética sobre o código; depende de PLC lento) · `promoted_to: null`
+- **F-CONC-01** · severidade **média** · confiança **média** (aritmética sobre o código; depende de PLC lento) · `promoted_to: BUG-20261201-6427`
   **A duração estimada do plano não acompanha a duração real, e o FB mãe julga a etapa com base na estimativa.**
   - A estimativa usa 0,7 s por grupo no lote (`33_patamar_guiado.js:200`, `tCmdS`). A janela real de cada grupo pode chegar a 6 s (fluxos v3.14/v3.13).
   - O FB mãe passa a CONFIRMANDO quando `dt >= planoS` (`fbs_virtuais_v0.13.js:169`) e declara FALHA 20 s depois (`:55`, `:175`). Exemplo: 6 grupos, 6 s cada = 36 s reais; estimativa de 8,5 s mais 20 s = 28,5 s: FALHA com comandos ainda em andamento, e o Auto para (cascata de 30/11).
   - O cronômetro da etapa só espera o plano se há sub-degraus (`:231`, `escAte=pl.nSub>1?...:0`), e também pela estimativa.
   - Esperado: o FB mãe só julgar depois que os grupos terminarem.
 
-- **F-CONC-02** · severidade **baixa** · confiança **alta** · `promoted_to: null`
+- **F-CONC-02** · severidade **baixa** · confiança **alta** · `promoted_to: BUG-20261201-OYRK`
   `CH_LOTE_USAVEL()` (`31:780`) é global: um 404 de UM banco (fluxo antigo só nele) desliga o lote nos dois bancos, inclusive no que tem a rota; o Patamar cai no plano B com no máximo 2 por grupo. É seguro, mas faz perder o ganho sem aviso claro.
 
 ### Contratos e integrações

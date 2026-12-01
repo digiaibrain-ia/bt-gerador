@@ -221,3 +221,10 @@ Documentos (.md/.scl) foram limpos: IPs viraram [IP_1515], [IP_ET200], [IP_PC_BT
 - **BK-FBV-01 (Alta):** depois de FALHA de confirmacao o FB mae nao reaplica nada ate rearma(); o 107 % e o 0 % ficaram sem comando automatico. Na etapa 0 % as chaves deveriam abrir mesmo em FALHA; e o "Rearmar" precisa ficar visivel.
 - **BK-VERS-01 (Media):** o PC roda HTML 1.10.223 e fluxos chaves-56 v3.7 / chaves-400 v3.6; o repositorio ja tem 1.10.231 e v3.13/v3.12. Antes de atualizar: backup, ordem do CLAUDE.md, PLC e Node-RED juntos.
 - Status: aberto. Nada alterado no PC, PLC ou Node-RED.
+
+## (01/12/2026) Inspecao Reversa do Patamar 1.10.234 (docs/bt2/reversa/_reversa_bugs/patamar-chaves)
+- **BK-LOTE-01 (Alta, seguranca operacional) = BUG-20261201-RH3K:** "Abrir TODAS", a parada por DSE sem resposta e o degrau de 0 % nao abrem chaves com comando em voo (guarda CH_PEND no clique); com o lote ficam ate 3 chaves ligadas por ate 6 s. REPRODUZIDO: `tests/integracao/fase4/zz_derruba_lote_em_voo.test.js` (todo).
+- **BK-LOTE-02 (Media) = BUG-20261201-BOGP:** novo Aplicar com grupo em voo pula chaves do novo plano em silencio (prova estatica; o duplo Aplicar aparece no log de 17/11).
+- **BK-FBV-02 (Media) = BUG-20261201-6427:** a estimativa de duracao do plano (0,7 s por grupo) ignora a janela real de ate 6 s; com PLC lento o FB mae declara FALHA com grupos em andamento.
+- **BK-LOTE-03 (Baixa) = BUG-20261201-OYRK:** um 404 do lote em um banco desliga o lote nos dois.
+- Status: abertos, nada corrigido, nada alterado no PC, PLC ou Node-RED. Correcao so com plano e OK do Reginaldo, em versao nova.
