@@ -1,0 +1,44 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plano de correção RH3K</title>
+<style>:root{color-scheme:dark}body{margin:0;background:#10151c;color:#e6edf5;font:14px/1.5 system-ui,sans-serif}main{max-width:980px;margin:0 auto;padding:18px}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 6px;color:#9fc4ff}
+.sub{color:#9aa7b6}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #2c3948;padding:5px 8px;text-align:left;vertical-align:top}th{color:#9aa7b6;font-size:12px}
+.pill{display:inline-block;border:1px solid #3b82f6;color:#9fc4ff;border-radius:10px;padding:0 8px;font-size:12px;margin-right:4px}.alta{border-color:#f87171;color:#fca5a5}.media{border-color:#fbbf24;color:#fcd34d}
+a{color:#7cb7ff}.card{background:#18202b;border:1px solid #2c3948;border-radius:10px;padding:10px 14px}svg{width:100%;height:auto}code{background:#1d2733;padding:0 4px;border-radius:4px}</style></head><body><main>
+<h1>Plano de correção · BUG #1 · BUG-20261201-RH3K</h1>
+<p class="sub">Contexto <b>patamar-chaves</b> · 01/12/2026 · <span class="pill alta">severidade alta</span><span class="pill">P1</span><span class="pill media">risco da mudança: média</span></p>
+<h2>1. Defeito e causa raiz <span class="pill">confirmada</span></h2>
+<div class="card"><p>"Abrir TODAS" (e a parada por DSE sem resposta e o degrau de 0 %) abre as chaves com <b>um clique por chave</b>. O clique ignora chave com comando em envio (<code>CH_PEND</code>, até 12 s). Com o lote (1.10.233/234, janela de 6 s), até 3 chaves ficam em envio e <b>terminam ligadas</b>. Variante: depois de um 504 a tela devolve a chave para "aberta" mas o PLC ainda pode aplicar.</p>
+<p>Evidência: <code>evidence/gate1-vermelho.txt</code> (R1, R2, R3 falham no código atual). Spec: <code>MANUAL_GUIADO_v0.5.md</code>, item 3.</p></div>
+<h2>2. Estratégia escolhida: correção direta</h2>
+<div class="card">Com PLC real, a emergência vira <b>abertura urgente</b>: 1 POST <code>/lote {desligar}</code> por banco (o fluxo já trata desligar como segurança), sem esperar vaga na fila do navegador, cancelando todo "ligar" que ainda esperava; inclui chaves comandadas, ligadas e de estado incerto. Fluxo antigo: chave a chave em paralelo. Debate multiagente dispensado (uma estratégia clara, sem divergência código x spec).</div>
+<h2>3. Correction Change Set proposto</h2>
+<table><tr><th>CHG</th><th>Tipo</th><th>Artefato</th><th>Propósito</th></tr>
+<tr><td>CHG-001</td><td>code</td><td><code>12_simulacao_demo.js</code></td><td>estado global de chave incerta</td></tr>
+<tr><td>CHG-002</td><td>code</td><td><code>31_chaves_e_bancos_painel.js</code></td><td>POST urgente, cancelamento de ligar na fila, marca de incerta, <code>CH_ABRE_URGENTE</code></td></tr>
+<tr><td>CHG-003</td><td>code</td><td><code>33_patamar_guiado.js</code></td><td><code>derrubaTudo</code> usa a abertura urgente (PLC real)</td></tr>
+<tr><td>CHG-004</td><td>documentation</td><td><code>versao.json</code>, <code>19_historico_de_versoes.js</code></td><td>versão 1.10.235 e histórico</td></tr>
+<tr><td>CHG-005</td><td>test</td><td><code>zz_abrir_urgente.test.js</code>, <code>abrir_todas_demo_local.js</code></td><td>reprodução e regressão</td></tr></table>
+<p class="sub">Só o medidor (.html) muda. Fluxos Node-RED e PLC: nada.</p>
+<h2>4. Testes planejados</h2>
+<table><tr><th>Teste</th><th>Prova</th></tr>
+<tr><td>R1 lote em voo</td><td>as 3 chaves do lote terminam abertas (reprodução)</td></tr>
+<tr><td>R2 estado incerto (504)</td><td>abre mesmo com a tela mostrando "aberta" (reprodução da variante)</td></tr>
+<tr><td>R3 fluxo antigo</td><td>sem <code>/lote</code>, com ligar ainda na fila do navegador: as 4 terminam abertas</td></tr>
+<tr><td>R4 clique do operador</td><td>continua ignorado em chave em envio (regressão: só a emergência passa por cima)</td></tr>
+<tr><td>Demo local e2e</td><td>Abrir TODAS continua abrindo no Demo (regressão)</td></tr></table>
+<h2>5. Riscos e o que fica de fora</h2>
+<div class="card"><ul><li><b>Corrida residual:</b> um "ligar" já enviado por outra conexão pode, em tese, chegar ao fluxo depois do desligar (milissegundos). Conferir na bancada.</li>
+<li>Mexe na fila de POST do navegador (prioridade e cancelamento) e em caminho de segurança: por isso risco médio e teste de bancada obrigatório, carga desacoplada.</li>
+<li>Fora desta correção: nova tentativa após 504 (BK-PLC-04), rearme do FB mãe (BK-FBV-01), estimativa de duração do plano (BUG-6427), novo Aplicar com grupo em voo (BUG-BOGP), lote por banco (BUG-OYRK), descida planejada do perfil gás.</li></ul></div>
+<h2>6. Mini-grafo do bug</h2>
+<svg viewBox="0 0 640 170" role="img" aria-label="Relações do bug RH3K"><g font-size="12" fill="#e6edf5"><rect x="240" y="60" width="160" height="46" rx="8" fill="#7f1d1d" stroke="#f87171"/><text x="320" y="80" text-anchor="middle">#1 RH3K</text><text x="320" y="96" text-anchor="middle" font-size="11">Abrir TODAS x lote em voo</text>
+<a href="../BUG-20261201-BOGP-novo-aplicar-com-grupo-em-voo-pula-chaves/bug.md"><rect x="20" y="20" width="170" height="46" rx="8" fill="#1d2733" stroke="#3b82f6"/><text x="105" y="40" text-anchor="middle">#2 BOGP</text><text x="105" y="56" text-anchor="middle" font-size="11">Aplicar com grupo em voo</text></a>
+<a href="../BUG-20261201-6427-estimativa-do-plano-menor-que-o-tempo-real-leva-a-falha-do-fb-mae/bug.md"><rect x="450" y="20" width="170" height="46" rx="8" fill="#1d2733" stroke="#3b82f6"/><text x="535" y="40" text-anchor="middle">#3 6427</text><text x="535" y="56" text-anchor="middle" font-size="11">Estimativa x tempo real</text></a>
+<line x1="190" y1="50" x2="240" y2="75" stroke="#7a8aa0" stroke-dasharray="4 3"/><line x1="450" y1="50" x2="400" y2="75" stroke="#7a8aa0" stroke-dasharray="4 3"/>
+<text x="320" y="150" text-anchor="middle" fill="#9aa7b6" font-size="11">tracejado = related-to (proposed)</text></g></svg>
+<h2>7. Matriz de relações</h2>
+<table><tr><th>Origem</th><th>Tipo</th><th>Destino</th><th>Estado</th></tr>
+<tr><td><a href="../BUG-20261201-BOGP-novo-aplicar-com-grupo-em-voo-pula-chaves/bug.md">BUG-20261201-BOGP</a></td><td>related-to</td><td><b>RH3K</b></td><td>proposed</td></tr>
+<tr><td><a href="../BUG-20261201-6427-estimativa-do-plano-menor-que-o-tempo-real-leva-a-falha-do-fb-mae/bug.md">BUG-20261201-6427</a></td><td>related-to</td><td><b>RH3K</b></td><td>proposed</td></tr></table>
+<h2>8. Ordem de correção</h2><p>RH3K primeiro (segurança). Depois 6427 e BOGP, que dependem de decisão sobre retentativa e rearme (backlog).</p>
+<p class="sub">Aprovação: o Reginaldo pediu "pode corrigir se a skill valida" em 01/12/2026; os gates 1 e 2 foram executados em worktree isolado (política de edição do legado: nada aplicado no projeto).</p>
+</main></body></html>

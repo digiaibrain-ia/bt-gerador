@@ -223,7 +223,7 @@ Documentos (.md/.scl) foram limpos: IPs viraram [IP_1515], [IP_ET200], [IP_PC_BT
 - Status: aberto. Nada alterado no PC, PLC ou Node-RED.
 
 ## (01/12/2026) Inspecao Reversa do Patamar 1.10.234 (docs/bt2/reversa/_reversa_bugs/patamar-chaves)
-- **BK-LOTE-01 (Alta, seguranca operacional) = BUG-20261201-RH3K:** "Abrir TODAS", a parada por DSE sem resposta e o degrau de 0 % nao abrem chaves com comando em voo (guarda CH_PEND no clique); com o lote ficam ate 3 chaves ligadas por ate 6 s. REPRODUZIDO: `tests/integracao/fase4/zz_derruba_lote_em_voo.test.js` (todo).
+- **BK-LOTE-01 (Alta, seguranca operacional) = BUG-20261201-RH3K:** "Abrir TODAS", a parada por DSE sem resposta e o degrau de 0 % nao abrem chaves com comando em voo (guarda CH_PEND no clique); com o lote ficam ate 3 chaves ligadas por ate 6 s. REPRODUZIDO: `tests/integracao/fase4/zz_derruba_lote_em_voo.test.js` (todo). **01/12: correcao pronta e validada em PLC simulado no medidor 1.10.235 (`docs/bt2/reversa/_reversa_bugs/patamar-chaves/bugs/BUG-20261201-RH3K-*/fix/`), AINDA NAO aplicada nos arquivos do projeto (politica de edicao do legado da skill) e sem teste de bancada.**
 - **BK-LOTE-02 (Media) = BUG-20261201-BOGP:** novo Aplicar com grupo em voo pula chaves do novo plano em silencio (prova estatica; o duplo Aplicar aparece no log de 17/11).
 - **BK-FBV-02 (Media) = BUG-20261201-6427:** a estimativa de duracao do plano (0,7 s por grupo) ignora a janela real de ate 6 s; com PLC lento o FB mae declara FALHA com grupos em andamento.
 - **BK-LOTE-03 (Baixa) = BUG-20261201-OYRK:** um 404 do lote em um banco desliga o lote nos dois.
