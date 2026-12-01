@@ -23,6 +23,7 @@
     ligaAntes:true,        // liga as chaves novas ANTES de tirar as antigas
     janelaS:1,             // segundos entre ligar as novas e desligar as antigas
     pausaSubS:1,           // segundos entre um sub-degrau e o próximo
+    espacoMs:500,          // v1.10.232: ms entre UMA chave e a próxima dentro do MESMO passo (0 = rajada, como antes). O fluxo leva ~0,6 s por comando e a confirmação vence em 2 s: rajada de 3+ chaves estourava (504). ASSUMIDO — a confirmar na bancada
     sobrePts:5,            // sobreposição máxima: enquanto as chaves antigas e as novas estão ligadas juntas, a carga pode passar do nível do sub-degrau em no máximo estes pontos % (ASSUMIDO — a confirmar)
     pesoMudanca:5,         // custo de trocar uma chave já ligada nos sub-degraus (alto = mantém o que já está ligado e só acrescenta; o rodízio só desempata). Interno.
     trechos:[{de:30,ate:50,passos:'5'},{de:50,ate:100,passos:'10'},{de:100,ate:107,passos:'3,4'}]   // passos em pontos %; vários separados por vírgula (o último se repete)
@@ -30,7 +31,7 @@
   /** Garante o formato certo mesmo com valor antigo/estranho guardado no navegador. */
   function escNorm(e){const p=ESC_PADRAO();if(!e||typeof e!=='object')return p;
     const n=(v,d)=>{v=+v;return isFinite(v)&&v>=0?v:d};
-    return{ativo:e.ativo!==false,ligaAntes:e.ligaAntes!==false,janelaS:n(e.janelaS,p.janelaS),pausaSubS:n(e.pausaSubS,p.pausaSubS),sobrePts:n(e.sobrePts,p.sobrePts),pesoMudanca:n(e.pesoMudanca,p.pesoMudanca),
+    return{ativo:e.ativo!==false,ligaAntes:e.ligaAntes!==false,janelaS:n(e.janelaS,p.janelaS),pausaSubS:n(e.pausaSubS,p.pausaSubS),espacoMs:n(e.espacoMs,p.espacoMs),sobrePts:n(e.sobrePts,p.sobrePts),pesoMudanca:n(e.pesoMudanca,p.pesoMudanca),
       trechos:p.trechos.map((t,i)=>({de:t.de,ate:t.ate,passos:(e.trechos&&e.trechos[i]&&typeof e.trechos[i].passos==='string')?e.trechos[i].passos:t.passos}))}}
   const listaPassos=txt=>String(txt==null?'':txt).split(/[;,\s]+/).map(Number).filter(n=>isFinite(n)&&n>0);
   const G={kw100:'',vFF:'',hz:'',pctLim:110,   // limite 110 % = ASSUMIDO (provisório, único para todos os geradores)
@@ -194,6 +195,7 @@
        Sem sub-degraus (plano comum) vale só o limite de segurança, como sempre. */
     const tetoDe=pct=>{let t=lim==null?Infinity:lim;if(inter.length&&pct!=null)t=Math.min(t,kw100*(pct+(+E.sobrePts||0))/100);return t};
     const passos=[],avisos=[];let tOff=0;prev=atual0;
+    const espS=(Math.max(0,+E.espacoMs||0))/1000,gasta=p=>Math.max(0,(p.liga.length+p.desliga.length)-1)*espS;   // v1.10.232: tempo que as chaves de UM passo levam para sair, uma a uma
     seq.forEach(item=>{
       const ent=Object.assign({},e,{atual:copia(prev),selecao:item.sel});
       const mk=la=>R.planoEntrada(Object.assign({},ent,{escalonamento:Object.assign({},base,{ligaAntes:la,janelaDesligaS:+E.janelaS||0})}));
@@ -203,11 +205,12 @@
         avisos.push((item.rot?'Sub-degrau '+item.rot:'Trecho final')+': ligar antes passaria de '+fmtKw(teto)+' kW (sobreposição); trocou as chaves no mesmo instante.');
         pl=mk(false);
       }
-      pl.passos.forEach(p=>passos.push({t:tOff+p.t,liga:p.liga,desliga:p.desliga,rot:item.rot||(inter.length?'final':null)}));
-      if(pl.passos.length)tOff+=pl.duracaoS+(+E.pausaSubS||0);
+      let extra=0;   // v1.10.232: cada passo empurra os seguintes pelo tempo que suas chaves levam para sair
+      pl.passos.forEach(p=>{passos.push({t:tOff+p.t+extra,liga:p.liga,desliga:p.desliga,rot:item.rot||(inter.length?'final':null)});extra+=gasta(p)});
+      if(pl.passos.length)tOff+=pl.duracaoS+extra+(+E.pausaSubS||0);
       prev=item.sel;
     });
-    G.plano={passos,finalSel:finSel,duracaoS:passos.length?passos[passos.length-1].t:0,avisos,nSub:seq.length,rots:inter.length?inter.map(x=>x+' %').join(' → ')+' → '+pctAlvo()+' %':''};
+    G.plano={passos,finalSel:finSel,duracaoS:passos.length?Math.round((passos[passos.length-1].t+gasta(passos[passos.length-1]))*1000)/1000:0,avisos,nSub:seq.length,rots:inter.length?inter.map(x=>x+' %').join(' → ')+' → '+pctAlvo()+' %':''};
   }
   const guardaAtual=()=>R.guarda(Object.assign(entrada(true),{selecao:selObj()}));
   let tm=[],escAte=0;   // escAte: até quando os sub-degraus estão em curso (ms); 0 = nenhum
@@ -229,8 +232,12 @@
        const lim=R.limiteKw(+G.kw100,+G.pctLim),idx=c=>off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;let tot=somaKw(cmdDe);
        p.desliga.forEach(c=>{if(cmdDe(idx(c)))tot-=kwEf(idx(c))});p.liga.forEach(c=>{if(!cmdDe(idx(c)))tot+=kwEf(idx(c))});
        if(lim!=null&&tot>lim+1e-9){G.msg='Interrompido: o passo '+(n+1)+' levaria a carga a '+fmtKw(tot)+' kW, acima do limite de segurança de '+fmtKw(lim)+' kW.';try{if(window.devObs)window.devObs.log('bco','sistema','Escalonador: passo interrompido pela guarda (transitório acima do limite)','falha',{passo:n+1,kw:tot,limite:lim})}catch(x){ /* ignorado: o log de desenvolvimento é opcional */ }desenha();return}}
-      p.desliga.forEach(c=>{const i=off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;if(cmdDe(i))clica(c.banco,c.idx)});
-      p.liga.forEach(c=>{const i=off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;if(!cmdDe(i))clica(c.banco,c.idx)});
+      {/* v1.10.232: UMA chave por vez, espacoMs entre elas (desliga primeiro, depois liga, como antes). O estado é conferido na hora de cada clique; derrubaTudo()/novo Aplicar cancelam os cliques que faltam (tm). */
+       const esp=Math.max(0,+G.esc.espacoMs||0);let k=0;
+       const agenda=(c,querLig)=>{const i=off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;if(!!cmdDe(i)===querLig)return;
+         const f=()=>{if(!!cmdDe(i)!==querLig)clica(c.banco,c.idx)};
+         if(k===0||esp===0)f();else tm.push(setTimeout(f,k*esp));k++};
+       p.desliga.forEach(c=>agenda(c,false));p.liga.forEach(c=>agenda(c,true))}
       if(n===pl.passos.length-1){G.msg='Aplicado: patamar '+pctAlvo()+' % ('+fmtKw(g2.total)+' kW). Aguarde a confirmação física das chaves.';
         if(window.GRAF_PUB)window.GRAF_PUB.marco('Guiado: '+pctAlvo()+' % → '+fmtKw(g2.total)+' kW')}
       desenha()};
@@ -295,7 +302,7 @@
     limpaPrevia:()=>{previaEt=null;sugere()},limpaTracejado:()=>{G.sug=sugVazio();pinta()},
     aplica:()=>{previaEt=null;aplica()},duracaoPlanoS:()=>G.plano?+G.plano.duracaoS||0:0,descarrega:m=>{const pf=perfilAtual();if(pf&&pf.descida)descarregaPerfil(m,pf);else derrubaTudo(m);G.sug=sugVazio();G.sel=Object.fromEntries(BANCOS.map(b=>[b.id,[]]));bancosAtivos().forEach(({b})=>{G.sel[b.id]=b.chaves.map(()=>false)});pinta()},derruba:m=>{derrubaTudo(m);G.sug=sugVazio();G.sel=Object.fromEntries(BANCOS.map(b=>[b.id,[]]));bancosAtivos().forEach(({b})=>{G.sel[b.id]=b.chaves.map(()=>false)});pinta()},
     extra:()=>{const m=window.DADOS_MODELO||{};return{pctLim:+G.pctLim,degrauKw:degrauKw(),pausaS:T.started?0:+G.pausa,tolDseS:+G.tolDseS,
-      escSig:JSON.stringify([G.esc.ativo,G.esc.ligaAntes,G.esc.janelaS,G.esc.pausaSubS,G.esc.sobrePts,G.esc.trechos.map(x=>x.passos),G.comb]),subTxt:(()=>{const p=pctsIntermediarios();return p.length?p.join(' → ')+' → '+pctAlvo()+' %':'sem sub-degraus'})(),
+      escSig:JSON.stringify([G.esc.ativo,G.esc.ligaAntes,G.esc.janelaS,G.esc.pausaSubS,G.esc.espacoMs,G.esc.sobrePts,G.esc.trechos.map(x=>x.passos),G.comb]),subTxt:(()=>{const p=pctsIntermediarios();return p.length?p.join(' → ')+' → '+pctAlvo()+' %':'sem sub-degraus'})(),
       menorChaveKw:Math.min(...bancosAtivos().flatMap(({b,bi})=>b.chaves.map((_,j)=>(DIS[off(bi)+j]||!bkLiberado(b.id))?Infinity:kwEf(off(bi)+j)))),
       nHabil:bancosAtivos().reduce((s,{b,bi})=>s+b.chaves.filter((_,j)=>!DIS[off(bi)+j]&&bkLiberado(b.id)).length,0),
       kwMed:MED.kw,vMed:MED.va,hzMed:MED.hz,kva:m.kVA,V:m.V,Hz:m.Hz,acion:Object.fromEntries(BANCOS.map(b=>[b.id,(RD[b.id].acion||[]).reduce((a,x)=>a+(x||0),0)]))}},
@@ -504,6 +511,7 @@
       '<label title="Liga as chaves novas ANTES de tirar as que não servem mais, para a carga nunca cair no meio da subida."><input data-gd="e" data-k="ligaAntes" type="checkbox"'+(E.ligaAntes?' checked':'')+' style="width:auto"> Ligar antes, desligar depois</label>'+
       '<label title="Tempo entre ligar as chaves novas e desligar as antigas.">Janela ligar→desligar (s) <input data-gd="e" data-k="janelaS" type="number" step="0.5" min="0" value="'+E.janelaS+'"></label>'+
       '<label title="Tempo entre um sub-degrau e o próximo.">Pausa entre sub-degraus (s) <input data-gd="e" data-k="pausaSubS" type="number" step="0.5" min="0" value="'+E.pausaSubS+'"></label>'+
+      '<label title="Tempo entre uma chave e a próxima dentro do mesmo passo. 0 = todas juntas (como antes). O fluxo leva cerca de 0,6 s por comando; com poucos ms em rajada de 3 ou mais chaves a confirmação do PLC (2 s) estoura.">Espaço entre chaves (ms) <input data-gd="e" data-k="espacoMs" type="number" step="100" min="0" value="'+E.espacoMs+'"></label>'+
       '<label title="Enquanto as chaves antigas e as novas estão ligadas juntas, a carga pode passar do nível do sub-degrau em no máximo estes pontos percentuais. Passou disso: aquele sub-degrau troca as chaves no mesmo instante.">Sobreposição máx. (pts) <input data-gd="e" data-k="sobrePts" type="number" step="0.5" min="0" value="'+E.sobrePts+'"></label>'+tr+'</div>';
   }
   /** Desenha a sugestão (borda tracejada) nas chaves do card Cargas. */
