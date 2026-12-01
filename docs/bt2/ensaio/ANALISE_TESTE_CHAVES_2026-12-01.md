@@ -35,3 +35,11 @@ chaves-56 v3.15, chaves-400 v3.14, chaves-550 v1.15, chaves-595 v1.15: reescrita
 
 ## Gerenciador de logs v1.10
 Botao "Marcar instante" + "Mostrar: tudo | so desde a marca": tabela, resumo, JSON, Markdown e PDF so com o que veio depois da marca; o JSON leva `filtro`. Teste: `tests/e2e/gerenciador_marca.js`.
+
+## Terceira rodada: fluxos com reescrita (teste_chaves_20261201_210214 + bt2_logs_20261201_180555)
+- Rapido, 56 passos, BC56 e BC400: **56 ok, 0 com 504, 0 perdidos** (antes: 48 ok, 8 com 504).
+- O log mostra `reescritas=1` em **8 comandos** (LOTE e LIGAR, nos dois bancos), todos terminando em 200 em 1,5 a 2,7 s (o normal e ~0,6 s). Mesma quantidade de perdas da rodada anterior (8): a reescrita nao reduz a causa, mas a mascara com seguranca.
+- Conclusao: a segunda escrita do mesmo comando, ~800 ms depois, pega sempre (8 de 8). Isso afasta "o PLC desfaz sempre o bit" e aponta para escrita que nao ficou na primeira tentativa (perdida no caminho ou sobrescrita naquele instante). Ainda nao separa as duas.
+- PLC em campo (foto do TIA): `fb101_ComEt200_v0.8`, `chamadas_v0.7`, `fb100_setupChaves_v0.4`, `db3000_BC56_Chaves_v0.3` (= `plc/bt2/entrega_1200_v0.8`). Em uma foto, FalhaPut/FalhaGet apareciam TRUE no FB101 do BC56 (StatusPut cortado): investigar.
+- Pendente: TIA Trace de `DB3000.cb.ligar[1..8]` (gatilho: qualquer mudanca) durante o Rapido no BC56. Se o bit sobe e cai = sobrescrita no 1515; se nunca sobe = escrita perdida antes do PLC.
+- Medicao: no BC400 o tempo "PLC cb" sai em passos de ~1 s (a leitura ciclica do BC400 e mais lenta que a do BC56): e resolucao da medida, nao atraso do PLC.
