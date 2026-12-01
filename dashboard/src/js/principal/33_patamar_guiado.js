@@ -24,7 +24,8 @@
     janelaS:1,             // segundos entre ligar as novas e desligar as antigas
     pausaSubS:1,           // segundos entre um sub-degrau e o próximo
     lote:true,             // v1.10.233: 1 POST por banco e por passo (rota /lote do Node-RED); sem a rota (fluxo antigo) cai sozinho no espaço entre chaves abaixo
-    espacoMs:500,          // v1.10.232: ms entre UMA chave e a próxima dentro do MESMO passo (0 = rajada, como antes). O fluxo leva ~0,6 s por comando e a confirmação vence em 2 s: rajada de 3+ chaves estourava (504). ASSUMIDO — a confirmar na bancada
+    grupo:3,               // v1.10.234: chaves que entram JUNTAS num mesmo grupo (2 a 3). 1 = chave a chave. Com Node-RED antigo (sem /lote) o grupo é limitado a 2.
+    espacoMs:1000,         // v1.10.234: ms de PAUSA entre um grupo e o próximo (conta depois que o PLC confirmou o grupo anterior). Antes (1.10.232): entre chaves, 500. ASSUMIDO — a confirmar na bancada
     sobrePts:5,            // sobreposição máxima: enquanto as chaves antigas e as novas estão ligadas juntas, a carga pode passar do nível do sub-degrau em no máximo estes pontos % (ASSUMIDO — a confirmar)
     pesoMudanca:5,         // custo de trocar uma chave já ligada nos sub-degraus (alto = mantém o que já está ligado e só acrescenta; o rodízio só desempata). Interno.
     trechos:[{de:30,ate:50,passos:'5'},{de:50,ate:100,passos:'10'},{de:100,ate:107,passos:'3,4'}]   // passos em pontos %; vários separados por vírgula (o último se repete)
@@ -32,7 +33,7 @@
   /** Garante o formato certo mesmo com valor antigo/estranho guardado no navegador. */
   function escNorm(e){const p=ESC_PADRAO();if(!e||typeof e!=='object')return p;
     const n=(v,d)=>{v=+v;return isFinite(v)&&v>=0?v:d};
-    return{ativo:e.ativo!==false,ligaAntes:e.ligaAntes!==false,janelaS:n(e.janelaS,p.janelaS),pausaSubS:n(e.pausaSubS,p.pausaSubS),lote:e.lote!==false,espacoMs:n(e.espacoMs,p.espacoMs),sobrePts:n(e.sobrePts,p.sobrePts),pesoMudanca:n(e.pesoMudanca,p.pesoMudanca),
+    return{ativo:e.ativo!==false,ligaAntes:e.ligaAntes!==false,janelaS:n(e.janelaS,p.janelaS),pausaSubS:n(e.pausaSubS,p.pausaSubS),lote:e.lote!==false,grupo:Math.max(1,Math.min(8,Math.round(n(e.grupo,p.grupo)))),espacoMs:n(e.espacoMs,p.espacoMs),sobrePts:n(e.sobrePts,p.sobrePts),pesoMudanca:n(e.pesoMudanca,p.pesoMudanca),
       trechos:p.trechos.map((t,i)=>({de:t.de,ate:t.ate,passos:(e.trechos&&e.trechos[i]&&typeof e.trechos[i].passos==='string')?e.trechos[i].passos:t.passos}))}}
   const listaPassos=txt=>String(txt==null?'':txt).split(/[;,\s]+/).map(Number).filter(n=>isFinite(n)&&n>0);
   const G={kw100:'',vFF:'',hz:'',pctLim:110,   // limite 110 % = ASSUMIDO (provisório, único para todos os geradores)
@@ -196,7 +197,8 @@
        Sem sub-degraus (plano comum) vale só o limite de segurança, como sempre. */
     const tetoDe=pct=>{let t=lim==null?Infinity:lim;if(inter.length&&pct!=null)t=Math.min(t,kw100*(pct+(+E.sobrePts||0))/100);return t};
     const passos=[],avisos=[];let tOff=0;prev=atual0;
-    const espS=(loteOn(E)?0:Math.max(0,+E.espacoMs||0))/1000,gasta=p=>Math.max(0,(p.liga.length+p.desliga.length)-1)*espS;   // v1.10.232: tempo que as chaves de UM passo levam para sair, uma a uma
+    const espS=Math.max(0,+E.espacoMs||0)/1000,tam=tamGrupo(E),tCmdS=loteOn(E)?0.7:1.5,   // v1.10.234: um passo entra em GRUPOS por banco; cada grupo ~0,7 s no lote (~1,5 s clique a clique) mais a pausa
+      gasta=p=>{const c={};p.liga.concat(p.desliga).forEach(x=>{c[x.banco]=(c[x.banco]||0)+1});const g=Math.max(0,...Object.values(c).map(n=>Math.ceil(n/tam)));return Math.max(0,g-1)*(espS+tCmdS)};
     seq.forEach(item=>{
       const ent=Object.assign({},e,{atual:copia(prev),selecao:item.sel});
       const mk=la=>R.planoEntrada(Object.assign({},ent,{escalonamento:Object.assign({},base,{ligaAntes:la,janelaDesligaS:+E.janelaS||0})}));
@@ -215,14 +217,15 @@
   }
   const guardaAtual=()=>R.guarda(Object.assign(entrada(true),{selecao:selObj()}));
   const loteOn=E=>!!E&&E.lote!==false&&typeof window.CH_LOTE_USAVEL==='function'&&window.CH_LOTE_USAVEL();   // v1.10.233: lote só com as chaves indo ao Node-RED e com a rota disponível
-  let tm=[],escAte=0;   // escAte: até quando os sub-degraus estão em curso (ms); 0 = nenhum
+  const tamGrupo=E=>{const g=Math.max(1,Math.round(+E.grupo||1)),real=typeof window.CH_PLC_ATIVO==='function'&&window.CH_PLC_ATIVO();return(real&&!loteOn(E))?Math.min(g,2):g};   // v1.10.234: sem lote e com Node-RED real, no máximo 2 por grupo (fila de ~0,6 s por comando x janela de 2 s)
+  let tm=[],escAte=0,escGer=0,escFila={};   // escGer: geração do plano em curso (Aplicar novo/Abrir TODAS invalidam as cadeias de grupos antigas); escFila: cadeia de grupos por banco (um passo só começa quando o anterior do mesmo banco terminou)   // escAte: até quando os sub-degraus estão em curso (ms); 0 = nenhum
   /** Executa o plano: cada passo clica nas chaves (mesmo caminho do operador). Rechecka a guarda antes de CADA passo. */
   function aplica(){
     {const m=semBancoMsg();if(m){G.msg=m;return desenha()}}   // v1.10.108
     if(patIdx()<0){G.msg='Escolha o patamar (%) antes de aplicar.';return desenha()}
     const g=guardaAtual();if(!g.ok){G.msg=g.mensagem;return desenha()}
     if(T.started&&!T.fim)APL_ET=Math.min(T.et,ETAPAS.length-1);   // v1.10.120: marca o patamar como aplicado (Manual: libera a mãe)
-    planoDe();tm.forEach(clearTimeout);tm=[];
+    planoDe();tm.forEach(clearTimeout);tm=[];escGer++;escFila={};
     {const fs=G.plano&&G.plano.finalSel;if(fs&&fs!==selObj()&&Object.keys(fs).every(k=>(G.sel[k]||[]).length===fs[k].length)){bancosAtivos().forEach(({b})=>{G.sel[b.id]=fs[b.id].slice();if(G.sug[b.id])G.sug[b.id]=fs[b.id].slice()});pinta()}}   // v1.10.106: a seleção final do plano (mesmo total) vira a seleção/tracejado
     const pl=G.plano;if(!pl.passos.length){G.msg='Nada a mudar: as chaves já estão como a seleção.';return desenha()}
     escAte=pl.nSub>1?Date.now()+pl.duracaoS*1000+500:0;
@@ -234,17 +237,21 @@
        const lim=R.limiteKw(+G.kw100,+G.pctLim),idx=c=>off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;let tot=somaKw(cmdDe);
        p.desliga.forEach(c=>{if(cmdDe(idx(c)))tot-=kwEf(idx(c))});p.liga.forEach(c=>{if(!cmdDe(idx(c)))tot+=kwEf(idx(c))});
        if(lim!=null&&tot>lim+1e-9){G.msg='Interrompido: o passo '+(n+1)+' levaria a carga a '+fmtKw(tot)+' kW, acima do limite de segurança de '+fmtKw(lim)+' kW.';try{if(window.devObs)window.devObs.log('bco','sistema','Escalonador: passo interrompido pela guarda (transitório acima do limite)','falha',{passo:n+1,kw:tot,limite:lim})}catch(x){ /* ignorado: o log de desenvolvimento é opcional */ }desenha();return}}
-      {/* v1.10.233: com Node-RED real e a rota /lote, cada BANCO recebe UM comando com todas as chaves do passo (o flow escreve desliga primeiro, depois liga). Sem a rota ou com qualquer guarda
-          do clique falhando, cai no caminho da 1.10.232: UMA chave por vez, espacoMs entre elas, estado conferido na hora de cada clique; derrubaTudo()/novo Aplicar cancelam os cliques que faltam (tm). */
-       const esp=Math.max(0,+G.esc.espacoMs||0),idxDe=c=>off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;
-       const clicaEsp=lista=>{let k=0;lista.forEach(([c,querLig])=>{const i=idxDe(c);if(!!cmdDe(i)===querLig)return;
-         const f=()=>{if(!!cmdDe(i)!==querLig)clica(c.banco,c.idx)};
-         if(k===0||esp===0)f();else tm.push(setTimeout(f,k*esp));k++})};
-       const todos=p.desliga.map(c=>[c,false]).concat(p.liga.map(c=>[c,true]));
-       if(loteOn(G.esc)){
-         const por={};todos.forEach(([c,q])=>{const i=idxDe(c);if(!!cmdDe(i)===q)return;const g=por[c.banco]||(por[c.banco]={lig:[],des:[],itens:[]});(q?g.lig:g.des).push(i);g.itens.push([c,q])});
-         Object.keys(por).forEach(bid=>{const g=por[bid];Promise.resolve(window.CH_LOTE(bid,g.lig,g.des)).then(ok=>{if(!ok)clicaEsp(g.itens)},()=>clicaEsp(g.itens))})
-       }else clicaEsp(todos)}
+      {/* v1.10.234: GRUPOS de chaves (pedido do Reginaldo): o passo NÃO entra chave a chave; entra em grupos de 2 a 3 (G.esc.grupo) por banco, com G.esc.espacoMs de pausa DEPOIS que o PLC confirmou o grupo anterior.
+          Com Node-RED real e a rota /lote, cada grupo é UM comando (CH_LOTE: desliga primeiro, depois liga; tudo ou nada). Sem a rota (fluxo antigo) ou se uma guarda do clique falhar, o grupo vai por cliques (máx. 2 juntos
+          com PLC real) e espera as chaves saírem do envio. Os bancos andam em paralelo; dentro de um banco os grupos andam em fila, inclusive entre passos. Abrir TODAS / novo Aplicar cancelam o que falta (escGer). */
+       const esp=Math.max(0,+G.esc.espacoMs||0),idxDe=c=>off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx,ger=escGer,vivo=()=>ger===escGer;
+       const dorme=ms=>new Promise(r=>tm.push(setTimeout(r,ms)));
+       const clicaGrupo=async itens=>{const idxs=[];itens.forEach(([c,q])=>{const i=idxDe(c);if(!!cmdDe(i)===q)return;if(vivo())clica(c.banco,c.idx);idxs.push(i)});
+         if(typeof window.CH_EM_VOO==='function'){const t0=Date.now();while(vivo()&&window.CH_EM_VOO(idxs)&&Date.now()-t0<12000)await dorme(100)}};
+       const lotaGrupo=async(bid,itens)=>{const lig=[],des=[];itens.forEach(([c,q])=>{const i=idxDe(c);if(!!cmdDe(i)===q)return;(q?lig:des).push(i)});if(!lig.length&&!des.length)return;
+         const ok=await Promise.resolve(window.CH_LOTE(bid,lig,des)).catch(()=>false);if(!ok&&vivo())await clicaGrupo(itens)};
+       const rodaBanco=async(bid,itens)=>{const tam=tamGrupo(G.esc);
+         for(let k=0;k<itens.length&&vivo();k+=tam){const g=itens.slice(k,k+tam);
+           if(loteOn(G.esc))await lotaGrupo(bid,g);else await clicaGrupo(g);
+           if(k+tam<itens.length&&vivo())await dorme(esp)}};
+       const por={};p.desliga.map(c=>[c,false]).concat(p.liga.map(c=>[c,true])).forEach(it=>{(por[it[0].banco]=por[it[0].banco]||[]).push(it)});
+       Object.keys(por).forEach(bid=>{escFila[bid]=(escFila[bid]||Promise.resolve()).then(()=>vivo()?rodaBanco(bid,por[bid]):0).catch(()=>{ /* ignorado: um grupo que falha já avisou na tela; o resto do plano segue */ })})}
       if(n===pl.passos.length-1){G.msg='Aplicado: patamar '+pctAlvo()+' % ('+fmtKw(g2.total)+' kW). Aguarde a confirmação física das chaves.';
         if(window.GRAF_PUB)window.GRAF_PUB.marco('Guiado: '+pctAlvo()+' % → '+fmtKw(g2.total)+' kW')}
       desenha()};
@@ -277,7 +284,7 @@
     return '<div class="pd-sec"><h4>Combustível do gerador</h4><div class="gd-row"><select data-gd="f" data-k="comb" aria-label="Combustível do gerador">'+Object.values(P.PERFIS).map(p=>'<option value="'+p.id+'"'+(p.id===cur.id?' selected':'')+'>'+esc(p.nome)+'</option>').join('')+'</select></div><div class="cat-i">'+esc(cur.resumo)+(P.ehDiesel(cur)?'':' Valores assumidos: confirmar com o datasheet do motor.')+'</div></div>'}
   /** Queda PLANEJADA de carga (etapa sem carga) em degraus, no perfil gas/biometano. Emergencia (DSE, limite) segue pela derrubaTudo(): imediata. */
   function descarregaPerfil(motivo,pf){
-    tm.forEach(clearTimeout);tm=[];escAte=Date.now()+36e5;
+    tm.forEach(clearTimeout);tm=[];escGer++;escFila={};escAte=Date.now()+36e5;
     const lig=[];BANCOS.forEach((b,bi)=>b.chaves.forEach((_,j)=>{const i=off(bi)+j;if(cmdDe(i))lig.push({id:i,kw:kwEf(i)})}));
     const pd=window.PERFIL_COMB.planoDescida(pf,+G.kw100,lig);
     if(!pd.grupos.length){escAte=0;G.msg=motivo;desenha();return}
@@ -287,7 +294,7 @@
     G.msg=motivo+' Descida em '+pd.grupos.length+' etapa(s) ('+pf.nome+').';if(typeof msgGer==='function')msgGer(G.msg,12000);desenha();
   }
   function derrubaTudo(motivo){
-    tm.forEach(clearTimeout);tm=[];escAte=0;
+    tm.forEach(clearTimeout);tm=[];escGer++;escFila={};escAte=0;
     BANCOS.forEach((b,bi)=>b.chaves.forEach((_,j)=>{const i=off(bi)+j;if(cmdDe(i)){const t=document.querySelector('#bancos .tile[data-i="'+i+'"]');if(t)t.click()}}));
     G.msg=motivo;if(typeof msgGer==='function')msgGer(motivo,12000);desenha();
   }
@@ -309,7 +316,7 @@
     limpaPrevia:()=>{previaEt=null;sugere()},limpaTracejado:()=>{G.sug=sugVazio();pinta()},
     aplica:()=>{previaEt=null;aplica()},duracaoPlanoS:()=>G.plano?+G.plano.duracaoS||0:0,descarrega:m=>{const pf=perfilAtual();if(pf&&pf.descida)descarregaPerfil(m,pf);else derrubaTudo(m);G.sug=sugVazio();G.sel=Object.fromEntries(BANCOS.map(b=>[b.id,[]]));bancosAtivos().forEach(({b})=>{G.sel[b.id]=b.chaves.map(()=>false)});pinta()},derruba:m=>{derrubaTudo(m);G.sug=sugVazio();G.sel=Object.fromEntries(BANCOS.map(b=>[b.id,[]]));bancosAtivos().forEach(({b})=>{G.sel[b.id]=b.chaves.map(()=>false)});pinta()},
     extra:()=>{const m=window.DADOS_MODELO||{};return{pctLim:+G.pctLim,degrauKw:degrauKw(),pausaS:T.started?0:+G.pausa,tolDseS:+G.tolDseS,
-      escSig:JSON.stringify([G.esc.ativo,G.esc.ligaAntes,G.esc.janelaS,G.esc.pausaSubS,G.esc.lote,G.esc.espacoMs,G.esc.sobrePts,G.esc.trechos.map(x=>x.passos),G.comb]),subTxt:(()=>{const p=pctsIntermediarios();return p.length?p.join(' → ')+' → '+pctAlvo()+' %':'sem sub-degraus'})(),
+      escSig:JSON.stringify([G.esc.ativo,G.esc.ligaAntes,G.esc.janelaS,G.esc.pausaSubS,G.esc.lote,G.esc.grupo,G.esc.espacoMs,G.esc.sobrePts,G.esc.trechos.map(x=>x.passos),G.comb]),subTxt:(()=>{const p=pctsIntermediarios();return p.length?p.join(' → ')+' → '+pctAlvo()+' %':'sem sub-degraus'})(),
       menorChaveKw:Math.min(...bancosAtivos().flatMap(({b,bi})=>b.chaves.map((_,j)=>(DIS[off(bi)+j]||!bkLiberado(b.id))?Infinity:kwEf(off(bi)+j)))),
       nHabil:bancosAtivos().reduce((s,{b,bi})=>s+b.chaves.filter((_,j)=>!DIS[off(bi)+j]&&bkLiberado(b.id)).length,0),
       kwMed:MED.kw,vMed:MED.va,hzMed:MED.hz,kva:m.kVA,V:m.V,Hz:m.Hz,acion:Object.fromEntries(BANCOS.map(b=>[b.id,(RD[b.id].acion||[]).reduce((a,x)=>a+(x||0),0)]))}},
@@ -519,7 +526,8 @@
       '<label title="Tempo entre ligar as chaves novas e desligar as antigas.">Janela ligar→desligar (s) <input data-gd="e" data-k="janelaS" type="number" step="0.5" min="0" value="'+E.janelaS+'"></label>'+
       '<label title="Tempo entre um sub-degrau e o próximo.">Pausa entre sub-degraus (s) <input data-gd="e" data-k="pausaSubS" type="number" step="0.5" min="0" value="'+E.pausaSubS+'"></label>'+
       '<label title="Um comando por banco e por passo (rota /lote do Node-RED: chaves-56 a partir da v3.13, chaves-400 a partir da v3.12). Com Node-RED mais antigo o medidor volta sozinho a comandar chave a chave."><input data-gd="e" data-k="lote" type="checkbox"'+(E.lote?' checked':'')+' style="width:auto"> Comando em lote (1 por banco)</label>'+
-      '<label title="Tempo entre uma chave e a próxima dentro do mesmo passo. 0 = todas juntas (como antes). O fluxo leva cerca de 0,6 s por comando; com poucos ms em rajada de 3 ou mais chaves a confirmação do PLC (2 s) estoura.">Espaço entre chaves, sem lote (ms) <input data-gd="e" data-k="espacoMs" type="number" step="100" min="0" value="'+E.espacoMs+'"></label>'+
+      '<label title="Quantas chaves entram juntas num mesmo grupo (2 a 3 é o recomendado). 1 = chave a chave. Com Node-RED antigo (sem o comando em lote) o medidor usa no máximo 2.">Chaves por grupo <input data-gd="e" data-k="grupo" type="number" step="1" min="1" max="8" value="'+E.grupo+'"></label>'+
+      '<label title="Pausa entre um grupo e o próximo, contada depois que o PLC confirmou o grupo anterior. O Patamar espera esse tempo antes de entrar com as próximas chaves.">Tempo entre grupos (ms) <input data-gd="e" data-k="espacoMs" type="number" step="100" min="0" value="'+E.espacoMs+'"></label>'+
       '<label title="Enquanto as chaves antigas e as novas estão ligadas juntas, a carga pode passar do nível do sub-degrau em no máximo estes pontos percentuais. Passou disso: aquele sub-degrau troca as chaves no mesmo instante.">Sobreposição máx. (pts) <input data-gd="e" data-k="sobrePts" type="number" step="0.5" min="0" value="'+E.sobrePts+'"></label>'+tr+'</div>';
   }
   /** Desenha a sugestão (borda tracejada) nas chaves do card Cargas. */
