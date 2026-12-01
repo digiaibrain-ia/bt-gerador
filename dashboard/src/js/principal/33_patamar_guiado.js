@@ -295,7 +295,16 @@
   }
   function derrubaTudo(motivo){
     tm.forEach(clearTimeout);tm=[];escGer++;escFila={};escAte=0;
-    BANCOS.forEach((b,bi)=>b.chaves.forEach((_,j)=>{const i=off(bi)+j;if(cmdDe(i)){const t=document.querySelector('#bancos .tile[data-i="'+i+'"]');if(t)t.click()}}));
+    /* v1.10.235 (BUG-20261201-RH3K): com o PLC real a abertura é URGENTE (CH_ABRE_URGENTE): ignora chave "em envio", cancela ligar que ainda esperava na fila e inclui as chaves LIGADAS (feedback) e as de estado INCERTO (comando deu 504),
+       não só as comandadas. Sem PLC (Demo local), banco sem PLC ou se a rota devolver false, segue o clique de sempre (só as comandadas, porque o clique alterna). */
+    const real=typeof window.CH_ABRE_URGENTE==='function'&&typeof window.CH_PLC_ATIVO==='function'&&window.CH_PLC_ATIVO();
+    BANCOS.forEach((b,bi)=>{
+      const clica=[],urg=[];
+      b.chaves.forEach((_,j)=>{const i=off(bi)+j;if(cmdDe(i))clica.push(i);if(cmdDe(i)||ligDe(i)||incertaCh(i))urg.push(i)});
+      const porClique=lista=>lista.forEach(i=>{const t=document.querySelector('#bancos .tile[data-i="'+i+'"]');if(t)t.click()});
+      if(real&&!b.semPlc&&urg.length)Promise.resolve(window.CH_ABRE_URGENTE(b.id,urg)).then(ok=>{if(!ok)porClique(clica)},()=>porClique(clica));
+      else porClique(clica);
+    });
     G.msg=motivo;if(typeof msgGer==='function')msgGer(motivo,12000);desenha();
   }
   /* ---- Rodar ensaio (v1.9.90): FB mãe virtual. O módulo só decide; AQUI ficam os braços (adaptadores) do medidor. ---- */

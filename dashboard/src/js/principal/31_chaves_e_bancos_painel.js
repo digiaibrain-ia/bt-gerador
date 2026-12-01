@@ -56,13 +56,16 @@
   let _postAtivos=0;const _postFila=[];
   function chPostVaga(){return new Promise(res=>{if(_postAtivos<3){_postAtivos++;res()}else _postFila.push(res)})}
   function chPostLibera(){const nx=_postFila.shift();if(nx)nx();else _postAtivos--} // passa a vaga direto ao próximo da fila (ordem preservada)
-  async function chFetchRaw(m,p,b){
+  /* v1.10.235 (BUG-20261201-RH3K): ABERTURA URGENTE. CH_URG_GER sobe a cada abertura urgente; um POST de LIGAR que ainda esperava vaga na fila do navegador quando ela aconteceu é CANCELADO (senão ligaria a chave depois da parada). O POST urgente (opção {urgente:true}) não espera vaga. */
+  let CH_URG_GER=0;
+  const chLigaPerigoso=b=>!!b&&(b.ligar===true||(Array.isArray(b.ligar)&&b.ligar.length>0));
+  async function chFetchRaw(m,p,b,o){
     if(!chBase())throw new ErroCh('semurl','informe a URL do Node-RED do PLC no botão Demo (campo Servidor)');
     if(m==='POST'){const mm=/^\/api\/chaves\/(\d+)\//.exec(p);if(mm)CH_POSTS[mm[1]]=(CH_POSTS[mm[1]]||0)+1}
     /* v1.10.117: FILA de POST de chave (máx. 3 simultâneos). POR QUÊ: a troca de etapa disparava até 26 POST juntos; o navegador só abre ~6 conexões por servidor,
        então o GET de leitura esperava na fila, estourava os 4 s e o banco aparecia "sem leitura". Com no máx. 3 POST, sempre sobra conexão para o GET. */
-    let libera=null;
-    if(m==='POST'){await chPostVaga();libera=chPostLibera}
+    let libera=null;const urg=!!(o&&o.urgente),ger0=CH_URG_GER;
+    if(m==='POST'&&!urg){await chPostVaga();libera=chPostLibera;if(ger0!==CH_URG_GER&&chLigaPerigoso(b)){libera();libera=null;throw new ErroCh('cancelado','comando de ligar cancelado: houve uma abertura urgente depois dele')}}
     const tmo=m==='GET'?6000:10000,ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),tmo);
     try{
       let r,j=null;
@@ -78,10 +81,10 @@
     }finally{clearTimeout(t);if(libera)libera()}
   }
   // v1.9.64: todo POST de chave passa por aqui — falha vira ocorrência CHV-001 (card Cargas); o próximo POST que der certo no mesmo banco normaliza.
-  async function chFetch(m,p,b){
+  async function chFetch(m,p,b,o){
     if(m!=='POST')return chFetchRaw(m,p,b);
     const mm=/^\/api\/chaves\/(\d+)\/([A-Za-z]+)/.exec(p),bid=mm?mm[1]:null;
-    try{const r=await chFetchRaw(m,p,b);if(bid&&window.OCOR)window.OCOR.limpa('bco','CHV-001','BC'+bid);return r}
+    try{const r=await chFetchRaw(m,p,b,o);if(bid&&window.OCOR)window.OCOR.limpa('bco','CHV-001','BC'+bid);return r}
     catch(e){if(bid&&window.OCOR)window.OCOR.set('bco','CHV-001','BC'+bid+': comando "'+mm[2]+'" não executado — '+(e&&e.message?e.message:e),{ref:'BC'+bid,ev:true});throw e}
   }
   // v1.9.63: lê UM banco (GET /api/chaves/{id}); só mexe nos índices desse banco. Erro de um banco não derruba o outro.
@@ -749,7 +752,7 @@
       CH_CMD[i]=novo;CH_PEND.add(i);CH_PEND_T[i]=Date.now();redesenha();
       try{
         await chFetch('POST',rotaCh(bid,'ligar'),{indice:idx,ligar:novo});chErro='';
-      }catch(err){CH_CMD[i]=!novo;chErro=err instanceof ErroCh?err.message:String(err);msgGer('Não consegui '+(novo?'ligar':'desligar')+' a '+nomeCh(i)+' no PLC: '+chErro)}
+      }catch(err){CH_CMD[i]=!novo;if(err instanceof ErroCh&&err.status===504)CH_INCERTAS[i]=Date.now()+15000;chErro=err instanceof ErroCh?err.message:String(err);msgGer('Não consegui '+(novo?'ligar':'desligar')+' a '+nomeCh(i)+' no PLC: '+chErro)}
       finally{CH_PEND.delete(i)}
       chAtualizaChip();redesenha();
       return;
@@ -793,9 +796,31 @@
     }catch(err){
       todas.forEach(i=>{CH_CMD[i]=antes[i]});
       if(err instanceof ErroCh&&err.status===404){CH_LOTE_INDISP[bid]=true;tratado=false;if(window.OCOR)window.OCOR.limpa('bco','CHV-001','BC'+bid);msgGer('O Node-RED do BC'+bid+' ainda não tem o comando em lote (fluxo antigo): volto a comandar chave a chave.',6000)}
-      else{chErro=err instanceof ErroCh?err.message:String(err);msgGer('Não consegui comandar o lote do BC'+bid+' no PLC ('+lig.length+' a ligar, '+des.length+' a desligar): '+chErro)}
+      else{if(err instanceof ErroCh&&err.status===504)todas.forEach(i=>{CH_INCERTAS[i]=Date.now()+15000});chErro=err instanceof ErroCh?err.message:String(err);msgGer('Não consegui comandar o lote do BC'+bid+' no PLC ('+lig.length+' a ligar, '+des.length+' a desligar): '+chErro)}
     }finally{todas.forEach(i=>CH_PEND.delete(i))}
     chAtualizaChip();redesenha();return tratado;
+  };
+  /* ===== v1.10.235 · ABRIR URGENTE (BUG-20261201-RH3K) =====
+     PARA QUE SERVE (leigo): a parada de emergência do Patamar (botão Abrir TODAS, DSE sem resposta, degrau de 0 %) tem que deixar TODAS as chaves abertas, inclusive as que ainda estavam sendo enviadas ao PLC.
+     Antes, o clique de abrir era ignorado para chave "em envio" e a chave terminava LIGADA (com o lote, até 3 chaves por até 6 s).
+     COMO (técnico): window.CH_ABRE_URGENTE(bid, índices globais) marca as chaves como abertas na tela, SOBE CH_URG_GER (cancela os POST de ligar ainda na fila do navegador) e manda UM POST /lote {desligar:[...]}
+     sem esperar vaga (desligar é comando de SEGURANÇA no fluxo: passa pela quarentena e é reafirmado). Sem a rota (404) ou se o lote falhar, desliga chave a chave em paralelo. Falha final = ocorrência CHV-009 (a mesma
+     do estado seguro). Devolve false se não há PLC real (Demo local): quem chamou usa o clique de sempre. Não ignora CH_PEND de propósito; o clique do OPERADOR continua com a guarda de antes.
+     NÃO FAZ: não decide quais chaves abrir (quem chama), não mexe em "Ligar banco". Residual: um ligar já ENVIADO por outra conexão pode, em tese, chegar ao fluxo depois do desligar (corrida de milissegundos). */
+  window.CH_ABRE_URGENTE=async function(bid,idxs){
+    const bi=BANCOS.findIndex(b=>b.id===bid);if(bi<0||!chPlcAtivo()||!chBase())return false;
+    const ids=(idxs||[]).filter(i=>CH[i]&&CH[i].b===bi);if(!ids.length)return true;
+    const off=offsetBanco(bi),falhas={};CH_URG_GER++;
+    const redesenha=()=>{try{drawBanco(bancoDados(window.__ultimoDado||{}))}catch(x){ /* ignorado: atualização de tela opcional: o próximo ciclo refaz */ }};
+    ids.forEach(i=>{CH_CMD[i]=false;CH_PEND.add(i);CH_PEND_T[i]=Date.now()});redesenha();
+    const um=async i=>{try{await chFetch('POST',rotaCh(bid,'ligar'),{indice:i-off+1,ligar:false},{urgente:true})}catch(e){(falhas[bid]=falhas[bid]||[]).push(nomeCh(i)+' continua comandada'+(e&&e.message?' ('+e.message+')':''))}};
+    try{
+      if(!CH_LOTE_INDISP[bid]){
+        try{await chFetch('POST',rotaCh(bid,'lote'),{desligar:ids.map(i=>i-off+1)},{urgente:true})}
+        catch(e){if(e instanceof ErroCh&&e.status===404)CH_LOTE_INDISP[bid]=true;await Promise.all(ids.map(um))}   // lote falhou (ou fluxo antigo): chave a chave, em paralelo
+      }else await Promise.all(ids.map(um));
+    }finally{ids.forEach(i=>CH_PEND.delete(i))}
+    chAvisaZeroNaoConfirmado(new Set([bid]),falhas);chAtualizaChip();redesenha();return true;
   };
   $('simCarga').addEventListener('input',()=>{SIM.refill=true});
   chAtualizaChip(); // v1.9.42: mostra o chip "Banco de Carga: simulador local / Node-RED real" desde o carregamento, mesmo com o popup Chaves fechado

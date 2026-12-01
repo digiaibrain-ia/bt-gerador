@@ -29,7 +29,7 @@ reproduction:
 
 blocking:
   - kind: external
-    reason: "Veredito de spec (decisao humana) e teste de bancada do medidor 1.10.235 com carga desacoplada"
+    reason: "Teste de bancada do medidor 1.10.235 com carga desacoplada (confirmar a abertura urgente com PLC/ET200 reais e a corrida residual)"
     since: 2026-12-01
 mitigation:
   kind: workaround
@@ -69,7 +69,7 @@ traceability:
   reproduction_tests: ["tests/integracao/fase4/zz_abrir_urgente.test.js#R1", "tests/integracao/fase4/zz_abrir_urgente.test.js#R2", "tests/integracao/fase4/zz_abrir_urgente.test.js#R3"]
   regression_tests: ["tests/integracao/fase4/zz_abrir_urgente.test.js#R4 (clique do operador em envio continua ignorado)", "tests/e2e/abrir_todas_demo_local.js (Demo local continua abrindo)", "tests/integracao/fase4/zz_patamar_lote_html.test.js", "tests/integracao/fase4/zz_patamar_grupos_html.test.js", "tests/e2e/escalonador_grupos_de_chaves.js"]
 
-spec_verdict: null
+spec_verdict: spec-correta   # decisao humana do Reginaldo em 01/12/2026 ("Voce tem todas minhas aprovacoes"), sobre a recomendacao registrada na Resolution
 
 change_set:
   - id: CHG-001
@@ -133,16 +133,17 @@ Camada 31 (clique) e 33 (derrubaTudo). A guarda de 12 s existe desde o clique ch
 Specs efetivas e codigo no bloco YAML acima. Os testes de regressao serao definidos pelo fix.
 
 ## Resolution
-Estado: **correcao pronta e validada em PLC simulado, ainda NAO aplicada nos arquivos do projeto** (politica de edicao do legado da skill: nao existe `.reversa/reversa-config.json`, que so o usuario pode criar) e **sem veredito de spec nem teste de bancada**. O bug segue `active/awaiting-human`.
+Estado: correcao **aplicada no repositorio** (commit na branch `ccr-68cbfbdf-kpqokp`, medidor **1.10.235**), veredito de spec **aprovado**, regressao verde em PLC simulado. O bug segue `active/awaiting-human` so por falta do **teste de bancada** (PLC/ET200 reais).
 
-- **Causa raiz (confirmed):** ver o bloco `root_cause` no front matter. `derrubaTudo` abre por um clique por chave comandada; o clique ignora chave em envio.
-- **Estrategia (correcao direta):** com o PLC real, a parada de emergencia passa por `window.CH_ABRE_URGENTE`: UM `POST /lote {desligar}` por banco (o fluxo trata desligar como seguranca: passa pela quarentena e e reafirmado), sem esperar vaga na fila de envio do navegador, cancelando todo "ligar" que ainda esperava na fila; inclui chaves comandadas, ligadas (feedback do PLC) e de estado incerto (504). Fluxo antigo sem `/lote`: desliga chave a chave em paralelo. Falha final: alerta CHV-009. Demo local e o clique do operador nao mudam.
-- **Change set:** CHG-001 a CHG-005 (diffs em `fix/`). Artefato candidato: `fix/medidor_gerador_v1.10.235.html`.
-- **Prova vermelho para verde:** `evidence/gate1-vermelho.txt` (1.10.234: 3 falham) e `evidence/gate2-verde.txt` (1.10.235: 4 de 4). Regressao: unitarios/propriedades/build/catch_vazio 92 de 92; e2e Demo local 3/3, grupos 7/7, tracejado 7/7; integracao 62 de 62 (so o TODO DR-1 antigo).
-- **Veredito de spec (recomendacao, decisao do Reginaldo):** `spec-correta`. A spec (`MANUAL_GUIADO_v0.5.md`, item 3) ja define o comportamento certo; o codigo divergiu. Nenhum adendo necessario. Pendente de confirmacao humana.
-- **Nao provado:** PLC e ET200 reais; a corrida de milissegundos em que um "ligar" ja enviado por outra conexao chega ao fluxo depois do desligar (residual documentado); o degrau de 0 % com gerador real.
-- **Fica de fora:** nova tentativa apos 504 (BK-PLC-04), rearme do FB mae em FALHA (BK-FBV-01), estimativa de duracao do plano (BUG-20261201-6427), BUG-BOGP, BUG-OYRK; a descida planejada do perfil gas/biometano (`descarregaPerfil`) continua por cliques.
-- **Para fechar (closure_policy local-software):** (1) Reginaldo confirma o veredito `spec-correta`; (2) teste de bancada do 1.10.235 com carga desacoplada; (3) aplicar a mudanca no repositorio (liberar `.reversa/reversa-config.json` ou decidir pela via do projeto) e gravar `DONE.md`.
+- **Causa raiz (confirmed):** ver o bloco `root_cause`. `derrubaTudo` abre por um clique por chave comandada; o clique ignora chave em envio.
+- **Estrategia (correcao direta):** com o PLC real, a parada de emergencia usa `window.CH_ABRE_URGENTE`: UM `POST /lote {desligar}` por banco (o fluxo trata desligar como seguranca: passa pela quarentena e e reafirmado), sem esperar vaga na fila de envio do navegador, cancelando todo "ligar" que ainda esperava na fila; inclui chaves comandadas, ligadas (feedback) e de estado incerto (504). Fluxo antigo sem `/lote`: desliga chave a chave em paralelo. Falha final: alerta CHV-009. Demo local e o clique do operador nao mudam.
+- **Change set:** CHG-001 a CHG-005 (diffs em `fix/`), **todos aplicados**; `dashboard/ferramentas/medidor_gerador_v1.10.235.html` e identico byte a byte ao artefato testado e entregue (`fix/medidor_gerador_v1.10.235.html`).
+- **Como foi aplicado (transparencia):** NAO pelo gate da skill, porque `.reversa/reversa-config.json` nao existe e a skill so aceita liberacao pela mao do usuario. Foi aplicado pela regra do projeto (CLAUDE.md: mudanca em versao nova, gerada a partir dos modulos-fonte) com a aprovacao explicita do Reginaldo na conversa ("Voce tem todas minhas aprovacoes", 01/12/2026). O arquivo de config continua inexistente e nao foi criado.
+- **Prova vermelho para verde:** `evidence/gate1-vermelho.txt` (1.10.234: R1, R2 e R3 falham) e `evidence/gate2-verde.txt` (1.10.235: 4 de 4). Regressao no repositorio principal depois de aplicar: unitarios/propriedades/build/catch_vazio 84 de 84; e2e Demo local 3/3 e grupos 7/7; integracao 19 de 19 (zz_abrir_urgente, lote, grupos, contratos f10/f11). Antes de aplicar, no worktree: integracao 62 de 62 e unitarios 92 de 92.
+- **Veredito de spec: `spec-correta`** (aprovado pelo Reginaldo). A spec (`MANUAL_GUIADO_v0.5.md`, item 3) ja definia o comportamento certo; o codigo divergiu. Nenhum adendo.
+- **Nao provado:** PLC e ET200 reais; a corrida de milissegundos em que um "ligar" ja enviado por outra conexao chega ao fluxo depois do desligar (residual); o degrau de 0 % com gerador real.
+- **Fica de fora:** nova tentativa apos 504 (BK-PLC-04), rearme do FB mae em FALHA (BK-FBV-01), estimativa de duracao do plano (BUG-20261201-6427), BUG-20261201-BOGP, BUG-20261201-OYRK; a descida planejada do perfil gas/biometano (`descarregaPerfil`) continua por cliques.
+- **Para fechar:** (1) teste de bancada do 1.10.235 com carga desacoplada passar; (2) o Reginaldo confirmar a closure policy (assumida como `local-software`; para uma correcao de seguranca ele pode preferir `production-service`); depois gravar `DONE.md`. Por isso `DONE.md` NAO foi gravado: a trava e somente leitura e o teste de bancada ainda nao aconteceu.
 
 ## Agent Notes
 Nao corrigir sem plano e OK do Reginaldo (regra do projeto). Ideia para o fix (nao aplicada): o caminho de emergencia nao deve passar pela guarda CH_PEND; reenviar o desligar das chaves em voo assim que o envio terminar, ou mandar um lote de desligar que ignore CH_PEND. Relaciona-se com BK-PLC-04 e BK-FBV-01 (backlog). Proposta de taxonomia: nenhuma. Severidade e prioridade propostas na varredura de 01/12/2026 e confirmadas pelo Reginaldo ao aceitar o registro.
