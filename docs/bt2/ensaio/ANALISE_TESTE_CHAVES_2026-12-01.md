@@ -23,3 +23,15 @@ Registrado como BK-S7-01 no `BACKLOG_FORA_DE_ESCOPO.md`.
 - Tempo por comando continua ~0,6 s e rajada ~0,6 s por chave (fila do fluxo).
 - Pendente: rodar o fluxo v3.14 (rajada de 8 em 4,5 s) e decidir a correcao de reescrita no timeout (precisa OK do Reginaldo).
 Correcao 1.10.238: nome do arquivo do teste usava hora UTC (3 h a frente); agora hora local, igual ao Gerenciador de logs.
+
+## Leitura do log do Gerenciador (bt2_logs_20261201_173026.json, 6908 eventos, 12/11 a 01/12)
+- Os 8 comandos perdidos do teste aparecem no log do fluxo (`BC56 LIGAR ... -> 504 ... leitura de volta nao conferiu: cbLigar[N]`). Nenhum erro de escrita (nenhum 500), nenhum ZERAR do vigia, nenhum GET 503 nesse intervalo.
+- No periodo todo: 1016 comandos de chave/banco, 38 com 504 (3,7 %), todos os dias, inclusive comando isolado e "ligar banco" sozinho. E um problema **cronico**, nao do teste.
+- Isto corrige uma afirmacao minha anterior: o experimento local com "PLC perfeito" nao prova que a perda nao e do caminho real, porque o `s7 out` do teste e um no simulado. O que o log prova: a escrita voltou sem erro e o bit nao ficou.
+- Hipoteses: sobrescrita no 1515 (FB100/FB101 zeram CbLigar em varias condicoes) ou outro escritor no DB. Separar no TIA online.
+
+## Correcao nos fluxos (versoes novas, backup antes de importar)
+chaves-56 v3.15, chaves-400 v3.14, chaves-550 v1.15, chaves-595 v1.15: reescrita idempotente do mesmo comando (ate 2x, apos 800 ms, dentro da janela) + campo `reescritas` na resposta e no log. Testes: `tests/integracao/fase4/zz_reescreve.test.js` R1..R7 (PLC simulado que ignora escritas). Gerador: `nodered/gerador/gerar_reescreve_v0.1.py`.
+
+## Gerenciador de logs v1.10
+Botao "Marcar instante" + "Mostrar: tudo | so desde a marca": tabela, resumo, JSON, Markdown e PDF so com o que veio depois da marca; o JSON leva `filtro`. Teste: `tests/e2e/gerenciador_marca.js`.

@@ -236,3 +236,9 @@ Documentos (.md/.scl) foram limpos: IPs viraram [IP_1515], [IP_ET200], [IP_PC_BT
 - Proximo passo: rodar o teste "Rapido" da 1.10.237 (guarda diagnostico e repete a chave perdida). Candidato de correcao no fluxo: reescrever/reconciliar no timeout (so apos OK do Reginaldo).
 - Falso erro corrigido no teste: o modo Lote dava 404 porque o Node-RED do PC (v3.7/v3.6) nao tem `/lote`; a 1.10.237 detecta e pula. Importar fluxos v3.14/v3.13 remove o aviso.
 - ID: BK-S7-01 · gravidade: media (afeta Patamar em grupos; o HTML ja trata como incerto).
+
+### Atualizacao BK-S7-01 (01/12/2026, 2a rodada + leitura do log do Gerenciador)
+- O log DEV.OBS (12/11 a 01/12, 1016 comandos de chave/banco) mostra 38 respostas 504 = 3,7 %, em TODOS os dias, inclusive comando isolado e "ligar banco" sem nenhum outro comando em volta. Nao nasceu do teste novo nem da rajada: e cronico.
+- Em todos os casos o Node-RED NAO registrou erro de escrita (nenhum 500; a escrita do `s7 out` voltou sem erro): o PLC aceitou a escrita e o bit nao ficou. Nao ha ZERAR do vigia no periodo.
+- Hipoteses ainda abertas (precisam de TIA online / bancada): (a) escrita aceita e depois sobrescrita no 1515 por logica do FB100/FB101 (zera CbLigar por Habilitada, seletora, EnsaioAtivo, cGraca); (b) outro escritor no DB3000/3100. O diag do teste nao mostrou falha de retorno, contator colado, seletora fora de Auto nem queda de ET200.
+- Correcao no fluxo (nova versao, OK do Reginaldo em 01/12): REESCRITA do mesmo comando (ate 2 vezes, apos 800 ms) em chaves-56 v3.15, chaves-400 v3.14, chaves-550 v1.15, chaves-595 v1.15. Registra `reescritas` na resposta e no log. Se `reescritas>0` aparecer na bancada: escrita perdida no caminho (a reescrita resolve). Se continuar 504 mesmo com 2 reescritas: o PLC desfaz o bit (olhar FB100/FB101 no TIA, watch de CbLigar[n] e Habilitada[n]).
