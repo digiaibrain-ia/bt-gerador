@@ -215,3 +215,9 @@ Documentos (.md/.scl) foram limpos: IPs viraram [IP_1515], [IP_ET200], [IP_PC_BT
 - Nao e defeito de uma chave: o PLC demora mais de 2 s para confirmar de vez em quando (janela CONF_JANELA_MS = 2000 ms no fluxo chaves-56 v3.7). Aplicar manda varias chaves quase juntas; o fluxo serializa pela fila.
 - Ideias para depois (nada alterado): (1) escalonar o Aplicar (ex.: 300 ms entre chaves); (2) ajustar CONF_JANELA_MS com medicao; (3) reler o estado antes de repetir, para o medidor nao mostrar "nao consegui ligar" quando a chave na verdade ligou; (4) outras estrategias de atualizacao HTML x PLC.
 - Status: aberto. Decisao do Reginaldo: tratar com o tempo, depois da bancada.
+
+## (01/12/2026) Teste de bancada de 30/11 (1.10.223): faltou carga no 100 % e o Auto parou — ver docs/bt2/ensaio/ANALISE_TESTE_BANCADA_2026-11-30.md
+- **BK-PLC-04 (Alta):** reforca o BK-PLC-03 com numeros: 13 kW faltando no 100 % (BC400 ch.5 10 kW + BC56 ch.13 3 kW) por 504 em rajada do Escalonador (mediana 600 ms/comando, janela fixa de 2 s). Falta espacar as chaves e reconciliar apos 504.
+- **BK-FBV-01 (Alta):** depois de FALHA de confirmacao o FB mae nao reaplica nada ate rearma(); o 107 % e o 0 % ficaram sem comando automatico. Na etapa 0 % as chaves deveriam abrir mesmo em FALHA; e o "Rearmar" precisa ficar visivel.
+- **BK-VERS-01 (Media):** o PC roda HTML 1.10.223 e fluxos chaves-56 v3.7 / chaves-400 v3.6; o repositorio ja tem 1.10.231 e v3.13/v3.12. Antes de atualizar: backup, ordem do CLAUDE.md, PLC e Node-RED juntos.
+- Status: aberto. Nada alterado no PC, PLC ou Node-RED.
