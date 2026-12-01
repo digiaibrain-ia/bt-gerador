@@ -1,0 +1,42 @@
+# Diagnostico "quem derrubou o CbLigar?" (fb102_diagCb v0.1) — 01/12/2026
+
+**Status: RASCUNHO. Nao foi compilado no TIA nem testado no 1515.** So a logica foi provada em modelo JavaScript (`tests/fb/diag_cb.test.js`, 6 de 6).
+**Somente leitura:** o bloco nunca escreve em CbLigar, LigarBanco, Habilitada nem em sinal de comando. Nao altera o FB100 nem o FB101. Pode ser removido.
+
+## Arquivos
+| Arquivo | Para que serve |
+|---|---|
+| `udt_diagCbEvento_v0.1.udt` | tipo do registro de evento |
+| `fb102_diagCb_v0.1.scl` | o diagnostico (FB102) |
+| `chamadas_diagCb_v0.1.scl` | as duas chamadas por banco no OB1 (BC56 e BC400) |
+
+## O que ele responde
+Na bancada ~14 % dos comandos nao "pegam" na 1a escrita (a reescrita pega). O bloco diz se o bit **chegou ao PLC e foi derrubado** (e por quem) ou **nem chegou**.
+
+## Instalar (regra do projeto: backup antes e OK explicito do Reginaldo)
+1. **Backup**: projeto TIA (arquivar) e backup online do 1515. So depois mexer.
+2. TIA: *External source files* > adicionar os 2 arquivos (`.udt` primeiro, depois o `.scl`) > clicar com o botao direito > *Generate blocks from source*. Corrigir o que o compilador apontar (nao foi compilado antes).
+3. Criar os DBs de instancia: `db3010i_BC56_DiagCb` e `db3110i_BC400_DiagCb` (confira se 3010 e 3110 estao livres).
+4. No OB1, em cada banco, **A** (antes do fb101) e **B** (depois do fb100), como em `chamadas_diagCb_v0.1.scl`. Ordem final: A -> fb101 -> fb100 -> B.
+5. Carregar so o bloco/OB1 no 1515 (Download to device). Nao precisa mexer no 1200/ET200 nem no Node-RED.
+
+## Usar no teste
+1. Tabela de observacao (Watch table) online. Escreva **TRUE** em `"db3010i_BC56_DiagCb".zera` (Modify > TRUE, uma vez): o bloco limpa contadores e lista e volta a FALSE.
+2. Rode o preset Rapido (carga DESACOPLADA) e, no Gerenciador de logs, clique **Marcar instante** antes.
+3. Leia (por chave 1..16): `nSubidas`, `nQuedaInterna`, `nQuedaExterna`, e a `lista[0..63]` (evento mais novo = maior `n`; `hora` em UTC, igual ao log do Node-RED).
+
+## Como interpretar (junto com o log do Node-RED: `reescritas=N` e horario UTC)
+| O que o 1515 viu | Conclusao |
+|---|---|
+| comando reescrito e **so UMA subida** | a 1a escrita **nao chegou** ao PLC (perdida antes: Node-RED/driver/rede) |
+| subida + **queda interna** (tipo 2) | o **programa do 1515** derrubou; `motivo` diz o provavel: 1 banco desligado, 2 seletora fora de Auto/sem comunicacao, 3 chave desabilitada, 4 falha de retorno/contator colado, 5 troca de chaveSel, **0 nao identificada** |
+| subida + **queda externa** (tipo 3) sem comando de desligar | alguem **de fora** escreveu FALSE no meio (Node-RED/outro cliente S7) |
+Cuidado: todo "desligar" do teste tambem e queda externa; compare os horarios com o log.
+
+## Limites
+- So ve o que dura pelo menos 1 ciclo do OB1 (pulso mais curto passa).
+- Nao diz *quem* escreveu de fora: para isso use o Trace (`docs/bt2/migracao/TRACE_TIA_CB_LIGAR_v0.1.md`).
+- A lista guarda os ultimos 64 eventos.
+
+## Remover
+Apagar as 4 chamadas do OB1, os 2 DBs de instancia, o FB102 e o UDT, e recarregar o OB1. Nada mais depende deles.
