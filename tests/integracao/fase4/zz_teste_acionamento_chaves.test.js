@@ -7,7 +7,10 @@
      T2  no Demo + PLC, com tamanhos 1 e 3 e modos lote e rajada (1 repeticao): 6 passos (individual + lote 3 + rajada 3, cada um ligar e desligar), todos com tempos medidos (comando, cb, ET200),
          o lote 3 confirma, o relatorio .md/.json/.csv traz os dados, a janela termina "Concluido" e TODAS as chaves do PLC terminam ABERTAS;
      T3  "Parar teste" no meio: termina "Interrompido" e todas as chaves terminam abertas;
-     T4  banco fora de Auto (seletora): o banco e PULADO, nenhum comando de chave e enviado ao PLC.
+     T4  banco fora de Auto (seletora): o banco e PULADO, nenhum comando de chave e enviado ao PLC;
+     T5  (1.10.237) Node-RED SEM a rota /lote (fluxo v3.7, o do PC): o modo Lote e PULADO com aviso, nenhum passo 404 e sem gastar 15 s por passo;
+     T6  (1.10.237) presets: Rapido (1, 2, 4, 8), Completo (7 tamanhos) e Personalizado (mostra as opcoes); a estimativa de tempo aparece;
+     T7  (1.10.237) escrita PERDIDA (o PLC simulado ignora UMA escrita do comando): o passo vira 504 + PERDIDO, guarda o diagnostico, repete a chave sozinho (aplicou) e a "Leitura rapida" diz isso.
    NAO PROVA: PLC/ET200 reais; os tempos aqui sao do simulador.
    ===================================================================================================================== */
 const { test, describe, after } = require('node:test');
@@ -16,8 +19,8 @@ const { chromium } = require('playwright');
 const { ENV_TESTE, enderecos, esperaAte, get, sobe } = require('../ajudas.js');
 const HTML = process.env.BT2_FASE4_HTML || require('../../versoes.js').medidorAtual();
 
-async function abre() {
-  const h = await sobe({ fluxos: ['chaves-56-api-v3.14', 'simulador-dse-demo-v7', 'registro-ensaio-db2100-api-v1.10'], env: ENV_TESTE, envAbas: { BT2_BANCADA: '1' }, servirHtml: true });
+async function abre(fluxo = 'chaves-56-api-v3.14') {
+  const h = await sobe({ fluxos: [fluxo, 'simulador-dse-demo-v7', 'registro-ensaio-db2100-api-v1.10'], env: ENV_TESTE, envAbas: { BT2_BANCADA: '1' }, servirHtml: true });
   const e = enderecos('56'); assert.ok(await esperaAte(async () => (await get(h, '/api/chaves/56')).status === 200, 10000), 'BC56 sem leitura');
   h.plc.escrever(e.comOk, true); h.plc.escrever(e.seletora, true); h.plc.escrever(e.cbBanco, true); for (let i = 1; i <= 13; i++) h.plc.escrever(e.hab(i), true);
   const db = /DB(\d+)/.exec(e.hab(1))[1], bitR = (base, i) => 'DB' + db + ',X' + (base + Math.floor((i - 1) / 8)) + '.' + ((i - 1) % 8);
@@ -89,5 +92,38 @@ describe('Teste de acionamento das chaves (Node-RED real + PLC simulado)', () =>
     assert.ok(await esperaAte(async () => /Conclu/.test(await fimTexto(p)), 40000, 300), 'nao concluiu');
     const d = await p.evaluate(() => TESTE_CHAVES.dados()); assert.equal(d.passos.length, 0); assert.equal(d.meta.pulados.length, 1); assert.match(d.meta.pulados[0].motivo, /Auto/);
     assert.equal(h.plc.escritas.length, n0, 'nenhuma escrita de chave'); h.plc.escrever(e.seletora, true);
+  });
+
+  test('T5: Node-RED SEM /lote (v3.7): o modo Lote e pulado com aviso e nenhum passo da 404', async () => {
+    await S.b.close(); S.parar(); await S.h.para(); S = await abre('chaves-56-api-v3.7'); const { p, h } = S; await ativaDemoPlc(p); h.plc.latencia.escritaMs = 50;
+    await p.evaluate(() => { const d = document.getElementById('dlgTesteChv'); if (!d.open) d.show(); }); await p.waitForTimeout(300);
+    await config(p, { bancos: ['56'], tam: ['1', '3'], modos: ['lote', 'rajada'], rep: 1, hold: 300, pausa: 500 }); await p.waitForTimeout(1200);
+    const t0 = Date.now(); await p.evaluate(() => document.getElementById('tcIni').click());
+    assert.ok(await esperaAte(async () => /Conclu/.test(await fimTexto(p)), 120000, 500), 'nao concluiu: ' + await fimTexto(p));
+    const d = await p.evaluate(() => TESTE_CHAVES.dados()); assert.ok(d.meta.avisos.some(x => /\/lote/.test(x)), 'aviso de lote ausente: ' + JSON.stringify(d.meta.avisos));
+    assert.equal(d.passos.filter(x => x.modo === 'lote').length, 0, 'nenhum passo de lote'); assert.equal(d.passos.length, 4, 'individual + rajada 3 (ligar e desligar)'); assert.ok(d.passos.every(x => !x.http['404']), 'nenhum 404 nos passos');
+    assert.ok(Date.now() - t0 < 60000, 'nao deveria gastar 15 s por passo de lote'); assert.match(await p.evaluate(() => TESTE_CHAVES.md()), /NÃO testado/);
+  });
+
+  test('T6: presets Rapido / Completo / Personalizado e estimativa de tempo', async () => {
+    const { p } = S; await p.evaluate(() => { const d = document.getElementById('dlgTesteChv'); if (!d.open) d.show(); });
+    await p.evaluate(() => { const r = document.querySelector('#dlgTesteChv input[name=tcp][value=completo]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => document.querySelectorAll('#dlgTesteChv input[name=tct]:checked').length), 7); assert.equal(await p.evaluate(() => document.getElementById('tcDet').hidden), true);
+    await p.evaluate(() => { const r = document.querySelector('#dlgTesteChv input[name=tcp][value=rapido]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(300);
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#dlgTesteChv input[name=tct]:checked')].map(c => c.value)), ['1', '2', '4', '8']); assert.match(await p.evaluate(() => TESTE_CHAVES.plano()), /≈ \d+ min/);
+    await p.evaluate(() => { const r = document.querySelector('#dlgTesteChv input[name=tcp][value=pers]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => document.getElementById('tcDet').hidden), false, 'Personalizado mostra as opcoes');
+  });
+
+  test('T7: escrita PERDIDA: 504 + PERDIDO, diagnostico, repeticao da chave e Leitura rapida', async () => {
+    await S.b.close(); S.parar(); await S.h.para(); S = await abre('chaves-56-api-v3.7'); const { p, h, e } = S; await ativaDemoPlc(p); h.plc.latencia.escritaMs = 50;
+    const orig = h.plc.escrever.bind(h.plc); let perde = 1; h.plc.escrever = (addr, v) => { if (perde > 0 && addr === e.cb(3) && v === true) { perde--; return; } return orig(addr, v); };   // o PLC "ignora" UMA escrita do comando da chave 3
+    await p.evaluate(() => { const d = document.getElementById('dlgTesteChv'); if (!d.open) d.show(); }); await p.waitForTimeout(300);
+    await config(p, { bancos: ['56'], tam: ['3'], modos: ['rajada'], rep: 1, hold: 300, pausa: 500 }); await p.waitForTimeout(1200);
+    await p.evaluate(() => document.getElementById('tcIni').click());
+    assert.ok(await esperaAte(async () => /Conclu/.test(await fimTexto(p)), 150000, 500), 'nao concluiu: ' + await fimTexto(p));
+    const d = await p.evaluate(() => TESTE_CHAVES.dados()), pf = d.passos.find(x => x.perdido); assert.ok(pf, 'nenhum passo marcado PERDIDO: ' + JSON.stringify(d.passos.map(x => [x.acao, x.http, x.faltaCb])));
+    assert.deepEqual(pf.faltaCb, [3]); assert.equal(typeof pf.diag, 'object', 'diagnostico guardado'); assert.ok(pf.retentativa && pf.retentativa[0].chave === 3 && pf.retentativa[0].aplicou === true, 'repetiu a chave 3 e aplicou: ' + JSON.stringify(pf.retentativa));
+    assert.ok(d.leitura.some(x => /PERDIDOS/.test(x) && /: 1\./.test(x)), 'leitura rapida: ' + JSON.stringify(d.leitura)); assert.deepEqual(abertas(h, e), [], 'tudo aberto no fim');
   });
 });

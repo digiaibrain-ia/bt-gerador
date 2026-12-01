@@ -557,15 +557,23 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
   <div class="jt livre"><span>🧭 Detalhes do Patamar</span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
   <div class="jb" id="dlgPatDetCp"></div>
 </dialog>
-<dialog id="dlgTesteChv" class="jan livre" data-nofora style="--w:860px">
-  <div class="jt livre"><span>🧪 Teste de acionamento das chaves (Demo + PLC)</span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
+<dialog id="dlgTesteChv" class="jan livre" data-nofora style="--w:849px">
+  <div class="jt livre"><span><span class="tcicon" aria-hidden="true"><svg viewBox="0 0 26 26" focusable="false"><circle class="tchalo" cx="13" cy="14" r="12" fill="#7fd1ff"/><circle cx="5" cy="14" r="2.4" fill="#fff"/><circle cx="21" cy="14" r="2.4" fill="#fff"/><line class="tcalav" x1="5" y1="14" x2="21" y2="14" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M13 3v4M9 5h8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span>Teste de acionamento das chaves<span class="tcest" id="tcEstado">■ parado</span></span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
   <div class="jb">
-    <div class="tcav"><b>LIGA e DESLIGA chaves reais.</b> Só com a carga de potência DESACOPLADA. <span class="ibub" tabindex="0" data-tip="Roda no modo DEMO + PLC, com o ensaio parado e o Patamar Guiado desligado. Para cada banco escolhido: confere que o banco está ligado (Ligar banco, seletora em Auto) e que todas as chaves estão abertas; liga um grupo de chaves, mede quanto o fluxo, o PLC do 1515 e o ET200 levam para responder, desliga, pausa e repete com os outros tamanhos. O tamanho 1 (individual) roda uma vez. No fim abre tudo de novo. Parar teste interrompe e abre tudo. O relatório (.md), os dados (.json) e a tabela (.csv) saem em Exportar; cada passo também vai para o log de desenvolvimento (card bco.TST).">i</span></div>
-    <h4>Bancos</h4><div class="tcg" id="tcBancos"></div>
-    <h4>Tamanho do grupo (chaves ligadas ao mesmo tempo)</h4><div class="tcg" id="tcTam"></div>
-    <h4>Como as chaves do grupo são comandadas</h4><div class="tcg" id="tcModos"></div>
-    <div class="tcn"><label>Repetições <input id="tcRep" type="number" min="1" max="10" step="1" value="2"></label><label>Chaves ligadas por (ms) <input id="tcHold" type="number" min="0" step="100" value="1500"></label><label>Pausa entre passos (ms) <input id="tcPausa" type="number" min="0" step="500" value="3000"></label></div>
-    <label class="tcn" style="display:flex"><input type="checkbox" id="tcDesac"> Confirmo: a carga de potência está DESACOPLADA</label>
+    <div class="tcav"><b>LIGA e DESLIGA chaves reais.</b> Só no modo DEMO + PLC e com a carga de potência DESACOPLADA. <span class="ibub" tabindex="0" data-tip="Para cada banco escolhido: confere que o banco está ligado (Ligar banco, seletora em Auto) e com todas as chaves abertas; liga um grupo de chaves, mede quanto o fluxo, o PLC do 1515 e o ET200 levam para responder, desliga, pausa e repete com os outros tamanhos. Se uma chave falha (504), espera a quarentena, repete só essa chave e reabre tudo. No fim abre tudo de novo. Parar teste interrompe e abre tudo. O relatório (.md), os dados (.json) e a tabela (.csv) saem em Exportar; cada passo também vai para o log de desenvolvimento (card bco.TST).">i</span></div>
+    <div class="tcpre" role="radiogroup" aria-label="Tipo de teste">
+      <label class="tcp"><input type="radio" name="tcp" value="rapido" checked><b>⚡ Rápido</b><small>grupos de 1, 2, 4 e 8 chaves nos dois bancos, 2 repetições. Para ver o problema logo.</small></label>
+      <label class="tcp"><input type="radio" name="tcp" value="completo"><b>🔬 Completo</b><small>todos os tamanhos (1 a 5, 8 e todas), lote e rajada, 2 repetições. Leva bem mais tempo.</small></label>
+      <label class="tcp"><input type="radio" name="tcp" value="pers"><b>⚙ Personalizado</b><small>você escolhe bancos, tamanhos e modos.</small></label>
+    </div>
+    <div class="tcdet" id="tcDet" hidden>
+      <h4>Bancos</h4><div class="tcg" id="tcBancos"></div>
+      <h4>Tamanho do grupo (chaves comandadas ao mesmo tempo)</h4><div class="tcg" id="tcTam"></div>
+      <h4>Como as chaves do grupo são comandadas</h4><div class="tcg" id="tcModos"></div>
+      <div class="tcn"><label>Repetições <input id="tcRep" type="number" min="1" max="10" step="1" value="2"></label><label>Tempo ligadas (ms) <input id="tcHold" type="number" min="0" step="100" value="1000"></label><label>Pausa entre passos (ms) <input id="tcPausa" type="number" min="0" step="500" value="1000"></label></div>
+    </div>
+    <div class="tcplano" id="tcPlano" aria-live="polite"></div>
+    <label class="tcav2"><input type="checkbox" id="tcDesac"> <span>Confirmo: a carga de potência está <b>DESACOPLADA</b></span></label>
     <div class="tcn"><button type="button" class="bt p" id="tcIni">Iniciar teste</button><button type="button" class="bt s" id="tcPara" disabled>Parar teste</button><button type="button" class="bt s" id="tcExp" disabled>Exportar ▾</button></div>
     <div class="tcst" id="tcStatus" role="status"></div>
     <div class="tctw"><table id="tcTab"><thead><tr><th>#</th><th>Banco</th><th>Modo</th><th>Chaves</th><th>Ação</th><th>Rep</th><th>HTTP</th><th>Cmd ms</th><th>PLC cb ms</th><th>ET200 ms</th><th>Resultado</th></tr></thead><tbody></tbody></table></div>

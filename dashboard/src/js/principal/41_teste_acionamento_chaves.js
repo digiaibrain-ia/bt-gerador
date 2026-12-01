@@ -1,5 +1,5 @@
 /* =====================================================================================================================
-   41_teste_acionamento_chaves.js — TESTE DE ACIONAMENTO DAS CHAVES (Demo + PLC) · medidor 1.10.236 · 01/12/2026
+   41_teste_acionamento_chaves.js — TESTE DE ACIONAMENTO DAS CHAVES (Demo + PLC) · medidor 1.10.237 · 01/12/2026 (v1: 1.10.236)
    Pedido do Reginaldo: um botão no Patamar que, no modo DEMO + PLC, liga e desliga as chaves REAIS de forma individual, em grupos de 2, 3, 4, 5, muitas ou todas, mede quanto o fluxo/PLC/ET200 levam
    para responder e gera um log para ele mandar para análise ("vamos descomplicar este problema das chaves").
 
@@ -10,6 +10,9 @@
    COMO (técnico): usa window.CH_TESTE_REQ (31_chaves_e_bancos_painel.js), que passa pelo MESMO caminho de POST/GET das chaves (fila de POST do navegador, quarentena, ocorrências). Modos: LOTE = 1 POST /lote por grupo;
    RAJADA = 1 POST /ligar por chave, todos de uma vez (o comportamento antigo que gerava 504); UM A UM = 1 POST por chave esperando cada resposta. Amostra o GET do banco a cada 200 ms para medir cbLigar (comando lido
    no PLC do 1515) e ligada (retorno do ET200). Tamanho 1 (individual) roda uma vez por banco. Cada passo vai para o log de desenvolvimento (DEV.OBS, card bco.TST) e para a tabela.
+   1.10.237 (depois da primeira bancada): (1) detecta o Node-RED SEM a rota /lote (404) e PULA o modo Lote, com aviso (antes gastava 15 s por passo e enchia o relatório de falsos erros); (2) PRESETS: Rápido (padrão), Completo e Personalizado, com
+   estimativa de tempo; (3) quando um passo falha guarda o DIAGNÓSTICO do banco (falha de retorno, contator colado, eco, comunicação) e REPETE a chave perdida sozinha, para separar "comando perdido" de "comando lento";
+   (4) ícone animado no título e janela que nasce no lugar pedido.
    NÃO FAZ: não mexe em "Ligar banco"/seletora, não grava nada no PLC além dos comandos de chave, não corre fora do Demo + PLC, não guarda nada em disco sozinho (só os downloads que você pedir).
    API: window.TESTE_CHAVES = { dados(), md(), csv(), rodando() }
    ===================================================================================================================== */
@@ -23,7 +26,10 @@
   const MODOS = { lote: 'Lote (1 comando por grupo)', rajada: 'Rajada (1 comando por chave, todos juntos)', seq: 'Um a um (espera cada resposta)' };
   const TAMANHOS = [[1, '1 (individual)'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [8, '8 (muitas)'], [0, 'Todas']];
   const LIM_CONF_MS = 15000, AMOSTRA_MS = 200, QUARENTENA_ESPERA_MS = 12000;
-  let rodando = false, parar = false, passos = [], meta = {}, resumo = [], fim = '', mostraMotivo = true;   // mostraMotivo: depois do fim do teste a mensagem final fica na tela até você mexer nas opções
+  const PRESETS = {   // o que cada preset marca na tela; 'todos' = todos os bancos com PLC
+    rapido: { rot: 'Rápido', tam: ['1', '2', '4', '8'], modos: ['rajada', 'lote'], rep: 2, hold: 1000, pausa: 1000 },
+    completo: { rot: 'Completo', tam: ['1', '2', '3', '4', '5', '8', '0'], modos: ['lote', 'rajada'], rep: 2, hold: 1500, pausa: 3000 } };
+  let rodando = false, parar = false, passos = [], meta = {}, resumo = [], fim = '', mostraMotivo = true, preset = 'rapido';   // mostraMotivo: depois do fim do teste a mensagem final fica na tela até você mexer nas opções
 
   /* ---------- estilo próprio (sem ::after; hover não muda tamanho) ---------- */
   if (!$('tcCss')) {
@@ -33,7 +39,20 @@
 #dlgTesteChv .tcn{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0}#dlgTesteChv .tcn input[type=number]{width:84px}
 #dlgTesteChv .tcst{min-height:20px;font-size:13px;margin:6px 0}#dlgTesteChv .tcst.er{color:#b42318}#dlgTesteChv .tctw{max-height:260px;overflow:auto;border:1px solid var(--line,#b9c4d0);border-radius:6px}
 #dlgTesteChv table{width:100%;border-collapse:collapse;font-size:12px}#dlgTesteChv th,#dlgTesteChv td{border-bottom:1px solid var(--line,#d5dce4);padding:2px 6px;text-align:left;white-space:nowrap}
-#dlgTesteChv th{position:sticky;top:0;background:var(--card,#fff)}#dlgTesteChv tr.f td{color:#b42318}#dlgTesteChv tr.a td{color:#9a6700}`;
+#dlgTesteChv th{position:sticky;top:0;background:var(--card,#fff)}#dlgTesteChv tr.f td{color:#b42318}#dlgTesteChv tr.a td{color:#9a6700}
+#dlgTesteChv .tcpre{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 8px}#dlgTesteChv .tcp{display:block;border:2px solid var(--line,#b9c4d0);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--card,#fff)}
+#dlgTesteChv .tcp input{position:absolute;opacity:0;pointer-events:none}#dlgTesteChv .tcp b{display:block;font-size:14px}#dlgTesteChv .tcp small{display:block;color:var(--mut,#5b6877);font-size:12px;line-height:1.3}
+#dlgTesteChv .tcp:has(input:checked){border-color:#1a4a78;background:rgba(26,74,120,.10);box-shadow:inset 4px 0 0 #1a4a78}#dlgTesteChv .tcp:has(input:focus-visible){outline:2px solid #1a4a78;outline-offset:2px}
+#dlgTesteChv .tcdet{border:1px solid var(--line,#b9c4d0);border-radius:10px;padding:6px 10px;margin:0 0 8px}#dlgTesteChv .tcdet[hidden]{display:none}
+#dlgTesteChv .tcg label{border:1px solid var(--line,#b9c4d0);border-radius:14px;padding:1px 10px;background:var(--card,#fff)}#dlgTesteChv .tcg label:has(input:checked){border-color:#1a4a78;background:rgba(26,74,120,.12);font-weight:600}
+#dlgTesteChv .tcplano{border-left:4px solid #1a4a78;background:rgba(26,74,120,.07);padding:6px 10px;margin:6px 0;font-size:13px}#dlgTesteChv .tcav2{margin:6px 0;font-size:13px;display:flex;gap:8px;align-items:center}
+#dlgTesteChv .tcicon{display:inline-flex;width:26px;height:26px;margin-right:6px;vertical-align:middle}#dlgTesteChv .tcicon svg{width:26px;height:26px;overflow:visible}
+#dlgTesteChv .tcicon .tcalav{transform-box:fill-box;transform-origin:8% 50%;transform:rotate(-32deg);transition:transform .25s}#dlgTesteChv .tcicon .tchalo{opacity:.0}
+#dlgTesteChv.tc-rodando .tcicon .tcalav{animation:tcFecha 1.4s ease-in-out infinite}#dlgTesteChv.tc-rodando .tcicon .tchalo{animation:tcRespira 1.4s ease-in-out infinite}
+#dlgTesteChv .tcest{margin-left:8px;font-size:11px;font-weight:600;letter-spacing:.3px;border:1px solid rgba(255,255,255,.7);border-radius:10px;padding:0 8px}
+@keyframes tcFecha{0%,18%{transform:rotate(-32deg)}45%,70%{transform:rotate(0deg)}100%{transform:rotate(-32deg)}}@keyframes tcRespira{0%,18%{opacity:.35}45%,70%{opacity:.9}100%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#dlgTesteChv.tc-rodando .tcicon .tcalav,#dlgTesteChv.tc-rodando .tcicon .tchalo{animation:none}#dlgTesteChv.tc-rodando .tcicon .tcalav{transform:rotate(0deg)}#dlgTesteChv.tc-rodando .tcicon .tchalo{opacity:.8}}
+@media (max-width:700px){#dlgTesteChv .tcpre{grid-template-columns:1fr}}`;
     document.head.appendChild(st);
   }
 
@@ -44,6 +63,25 @@
     mk($('tcBancos'), bancosPlc().map(b => [b.id, b.nome || ('BC' + b.id)]), 'tcb', () => true);
     mk($('tcTam'), TAMANHOS, 'tct', () => true);
     mk($('tcModos'), Object.entries(MODOS), 'tcm', v => v !== 'seq');
+    aplicaPreset('rapido');
+  }
+  function aplicaPreset(nome) {
+    preset = nome; const r = dlg.querySelector('input[name=tcp][value=' + nome + ']'); if (r) r.checked = true;
+    const P = PRESETS[nome]; if (P) { dlg.querySelectorAll('input[name=tcb]').forEach(c => { c.checked = true; }); dlg.querySelectorAll('input[name=tct]').forEach(c => { c.checked = P.tam.includes(c.value); });
+      dlg.querySelectorAll('input[name=tcm]').forEach(c => { c.checked = P.modos.includes(c.value); }); $('tcRep').value = P.rep; $('tcHold').value = P.hold; $('tcPausa').value = P.pausa; }
+    const det = $('tcDet'); if (det) det.hidden = nome !== 'pers'; atualizaPlano();
+  }
+  /* estimativa de tempo (minutos): rajada ~0,6 s por chave (medido na bancada), lote/um a um ~0,8 s, mais a leitura final de ~0,5 s */
+  function estimaMin() {
+    const bs = marcados('tcb'), R = Math.max(1, Math.round(num('tcRep', 2))), hold = num('tcHold', 1500) / 1000, pausa = num('tcPausa', 3000) / 1000; let seg = 0;
+    bs.forEach(bid => { const bi = BANCOS.findIndex(b => b.id === bid), n = bi < 0 ? 13 : BANCOS[bi].chaves.length, tams = [...new Set(marcados('tct').map(Number).map(t => t === 0 ? n : Math.min(t, n)))];
+      const passoS = (modo, t) => (modo === 'rajada' ? 0.6 * t : modo === 'lote' ? 0.8 : 0.7 * t) + 0.5;
+      tams.forEach(t => { const ms = t === 1 ? ['seq'] : marcados('tcm'); ms.forEach(m => { seg += R * (passoS(m, t) * 2 + hold + pausa); }); }); });
+    return Math.max(1, Math.round(seg * 1.1 / 60));
+  }
+  function atualizaPlano() {
+    const el2 = $('tcPlano'); if (!el2) return; const bs = marcados('tcb').map(b => 'BC' + b), t = marcados('tct').map(x => x === '0' ? 'todas' : x), m = marcados('tcm').map(x => ({ lote: 'lote', rajada: 'rajada', seq: 'um a um' })[x]);
+    el2.textContent = (bs.length ? bs.join(' e ') : 'nenhum banco') + ' · grupos de ' + (t.length ? t.join(', ') : '—') + ' · ' + (m.length ? m.join(' + ') : 'só individual') + ' · ' + Math.round(num('tcRep', 2)) + ' repetições · ≈ ' + estimaMin() + ' min' + (marcados('tcm').includes('lote') ? ' (se o Node-RED não tiver o lote, esse modo é pulado e o tempo cai)' : '');
   }
   const marcados = nome => [...dlg.querySelectorAll('input[name=' + nome + ']:checked')].map(c => c.value);
   const num = (id, d) => { const v = +$(id).value; return isFinite(v) && v >= 0 ? v : d; };
@@ -63,7 +101,7 @@
   }
   function atualizaBotoes() {
     const mot = motivoBloqueio(), demo = (() => { try { return srvChave() === 'demoPlc'; } catch (e) { return false; } })();
-    $('tcIni').disabled = !!mot; $('tcPara').disabled = !rodando; $('tcExp').disabled = !passos.length;
+    $('tcIni').disabled = !!mot; $('tcPara').disabled = !rodando; $('tcExp').disabled = !passos.length; dlg.classList.toggle('tc-rodando', rodando); const es = $('tcEstado'); if (es) es.textContent = rodando ? '▶ em andamento' : '■ parado';
     $('tcIni').title = mot || 'Inicia o teste (liga e desliga chaves reais).';
     const b = $('bTesteChv'); if (b) { b.disabled = !demo && !rodando; b.title = demo ? 'Liga e desliga as chaves reais em grupos de vários tamanhos e mede a resposta (Demo + PLC, carga desacoplada).' : 'Só disponível no modo DEMO + PLC (botão Demo, "Usar o PLC real").'; }
     if (!rodando && mot && dlg.open && mostraMotivo) status(mot, false);
@@ -100,9 +138,21 @@
     const msHttp = mediana(res.map(x => x.ms)), msHttpMax = res.length ? Math.max(...res.map(x => x.ms)) : null;
     const p = { n: passos.length + 1, hora, banco: bid, modo: rotulo, tamanho: grupo.length, chaves: grupo.slice(), acao, rep, http: st, msCmd, msHttpMediana: msHttp, msHttpMax, msCb: a.msCb, msSb: a.msSb, faltaCb, faltaSb,
       falhas: falhas.map(x => ({ chave: x.k, status: x.status, erro: x.erro })), gets: a.gets, getsFalhos: a.getFalhas, ok: !falhas.length && !faltaCb.length && !faltaSb.length, incerto: falhas.some(x => x.status === 504) };
+    p.perdido = p.incerto && faltaCb.length > 0;   // 504 e o PLC NUNCA mostrou o comando em 15 s: escrita perdida (não é só lenta)
+    if (!p.ok && j) p.diag = { falhaRetorno: (j.falhaRetorno || []).slice(0, 16), contatorColado: (j.contatorColado || []).slice(0, 16), habResp: (j.habResp || []).slice(0, 16), respEcoOk: j.respEcoOk, comEt200Ok: j.comEt200Ok, seletora: j.seletora, bancoLigado: j.bancoLigado, cbLigar: (j.cbLigar || []).slice(0, 16), ligada: (j.ligada || []).slice(0, 16) };
     passos.push(p); linha(p);
     try { if (window.devObs) window.devObs.log('bco.TST', 'sistema', 'Teste chaves BC' + bid + ' ' + rotulo + ' x' + grupo.length + ' ' + acao + ' #' + rep + ': ' + (p.ok ? 'ok' : 'FALHA') + ' cmd ' + msCmd + ' ms, cb ' + (a.msCb == null ? 'nao' : a.msCb + ' ms') + ', sb ' + (a.msSb == null ? 'nao' : a.msSb + ' ms'), p.ok ? 'ok' : 'falha', p); } catch (e) { /* ignorado: log de desenvolvimento é opcional */ }
     return p;
+  }
+
+  /* depois da quarentena: repete SOZINHA cada chave que ficou sem aplicar (uma por vez) para ver se o PLC aceita; separa "comando perdido uma vez" de "chave que não obedece" */
+  async function retenta(bid, p) {
+    const alvo = p.acao === 'ligar', chaves = [...new Set(p.faltaCb.concat(p.faltaSb))]; p.retentativa = [];
+    for (const k of chaves) {
+      const t0 = agora(), r = await CH_TESTE_REQ(bid, 'POST', 'ligar', { indice: k, ligar: alvo }); let aplicou = false, msCb = null;
+      while (agora() - t0 < 4000) { const g = await CH_TESTE_REQ(bid, 'GET'); if (g.ok && g.j && Array.isArray(g.j.cbLigar) && g.j.cbLigar[k - 1] === alvo) { aplicou = true; msCb = Math.round(agora() - t0); break; } await dorme(AMOSTRA_MS); }
+      p.retentativa.push({ chave: k, status: r.status, ms: r.ms, aplicou, msCb });
+    }
   }
 
   /* ---------- segurança: tudo aberto ---------- */
@@ -128,7 +178,9 @@
     if (!hab.length) return pula('nenhuma chave habilitada.');
     if (!await garanteAberto(bid, bi, n)) return pula('não consegui deixar todas as chaves abertas antes de começar.');
     const tams = [...new Set(marcados('tct').map(Number).map(t => t === 0 ? hab.length : Math.min(t, hab.length)))].sort((a, b) => a - b);
-    const modos = marcados('tcm'), R = Math.max(1, Math.round(num('tcRep', 2))), hold = num('tcHold', 1500), pausa = num('tcPausa', 3000);
+    let modos = marcados('tcm'); const R = Math.max(1, Math.round(num('tcRep', 2))), hold = num('tcHold', 1500), pausa = num('tcPausa', 3000);
+    if (modos.includes('lote')) { const pr = await CH_TESTE_REQ(bid, 'POST', 'lote', { desligar: [hab[0]] });   // sonda inofensiva: desligar uma chave que já está aberta
+      if (pr.status === 404) { modos = modos.filter(m => m !== 'lote'); meta.avisos.push('BC' + bid + ': o Node-RED não tem a rota /lote (fluxo antigo, p.ex. chaves-' + bid + ' v3.7): modo Lote NÃO testado.'); status('BC' + bid + ': Node-RED sem a rota /lote; o modo Lote será pulado.', false); await dorme(1500); } }
     const combos = []; tams.forEach(t => { if (t === 1) combos.push(['seq', 'individual', 1]); else modos.forEach(m => combos.push([m, m, t])); });
     if (!meta.total) meta.total = 0; meta.total += combos.length * R * 2;
     for (const [modo, rotulo, t] of combos) {
@@ -138,7 +190,7 @@
         status('BC' + bid + ' · ' + rotulo + ' · ' + t + ' chave(s) · repetição ' + rep + '/' + R + ' · passo ' + (passos.length + 1) + ' de ~' + meta.total);
         const on = await passo(bid, modo, rotulo, grupo, 'ligar', rep); await dorme(hold);
         const off = await passo(bid, modo, rotulo, grupo, 'desligar', rep);
-        if (!on.ok || !off.ok) { status('BC' + bid + ': houve falha; aguardo a quarentena e reabro tudo antes de seguir.', true); await dorme(QUARENTENA_ESPERA_MS); if (!await garanteAberto(bid, bi, n)) { meta.pulados.push({ banco: bid, motivo: 'não reabriu tudo depois de falha' }); return; } }
+        if (!on.ok || !off.ok) { status('BC' + bid + ': houve falha; aguardo a quarentena, repito a chave perdida e reabro tudo antes de seguir.', true); await dorme(QUARENTENA_ESPERA_MS); for (const q of [on, off]) if (!q.ok && (q.faltaCb.length || q.faltaSb.length)) await retenta(bid, q); if (!await garanteAberto(bid, bi, n)) { meta.pulados.push({ banco: bid, motivo: 'não reabriu tudo depois de falha' }); return; } }
         else if (!parar) await dorme(pausa);
       }
     }
@@ -151,7 +203,7 @@
     const mot = motivoBloqueio(); if (mot) { status(mot, true); return; }
     rodando = true; parar = false; passos = []; resumo = []; fim = '';
     meta = { versao: typeof VERSAO !== 'undefined' ? VERSAO : '?', inicio: new Date().toISOString(), modo: srvChave(), bancos: marcados('tcb'), tamanhos: marcados('tct'), modosAcionamento: marcados('tcm'),
-      repeticoes: num('tcRep', 2), pausaMs: num('tcPausa', 3000), seguraMs: num('tcHold', 1500), pulados: [], total: 0, servidor: (() => { try { return location.origin; } catch (e) { return ''; } })() };
+      repeticoes: num('tcRep', 2), pausaMs: num('tcPausa', 3000), seguraMs: num('tcHold', 1500), preset, pulados: [], avisos: [], total: 0, servidor: (() => { try { return location.origin; } catch (e) { return ''; } })() };
     $('tcTab').tBodies[0].textContent = ''; $('tcResumo').textContent = ''; atualizaBotoes();
     try { if (window.devObs) window.devObs.log('bco.TST', 'sistema', 'Teste de acionamento das chaves INICIADO (bancos ' + meta.bancos.join(',') + ')', 'info', meta); } catch (e) { /* ignorado */ }
     try { for (const bid of meta.bancos) { if (parar) break; await rodaBanco(bid); } fim = parar ? 'Interrompido' : 'Concluído'; }
@@ -173,35 +225,46 @@
   function calcResumo() {
     const g = {}; passos.forEach(p => { const k = p.banco + '|' + p.modo + '|' + p.tamanho + '|' + p.acao; (g[k] = g[k] || []).push(p); });
     return Object.keys(g).map(k => { const a = g[k], [banco, modo, tamanho, acao] = k.split('|'), mx = v => { const x = v.filter(y => y != null); return x.length ? Math.max(...x) : null; };
-      return { banco, modo, tamanho: +tamanho, acao, passos: a.length, ok: a.filter(p => p.ok).length, falhas504: a.filter(p => p.incerto).length, msCmdMediana: mediana(a.map(p => p.msCmd)), msCmdMax: mx(a.map(p => p.msCmd)), msCbMediana: mediana(a.map(p => p.msCb)), msCbMax: mx(a.map(p => p.msCb)), msSbMediana: mediana(a.map(p => p.msSb)), msSbMax: mx(a.map(p => p.msSb)) }; });
+      return { banco, modo, tamanho: +tamanho, acao, passos: a.length, ok: a.filter(p => p.ok).length, falhas504: a.filter(p => p.incerto).length, perdidos: a.filter(p => p.perdido).length, msCmdMediana: mediana(a.map(p => p.msCmd)), msCmdMax: mx(a.map(p => p.msCmd)), msCbMediana: mediana(a.map(p => p.msCb)), msCbMax: mx(a.map(p => p.msCb)), msSbMediana: mediana(a.map(p => p.msSb)), msSbMax: mx(a.map(p => p.msSb)) }; });
   }
   function desenhaResumo() {
     const c = $('tcResumo'); c.textContent = ''; if (!resumo.length) return;
     c.appendChild(el('h4', '', 'Resumo (mediana / máximo em ms)')); const w = el('div', 'tctw'), t = el('table'), h = el('thead'), hr = el('tr');
-    ['Banco', 'Modo', 'Chaves', 'Ação', 'Passos', 'ok', '504', 'Comando', 'PLC (cb)', 'ET200 (retorno)'].forEach(x => hr.appendChild(el('th', '', x))); h.appendChild(hr); t.appendChild(h); const b = el('tbody');
+    ['Banco', 'Modo', 'Chaves', 'Ação', 'Passos', 'ok', '504', 'perdidos', 'Comando', 'PLC (cb)', 'ET200 (retorno)'].forEach(x => hr.appendChild(el('th', '', x))); h.appendChild(hr); t.appendChild(h); const b = el('tbody');
     const f = (m, x) => (m == null ? '—' : m + ' / ' + (x == null ? '—' : x));
-    resumo.forEach(r => { const tr = el('tr', r.ok === r.passos ? '' : 'f'); ['BC' + r.banco, r.modo, r.tamanho, r.acao, r.passos, r.ok, r.falhas504, f(r.msCmdMediana, r.msCmdMax), f(r.msCbMediana, r.msCbMax), f(r.msSbMediana, r.msSbMax)].forEach(v => tr.appendChild(el('td', '', String(v)))); b.appendChild(tr); });
+    resumo.forEach(r => { const tr = el('tr', r.ok === r.passos ? '' : 'f'); ['BC' + r.banco, r.modo, r.tamanho, r.acao, r.passos, r.ok, r.falhas504, r.perdidos, f(r.msCmdMediana, r.msCmdMax), f(r.msCbMediana, r.msCbMax), f(r.msSbMediana, r.msSbMax)].forEach(v => tr.appendChild(el('td', '', String(v)))); b.appendChild(tr); });
     t.appendChild(b); w.appendChild(t); c.appendChild(w);
   }
 
   /* ---------- exportar (.md, .json, .csv) ---------- */
   const carimbo = () => new Date().toISOString().replace(/[-:]/g, '').replace('T', '_').slice(0, 15);
   const baixa = (nome, txt, tipo) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: tipo + ';charset=utf-8' })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
-  const dados = () => ({ meta, resultado: fim, resumo, passos });
+  const dados = () => ({ meta, resultado: fim, leitura: leitura(), resumo, passos });
   function csv() {
-    const cab = ['n', 'hora', 'banco', 'modo', 'tamanho', 'chaves', 'acao', 'rep', 'http', 'msCmd', 'msHttpMediana', 'msHttpMax', 'msCb', 'msSb', 'faltaCb', 'faltaSb', 'getsFalhos', 'ok'];
+    const cab = ['n', 'hora', 'banco', 'modo', 'tamanho', 'chaves', 'acao', 'rep', 'http', 'msCmd', 'msHttpMediana', 'msHttpMax', 'msCb', 'msSb', 'faltaCb', 'faltaSb', 'getsFalhos', 'ok', 'perdido'];
     return [cab.join(';')].concat(passos.map(p => cab.map(k => { let v = p[k]; if (k === 'http') v = Object.keys(p.http).map(s => s + 'x' + p.http[s]).join(' '); else if (Array.isArray(v)) v = v.join(','); return v == null ? '' : String(v); }).join(';'))).join('\n');
+  }
+  /* "leitura rápida": o que os números dizem, em frases (a análise fina continua sendo do relatório inteiro) */
+  function leitura() {
+    const L = [], cmds = passos.filter(p => p.modo !== 'lote' || !(p.http['404'])), sem404 = passos.filter(p => !(p.modo === 'lote' && p.http['404']));
+    const porChave = sem404.filter(p => p.ok && !p.incerto && (p.modo === 'rajada' || p.modo === 'individual')).map(p => p.msCmd / p.tamanho), m = mediana(porChave.map(Math.round));
+    L.push('Passos: ' + passos.length + ' · ok: ' + passos.filter(p => p.ok).length + ' · com 504: ' + passos.filter(p => p.incerto).length + ' · comandos PERDIDOS (504 e o PLC nunca mostrou o comando em 15 s): ' + passos.filter(p => p.perdido).length + '.');
+    if (m != null) L.push('Tempo por comando em rajada/individual: mediana ≈ ' + m + ' ms por chave (se for quase constante, os comandos estão sendo atendidos um a um pelo fluxo).');
+    const cb = mediana(passos.filter(p => p.modo === 'individual' && p.ok).map(p => p.msCb)); if (cb != null) L.push('PLC (cb) em comando individual: mediana ≈ ' + cb + ' ms. Se for bem menor que o tempo do comando, o PLC responde rápido e a espera está no Node-RED.');
+    const r = passos.filter(p => p.retentativa && p.retentativa.length).flatMap(p => p.retentativa); if (r.length) L.push('Chaves perdidas repetidas sozinhas: ' + r.filter(x => x.aplicou).length + ' de ' + r.length + ' aplicaram na repetição (aplicou = o comando era possível; a perda foi pontual).');
+    (meta.avisos || []).forEach(x => L.push('Aviso: ' + x));
+    return L;
   }
   function md() {
     const L = [], tab = (cab, linhas) => { L.push('| ' + cab.join(' | ') + ' |'); L.push('|' + cab.map(() => '---').join('|') + '|'); linhas.forEach(l => L.push('| ' + l.join(' | ') + ' |')); L.push(''); };
     L.push('# Teste de acionamento das chaves (Demo + PLC)', '', '- Medidor: ' + meta.versao + ' · modo ' + meta.modo + ' · servidor ' + meta.servidor, '- Início: ' + meta.inicio + ' · fim: ' + (meta.fim || '-') + ' · resultado: ' + (fim || '-'),
       '- Bancos: ' + (meta.bancos || []).join(', ') + ' · tamanhos: ' + (meta.tamanhos || []).join(', ') + ' (0 = todas) · modos: ' + (meta.modosAcionamento || []).join(', ') + ' · repetições: ' + meta.repeticoes + ' · pausa ' + meta.pausaMs + ' ms · segura ' + meta.seguraMs + ' ms');
     if ((meta.pulados || []).length) L.push('- Bancos pulados: ' + meta.pulados.map(x => 'BC' + x.banco + ' (' + x.motivo + ')').join('; '));
-    L.push('', 'Como ler: **Comando** = tempo até todas as respostas HTTP; **PLC (cb)** = tempo até o 1515 mostrar o comando (cbLigar); **ET200** = tempo até o retorno das chaves (ligada). "—" = não chegou em 15 s.', '', '## Resumo (mediana / máximo em ms)', '');
+    L.push('', '## Leitura rápida', '', ...leitura().map(x => '- ' + x), '', 'Como ler: **Comando** = tempo até todas as respostas HTTP; **PLC (cb)** = tempo até o 1515 mostrar o comando (cbLigar); **ET200** = tempo até o retorno das chaves (ligada). "—" = não chegou em 15 s.', '', '## Resumo (mediana / máximo em ms)', '');
     const f = (m, x) => m == null ? '—' : m + ' / ' + (x == null ? '—' : x);
-    tab(['Banco', 'Modo', 'Chaves', 'Ação', 'Passos', 'ok', '504', 'Comando', 'PLC (cb)', 'ET200'], resumo.map(r => ['BC' + r.banco, r.modo, r.tamanho, r.acao, r.passos, r.ok, r.falhas504, f(r.msCmdMediana, r.msCmdMax), f(r.msCbMediana, r.msCbMax), f(r.msSbMediana, r.msSbMax)]));
+    tab(['Banco', 'Modo', 'Chaves', 'Ação', 'Passos', 'ok', '504', 'perdidos', 'Comando', 'PLC (cb)', 'ET200'], resumo.map(r => ['BC' + r.banco, r.modo, r.tamanho, r.acao, r.passos, r.ok, r.falhas504, r.perdidos, f(r.msCmdMediana, r.msCmdMax), f(r.msCbMediana, r.msCbMax), f(r.msSbMediana, r.msSbMax)]));
     L.push('## Passos', ''); tab(['#', 'Banco', 'Modo', 'Chaves', 'Ação', 'Rep', 'HTTP', 'Cmd ms', 'cb ms', 'ET200 ms', 'Obs'], passos.map(p => [p.n, 'BC' + p.banco, p.modo, p.tamanho, p.acao, p.rep, Object.keys(p.http).map(s => s + (p.http[s] > 1 ? '×' + p.http[s] : '')).join(' '), p.msCmd, p.msCb == null ? '—' : p.msCb, p.msSb == null ? '—' : p.msSb,
-      p.ok ? 'ok' : [p.falhas.length ? p.falhas.length + ' falha(s): ' + p.falhas.map(x => x.status).join(',') : '', p.faltaCb.length ? 'cb faltou ' + p.faltaCb.join(',') : '', p.faltaSb.length ? 'ET200 faltou ' + p.faltaSb.join(',') : ''].filter(Boolean).join('; ')]));
+      p.ok ? 'ok' : [p.falhas.length ? p.falhas.length + ' falha(s): ' + p.falhas.map(x => x.status).join(',') : '', p.faltaCb.length ? 'cb faltou ' + p.faltaCb.join(',') : '', p.faltaSb.length ? 'ET200 faltou ' + p.faltaSb.join(',') : '', p.perdido ? 'PERDIDO' : '', (p.retentativa || []).length ? 'repetição: ' + p.retentativa.map(x => x.chave + (x.aplicou ? ' aplicou' : ' não aplicou')).join(', ') : ''].filter(Boolean).join('; ')]));
     return L.join('\n');
   }
   function menuExporta(btn) {
@@ -215,9 +278,18 @@
   $('tcIni').onclick = inicia;
   $('tcPara').onclick = () => { parar = true; status('Parando… (termina o passo atual e abre todas as chaves)', false); };
   $('tcExp').onclick = e => menuExporta(e.currentTarget);
-  dlg.addEventListener('change', () => { mostraMotivo = true; atualizaBotoes(); });
-  const b = $('bTesteChv'); if (b) b.onclick = () => { if (!dlg.open) dlg.show(); atualizaBotoes(); };
+  dlg.addEventListener('change', e => { if (e.target && e.target.name !== 'tcp') { if (e.target.name === 'tcb' || e.target.name === 'tct' || e.target.name === 'tcm' || /^tc(Rep|Hold|Pausa)$/.test(e.target.id || '')) { preset = 'pers'; const r = dlg.querySelector('input[name=tcp][value=pers]'); if (r) r.checked = true; } } mostraMotivo = true; atualizaPlano(); atualizaBotoes(); });
+  /* nasce onde o Reginaldo pediu (esquerda 175 px, topo 38 px, 849 de largura), sempre inteira na tela */
+  function abreJanela() {
+    if (!dlg.open) {
+      const w = Math.min(849, innerWidth - 16); dlg.style.position = 'fixed'; dlg.style.margin = '0'; dlg.style.right = 'auto'; dlg.style.bottom = 'auto';
+      dlg.style.left = Math.max(4, Math.min(175, innerWidth - w - 8)) + 'px'; dlg.style.top = Math.max(4, Math.min(38, innerHeight - 300)) + 'px'; dlg.style.maxHeight = 'min(806px, calc(100vh - 16px))'; dlg.dataset.jwPos = '1'; dlg.show();
+    }
+    atualizaBotoes();
+  }
+  const b = $('bTesteChv'); if (b) b.onclick = abreJanela;
+  dlg.querySelectorAll('input[name=tcp]').forEach(r => r.addEventListener('change', () => aplicaPreset(r.value)));
   setInterval(() => { try { atualizaBotoes(); } catch (e) { /* ignorado: tela fechando */ } }, 1000);
-  window.TESTE_CHAVES = { dados, md, csv, rodando: () => rodando };
+  window.TESTE_CHAVES = { dados, md, csv, leitura, rodando: () => rodando, preset: () => preset, plano: () => ($('tcPlano') || {}).textContent };
   atualizaBotoes();
 })();

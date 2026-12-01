@@ -228,3 +228,11 @@ Documentos (.md/.scl) foram limpos: IPs viraram [IP_1515], [IP_ET200], [IP_PC_BT
 - **BK-FBV-02 (Media) = BUG-20261201-6427:** a estimativa de duracao do plano (0,7 s por grupo) ignora a janela real de ate 6 s; com PLC lento o FB mae declara FALHA com grupos em andamento.
 - **BK-LOTE-03 (Baixa) = BUG-20261201-OYRK:** um 404 do lote em um banco desliga o lote nos dois.
 - Status: abertos, nada corrigido, nada alterado no PC, PLC ou Node-RED. Correcao so com plano e OK do Reginaldo, em versao nova.
+
+## (01/12/2026) BK-S7-01 · Comandos de chave PERDIDOS em rajada (teste de bancada 1.10.236, teste_chaves_20261201_194443)
+- Achado: ~5 % dos comandos em rajada de 3 ou mais chaves nao chegam ao bit do PLC (504, a chave nao muda). Latencia ~0,6 s por comando e desenho do fluxo (fila + leitura de volta).
+- O que esta provado: o Node-RED real (v3.7) com PLC simulado perfeito faz 0 falhas e os mesmos tempos (experimento em `docs/bt2/ensaio/ANALISE_TESTE_CHAVES_2026-12-01.md`). A perda nao esta na logica do fluxo nem do HTML.
+- O que NAO esta provado (depende de bancada/TI): se a perda e do driver S7 do Node-RED, da rede ou do PLC. Nenhuma protecao do PLC disparou nos logs.
+- Proximo passo: rodar o teste "Rapido" da 1.10.237 (guarda diagnostico e repete a chave perdida). Candidato de correcao no fluxo: reescrever/reconciliar no timeout (so apos OK do Reginaldo).
+- Falso erro corrigido no teste: o modo Lote dava 404 porque o Node-RED do PC (v3.7/v3.6) nao tem `/lote`; a 1.10.237 detecta e pula. Importar fluxos v3.14/v3.13 remove o aviso.
+- ID: BK-S7-01 · gravidade: media (afeta Patamar em grupos; o HTML ja trata como incerto).
