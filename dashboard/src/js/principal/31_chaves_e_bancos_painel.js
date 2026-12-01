@@ -767,6 +767,34 @@
     $('simCarga').value=v;$('simVal').textContent=pt(v)+'%';
     try{drawBanco(bancoSim())}catch(x){ /* ignorado: atualização de tela opcional: o próximo ciclo refaz */ }
   });
+  /* ===== v1.10.233 · COMANDO EM LOTE (POST /api/chaves/{banco}/lote) =====
+     PARA QUE SERVE (leigo): um degrau do Patamar liga e desliga várias chaves. Em vez de um comando por chave (cada um espera a sua vez no Node-RED, ~0,6 s, e o último da fila estourava os 2 s = erro 504),
+     manda UM comando por banco com todas as chaves do degrau. Contrato: docs/bt2/contratos/CONTRATO_HTTP_COMANDO_EM_LOTE_v0.1.md (fluxos chaves-56 >= v3.13 e chaves-400 >= v3.12; o PC da bancada ainda tem v3.7/v3.6, sem a rota).
+     COMO (técnico): window.CH_LOTE(bid, ligar[], desligar[]) recebe índices GLOBAIS de chave (os mesmos de t.dataset.i). Devolve true = tratado (enviado, ou falhou e foi revertido na tela) e false = NÃO enviado
+     (então quem chamou faz o caminho de sempre: um clique por chave). Mesmas guardas do clique (banco com leitura e liberado, sem Setup aberto, chave habilitada, sem comando em voo): qualquer uma que falhe devolve false,
+     e o clique mostra a mensagem de sempre. Resposta 404 = fluxo antigo sem a rota: lembra por banco (CH_LOTE_INDISP) e devolve false. Atualização otimista como no clique; qualquer erro reverte TODAS as chaves do lote.
+     NÃO FAZ: não escreve nada no PLC por conta própria (só chama a rota do Node-RED); não decide quais chaves ligar (isso é do Patamar). */
+  const CH_LOTE_INDISP={};
+  window.CH_LOTE_USAVEL=()=>chPlcAtivo()&&!Object.keys(CH_LOTE_INDISP).some(k=>CH_LOTE_INDISP[k]);
+  window.CH_LOTE=async function(bid,ligar,desligar){
+    const bi=BANCOS.findIndex(b=>b.id===bid);if(bi<0||!chPlcAtivo()||CH_LOTE_INDISP[bid])return false;
+    const off=offsetBanco(bi),lig=(ligar||[]).slice(),des=(desligar||[]).slice(),todas=lig.concat(des);
+    if(!todas.length)return true;
+    if(!chBase()||!LINK.bancoOk(bid)||($('dlgChSetup').open&&SEL!=null)||!bkLiberado(bid))return false;
+    if(todas.some(i=>DIS[i]||CH_PEND.has(i)||CH[i].b!==bi))return false;
+    const redesenha=()=>{try{drawBanco(bancoDados(window.__ultimoDado||{}))}catch(x){ /* ignorado: atualização de tela opcional: o próximo ciclo refaz */ }};
+    const antes={};todas.forEach(i=>{antes[i]=!!CH_CMD[i]});
+    lig.forEach(i=>{CH_CMD[i]=true});des.forEach(i=>{CH_CMD[i]=false});todas.forEach(i=>{CH_PEND.add(i);CH_PEND_T[i]=Date.now()});redesenha();
+    let tratado=true;
+    try{
+      await chFetch('POST',rotaCh(bid,'lote'),{ligar:lig.map(i=>i-off+1),desligar:des.map(i=>i-off+1)});chErro='';
+    }catch(err){
+      todas.forEach(i=>{CH_CMD[i]=antes[i]});
+      if(err instanceof ErroCh&&err.status===404){CH_LOTE_INDISP[bid]=true;tratado=false;if(window.OCOR)window.OCOR.limpa('bco','CHV-001','BC'+bid);msgGer('O Node-RED do BC'+bid+' ainda não tem o comando em lote (fluxo antigo): volto a comandar chave a chave.',6000)}
+      else{chErro=err instanceof ErroCh?err.message:String(err);msgGer('Não consegui comandar o lote do BC'+bid+' no PLC ('+lig.length+' a ligar, '+des.length+' a desligar): '+chErro)}
+    }finally{todas.forEach(i=>CH_PEND.delete(i))}
+    chAtualizaChip();redesenha();return tratado;
+  };
   $('simCarga').addEventListener('input',()=>{SIM.refill=true});
   chAtualizaChip(); // v1.9.42: mostra o chip "Banco de Carga: simulador local / Node-RED real" desde o carregamento, mesmo com o popup Chaves fechado
 })();
