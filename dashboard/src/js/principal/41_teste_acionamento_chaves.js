@@ -237,7 +237,7 @@
   }
 
   /* ---------- exportar (.md, .json, .csv) ---------- */
-  const carimbo = () => new Date().toISOString().replace(/[-:]/g, '').replace('T', '_').slice(0, 15);
+  const carimbo = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()); };   // hora LOCAL do PC (igual ao Gerenciador de logs); o ISO dos campos continua em UTC
   const baixa = (nome, txt, tipo) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + txt], { type: tipo + ';charset=utf-8' })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
   const dados = () => ({ meta, resultado: fim, leitura: leitura(), resumo, passos });
   function csv() {

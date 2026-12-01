@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.238",d:"01/12/2026",i:[
+    'TESTE DE CHAVES: o nome dos arquivos exportados (teste_chaves_AAAAMMDD_HHMMSS) usava a hora UTC e saía 3 h adiantado em relação ao Gerenciador de logs; agora usa a hora local do PC, igual ao Gerenciador. As datas dentro do JSON continuam em UTC (padrão ISO, terminam em Z).'
+  ]},
   {v:"1.10.237",d:"01/12/2026",i:[
     'TESTE DE CHAVES, depois da primeira bancada (pedidos do Reginaldo): (1) o teste detecta o Node-RED SEM a rota /lote (404) e PULA o modo Lote com aviso, em vez de gastar 15 s por passo e encher o relatório de falsos erros (na bancada 48 de 104 passos eram só isso); (2) janela mais simples: 3 tipos de teste, Rápido (padrão: grupos de 1, 2, 4 e 8 nos dois bancos, 2 repetições, estimativa de tempo na tela), Completo e Personalizado (só este mostra as opções); (3) quando um passo falha guarda o diagnóstico do banco (falha de retorno, contator colado, eco, comunicação), marca "PERDIDO" quando o PLC nunca mostrou o comando em 15 s, repete sozinho a chave perdida e traz uma "Leitura rápida" no relatório (tempo por comando, perdidos, repetições); (4) ícone animado no título (chave que abre e fecha enquanto roda, respeita "reduzir movimento") e janela que nasce em esquerda 175 / topo 38 / largura 849. Nada muda nos comandos existentes.'
   ]},
