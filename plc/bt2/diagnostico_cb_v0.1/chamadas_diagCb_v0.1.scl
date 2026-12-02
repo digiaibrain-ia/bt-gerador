@@ -3,7 +3,11 @@
 //   (A) "ANTES"  = no INICIO do OB1, antes de db3005i_BC56_ComEt200 (fb101) e de db3004i_BC56_SetupChaves (fb100);
 //   (B) "DEPOIS" = no FIM, depois do fb100.
 // Instancias a criar: "db3010i_BC56_DiagCb" (DB3010) e "db3110i_BC400_DiagCb" (DB3110) - confira no TIA se esses numeros estao livres; se nao, use outros.
-// Ordem atual do OB1 (chamadas_BC56): 1) fb101_ComEt200  2) fb100_setupChaves.  Novo: A -> fb101 -> fb100 -> B.
+// POSICAO NO OB1 (confirmada com o projeto em campo, 02/12/2026): o FB101 de cada banco esta nas networks 1 a 4 do OB1; o FB100 de cada banco esta DENTRO do
+// fc100_cardBancoCargas_BT2 (Network 5 do OB1). Entao:
+//   (A) ANTES  = no INICIO do OB1, antes da primeira chamada de fb101_ComEt200 (BC56 e BC400);
+//   (B) DEPOIS = no OB1, na Network 6, logo DEPOIS da chamada do FC100 (que ja executou os dois fb100). NAO colocar o DEPOIS antes do FC100 e nao editar o FC100.
+// Ordem por ciclo: A -> fb101 (BC56, BC400) -> FC100 { fb100 BC56, fb100 BC400 } -> B.
 // ============================================================================
 
 // ---------- BC56 -- (A) ANTES ----------

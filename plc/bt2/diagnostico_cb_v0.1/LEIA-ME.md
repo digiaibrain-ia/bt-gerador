@@ -17,7 +17,7 @@ Na bancada ~14 % dos comandos nao "pegam" na 1a escrita (a reescrita pega). O bl
 1. **Backup**: projeto TIA (arquivar) e backup online do 1515. So depois mexer.
 2. TIA: *External source files* > adicionar os 2 arquivos (`.udt` primeiro, depois o `.scl`) > clicar com o botao direito > *Generate blocks from source*. Corrigir o que o compilador apontar (nao foi compilado antes).
 3. Criar os DBs de instancia: `db3010i_BC56_DiagCb` e `db3110i_BC400_DiagCb` (confira se 3010 e 3110 estao livres).
-4. No OB1, em cada banco, **A** (antes do fb101) e **B** (depois do fb100), como em `chamadas_diagCb_v0.1.scl`. Ordem final: A -> fb101 -> fb100 -> B.
+4. No **OB1** (nao dentro do FC100): **A** no inicio, antes da primeira chamada do fb101; **B** na Network 6, logo depois do `fc100_cardBancoCargas_BT2` (o FB100 de cada banco esta dentro do FC100). Ordem: A -> fb101 -> FC100(fb100) -> B.
 5. Carregar so o bloco/OB1 no 1515 (Download to device). Nao precisa mexer no 1200/ET200 nem no Node-RED.
 
 ## Usar no teste
