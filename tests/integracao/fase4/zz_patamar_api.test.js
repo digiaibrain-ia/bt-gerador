@@ -10,7 +10,7 @@ const { test, describe, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { ENV_TESTE, enderecos, esperaAte, get, post, sobe } = require('../ajudas.js');
 const { emulaPatamar } = require('../patamar_plc_emul.js');
-const CH = 'chaves-56-api-v3.17', PAT = 'patamar-plc-api-v0.2';
+const CH = 'chaves-56-api-v3.18', PAT = 'patamar-plc-api-v0.2';
 
 const fs = require('fs'); const { caminhoFluxo } = require('../../versoes.js');
 describe('Guarda 409: estatico', () => {

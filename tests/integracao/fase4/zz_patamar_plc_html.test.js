@@ -29,7 +29,7 @@ describe('Painel Patamar no PLC (HTML + Node-RED real + PLC emulado)', () => {
   };
 
   test('H1: botao habilitado com PLC (real ou Demo + PLC); painel desativado; ativar exige confirmar a carga desacoplada', async () => {
-    h = await sobe({ fluxos: ['chaves-56-api-v3.17', 'chaves-400-api-v3.16', 'patamar-plc-api-v0.2', 'simulador-dse-demo-v7', 'registro-ensaio-db2100-api-v1.10'], env: ENV_TESTE, envAbas: { BT2_BANCADA: '1' }, servirHtml: true });
+    h = await sobe({ fluxos: ['chaves-56-api-v3.18', 'chaves-400-api-v3.17', 'patamar-plc-api-v0.2', 'simulador-dse-demo-v7', 'registro-ensaio-db2100-api-v1.10'], env: ENV_TESTE, envAbas: { BT2_BANCADA: '1' }, servirHtml: true });
     e = enderecos('56'); const e4 = enderecos('400');
     for (const [pe, db] of [[e, 3000], [e4, 3100]]) { h.plc.escrever(pe.comOk, true); h.plc.escrever(pe.seletora, true); h.plc.escrever(pe.cbBanco, true); h.plc.escrever('DB' + db + ',X470.0', true); for (let i = 1; i <= 13; i++) { h.plc.escrever(pe.hab(i), true); h.plc.escrever('DB' + db + ',X' + (464 + Math.floor((i - 1) / 8)) + '.' + ((i - 1) % 8), true); } }
     em = emulaPatamar(h.plc, '56'); emulaPatamar(h.plc, '400');
