@@ -43,3 +43,11 @@ Botao "Marcar instante" + "Mostrar: tudo | so desde a marca": tabela, resumo, JS
 - PLC em campo (foto do TIA): `fb101_ComEt200_v0.8`, `chamadas_v0.7`, `fb100_setupChaves_v0.4`, `db3000_BC56_Chaves_v0.3` (= `plc/bt2/entrega_1200_v0.8`). Em uma foto, FalhaPut/FalhaGet apareciam TRUE no FB101 do BC56 (StatusPut cortado): investigar.
 - Pendente: TIA Trace de `DB3000.cb.ligar[1..8]` (gatilho: qualquer mudanca) durante o Rapido no BC56. Se o bit sobe e cai = sobrescrita no 1515; se nunca sobe = escrita perdida antes do PLC.
 - Medicao: no BC400 o tempo "PLC cb" sai em passos de ~1 s (a leitura ciclica do BC400 e mais lenta que a do BC56): e resolucao da medida, nao atraso do PLC.
+
+## Validacao 02/12 (2 rodadas) + diagnostico FB102 + Trace
+- **Validacao**: rodada 1 REPROVADO (1 perdido: lote de 8, chave 4, 3 tentativas em 6 s) e rodada 2 APROVADO (120/120). Reescritas: 32 e 33 passos de 120 (~27 %).
+- **Taxa de reescrita por tamanho do grupo (2 rodadas, 40 passos cada)**: individual 1 e 4 (2,5 % e 10 %); lote de 3: 12 e 9 (30 % e 22 %); lote de 8: 20 e 20 (50 %). Bate com falha INDEPENDENTE por bit de ~7 %: 1-(0,93)^N = 7 %, 20 %, 44 %. Igual nos dois bancos, em ligar e em desligar. => o lote nao e pior por ser lote: tem mais bits.
+- **cb -> sb (Trace, cursores)**: 176 a 189 ms nas chaves 1 a 4; todos os sb sobem juntos (um quadro PUT/GET).
+- **FB102 (v0.2) vivo nos dois bancos**: BC56: 120 quedas (90 externas + 30 internas) para 120 comandos de ligar, 98 subidas vistas. As 3 quedas internas visiveis (todas chave 1): `motivo 0`, banco ligado, seletora Auto, ComOk, chave habilitada, sem falha de retorno, `sbLigada` TRUE. Nao ha causa conhecida do programa; o mais provavel e "desligar" de fora que chegou no MEIO do ciclo do OB1 (cerca de 22 a 25 % das escritas chegam no meio do ciclo; as 22 subidas "nao vistas" tambem). Os valores de nQuedaExterna[] vieram 0 por limite do monitor da tabela (o total 90 vale).
+- **Conclusao ate aqui**: nenhum indicio de que o programa do 1515 derrube o bit. A perda e por bit, ~7 %, independente de banco/acao; a reescrita do fluxo a cobre.
+- **Experimento**: fluxos v3.16/v3.15/v1.16 mandam o lote em UM pedido S7 (varios bits no mesmo PDU). Se a taxa de reescritas do lote cair, a causa eram pedidos paralelos; se ficar ~7 % por bit, nao.
