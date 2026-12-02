@@ -251,3 +251,8 @@ Documentos (.md/.scl) foram limpos: IPs viraram [IP_1515], [IP_ET200], [IP_PC_BT
 
 ### Atualizacao (02/12/2026, fase 2 feita)
 - BK-PAT-01 (fluxo) e BK-PAT-02 (HTML, painel proprio) **feitos em rascunho** (ver especificacao v0.2, secao 10). Falta: ligar o Patamar Guiado ao pedido do PLC e o botao "Sugerir" (BK-PAT-02b), PLCSIM (BK-PAT-03) e bancada (BK-PAT-04).
+
+### Numeracao de blocos (02/12/2026)
+- BK-NUM-01 · Erro meu: diagnostico e Patamar foram numerados FB105/FB106 sem conferir os rascunhos do repositorio (lote por mascara). Corrigido para FB107/FB108 (planilha v7.5). Gravidade media (nada compilado/instalado com 106/105; o diagnostico instalado e o FB102 provisorio).
+- BK-NUM-02 · Conflito aberto: `fb104_Com1200Espelho`/`fb105_Com1200Espelho32` (plc_carga_1200) x FB104 putDseCarga x FB105 loteMascara. Decidir antes de compilar. Gravidade media.
+- BK-NUM-03 · Faixa dos FB espelhos dos FB do JS (FB mae/filhos, rodizio, guarda de capacidade): nao reservada na planilha; proposta FB110-149 (filhos do banco) e FB50-99 (orquestrador/cards). Reginaldo confirma. Gravidade baixa.

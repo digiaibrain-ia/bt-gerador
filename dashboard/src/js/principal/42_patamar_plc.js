@@ -1,6 +1,6 @@
 /* =====================================================================================================================
-   42_patamar_plc.js — PATAMAR CONDUZIDO PELO PLC (fase 2) · medidor 1.10.240 · 02/12/2026
-   PARA QUE SERVE (leigo): com o Patamar dentro do PLC (FB106) este painel PEDE e MOSTRA. Você escolhe as chaves; o PLC liga em grupos (com tempo entre eles), confere o retorno do ET200 e devolve o resultado.
+   42_patamar_plc.js — PATAMAR CONDUZIDO PELO PLC (fase 2) · medidor 1.10.241 · 02/12/2026
+   PARA QUE SERVE (leigo): com o Patamar dentro do PLC este painel PEDE e MOSTRA. Você escolhe as chaves; o PLC liga em grupos (com tempo entre eles), confere o retorno do ET200 e devolve o resultado.
    Manual = só executa quando você clica Aplicar. Auto = executa sozinho. Desabilitar uma chave a abre na hora. Nunca comanda chave por fora: só envia o PEDIDO (poucas palavras) à API do Node-RED.
    COMO (técnico): GET /api/patamar/{banco} a cada 1 s (cache de 200 ms do fluxo patamar-plc-api); POST .../pedido {ativo, modo, selecao[], grupo, espacoMs, kwPassoMax, kwTotalMax}, .../aplicar, .../rearma.
    O fluxo confirma pela leitura de volta (e reescreve se preciso) e responde 200/504; com o Patamar ativo o fluxo de chaves recusa LIGAR por fora (409 PATAMAR_NO_PLC).

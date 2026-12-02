@@ -49,3 +49,7 @@ Apagar as 4 chamadas do OB1, os 2 DBs de instancia, o FB102 e o UDT, e recarrega
 - O FB do diagnostico passa de **FB102 para FB105** (`fb105_diagCb_v0.3.scl`, mesma logica da v0.2): FB102 e FB103 sao reservados ao BC59,5 (32 chaves).
 - As instancias **ja estao certas** (base do banco + 10): `db3010i_BC56_DiagCb` e `db3110i_BC400_DiagCb`.
 - No TIA, para quem ja instalou a v0.2: abra as propriedades do FB `fb102_diagCb` > Numero (manual) = 105 e renomeie para `fb105_diagCb` (as chamadas no OB1 acompanham). Ou importe o `.scl` novo.
+
+## v0.4 (02/12/2026) — numeracao corrigida: FB107 (NAO FB105)
+- O diagnostico passa a **FB107** (`fb107_diagCb_v0.4.scl`, mesma logica). Motivo: FB105 e FB106 ja sao usados pelos rascunhos `fb105_loteMascara` e `fb106_loteMascara32` (Passo 10, `plc/bt2/entrega_lote_v0.1`) e FB102/FB103 sao reservados ao BC59,5. A v0.3 (FB105) foi um erro de numeracao e esta SUBSTITUIDA.
+- No TIA (quem instalou a v0.2 como FB102): propriedades do FB > Numero = **107**, nome `fb107_diagCb`. As instancias DB3010 e DB3110 seguem iguais. Fazer DEPOIS do teste da tarde.

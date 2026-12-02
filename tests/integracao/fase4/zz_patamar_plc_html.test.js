@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================================================================
-   FASE 2 / PAINEL "PATAMAR NO PLC" do medidor (1.10.240) contra o Node-RED real + PLC simulado com o modelo do fb106_patamarPlc + ET200 simulado.
+   FASE 2 / PAINEL "PATAMAR NO PLC" do medidor (1.10.240) contra o Node-RED real + PLC simulado com o modelo do fb108_patamarPlc + ET200 simulado.
    H1 botao habilitado em PLC real/Demo + PLC (so o Demo local o desabilita); painel mostra "desativado"; "PLC conduz o Patamar" so habilita depois de confirmar a carga DESACOPLADA;
    H2 Auto: escolher chaves (clique) e Enviar liga em grupos; as chaves ficam verdes e o painel mostra o kW e "ocioso";
    H3 Manual: Enviar nao liga; Aplicar liga; H4 chave desabilitada aparece riscada e e aberta na hora; H5 com o Patamar ativo, ligar chave pelo caminho antigo da 409 e o painel nao quebra;
@@ -29,7 +29,7 @@ describe('Painel Patamar no PLC (HTML + Node-RED real + PLC emulado)', () => {
   };
 
   test('H1: botao habilitado com PLC (real ou Demo + PLC); painel desativado; ativar exige confirmar a carga desacoplada', async () => {
-    h = await sobe({ fluxos: ['chaves-56-api-v3.17', 'chaves-400-api-v3.16', 'patamar-plc-api-v0.1', 'simulador-dse-demo-v7', 'registro-ensaio-db2100-api-v1.10'], env: ENV_TESTE, envAbas: { BT2_BANCADA: '1' }, servirHtml: true });
+    h = await sobe({ fluxos: ['chaves-56-api-v3.17', 'chaves-400-api-v3.16', 'patamar-plc-api-v0.2', 'simulador-dse-demo-v7', 'registro-ensaio-db2100-api-v1.10'], env: ENV_TESTE, envAbas: { BT2_BANCADA: '1' }, servirHtml: true });
     e = enderecos('56'); const e4 = enderecos('400');
     for (const [pe, db] of [[e, 3000], [e4, 3100]]) { h.plc.escrever(pe.comOk, true); h.plc.escrever(pe.seletora, true); h.plc.escrever(pe.cbBanco, true); h.plc.escrever('DB' + db + ',X470.0', true); for (let i = 1; i <= 13; i++) { h.plc.escrever(pe.hab(i), true); h.plc.escrever('DB' + db + ',X' + (464 + Math.floor((i - 1) / 8)) + '.' + ((i - 1) % 8), true); } }
     em = emulaPatamar(h.plc, '56'); emulaPatamar(h.plc, '400');

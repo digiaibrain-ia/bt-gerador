@@ -1,7 +1,7 @@
 'use strict';
 /* =====================================================================================================================
    FASE 2 / API DO PATAMAR CONDUZIDO PELO PLC (fluxo patamar-plc-api v0.1 + guarda 409 nos fluxos de chaves v3.17/v3.16) · 02/12/2026.
-   Node-RED 5 real + PLC simulado com o MODELO do fb106_patamarPlc (tests/fb/patamar_plc.js) e um ET200 simulado.
+   Node-RED 5 real + PLC simulado com o MODELO do fb108_patamarPlc (tests/fb/patamar_plc.js) e um ET200 simulado.
    B1 GET com o Patamar desativado (padrao); B2 Auto: pedido unico liga em GRUPOS e o GET mostra plano/aplicada/confirmada; B3 Manual: so executa no Aplicar (eco respAplicarId);
    B4 guarda: com Patamar ativo /ligar e /lote-ligar dao 409 PATAMAR_NO_PLC e desligar continua 200; B5 desabilitar abre na hora e aparece em bloqueada;
    B6 validacoes (400/404/409); B7 escrita perdida no pedido: reescrita idempotente (200, reescritas=1); B8 falha de retorno: estado falha e rearma; B9 BC400 usa o DB3108.
@@ -10,7 +10,7 @@ const { test, describe, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { ENV_TESTE, enderecos, esperaAte, get, post, sobe } = require('../ajudas.js');
 const { emulaPatamar } = require('../patamar_plc_emul.js');
-const CH = 'chaves-56-api-v3.17', PAT = 'patamar-plc-api-v0.1';
+const CH = 'chaves-56-api-v3.17', PAT = 'patamar-plc-api-v0.2';
 
 const fs = require('fs'); const { caminhoFluxo } = require('../../versoes.js');
 describe('Guarda 409: estatico', () => {

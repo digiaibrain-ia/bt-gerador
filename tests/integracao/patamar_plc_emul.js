@@ -1,5 +1,5 @@
 'use strict';
-// EMULADOR do fb106_patamarPlc para o PLC SIMULADO do harness: roda o MODELO JavaScript (tests/fb/patamar_plc.js) contra a memoria do PlcSimulado,
+// EMULADOR do fb108_patamarPlc para o PLC SIMULADO do harness: roda o MODELO JavaScript (tests/fb/patamar_plc.js) contra a memoria do PlcSimulado,
 // lendo o DB de interface (DB3008/DB3108) e o DB do banco (cb/sb/hab) e escrevendo de volta cb e a resposta. Inclui um ET200 simulado (sb segue cb).
 // NAO prova o SCL; prova o fluxo e o HTML contra o comportamento DECIDIDO do bloco.
 const { novoFb, novaIf, novoEt200, novoBanco } = require('../fb/patamar_plc.js');

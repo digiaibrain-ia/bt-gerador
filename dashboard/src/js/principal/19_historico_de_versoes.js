@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.241",d:"02/12/2026",i:[
+    'Painel "Patamar no PLC": os textos deixam de citar número de bloco do PLC (o Patamar do PLC é o FB108; a 1.10.240 dizia FB106 por engano de numeração, FB106 já é o rascunho do lote por máscara). Mesma função da 1.10.240; precisa do fluxo patamar-plc-api v0.2.'
+  ]},
   {v:"1.10.240",d:"02/12/2026",i:[
     'PATAMAR CONDUZIDO PELO PLC (fase 2): novo botão "🧠 Patamar no PLC" (junto do Teste de chaves) abre o painel que PEDE e MOSTRA o Patamar do PLC (FB106): escolha das chaves (clique), Enviar seleção, Aplicar (Manual), Rearmar falha, modo Manual/Auto, parâmetros (grupo, espaço, kW por passo e total). Só envia o pedido à API do Node-RED (/api/patamar/{56,400}); nunca comanda chave por fora. "PLC conduz o Patamar" só habilita depois de marcar "carga DESACOPLADA" e o padrão no PLC é desativado. Mostra plano (tracejada), comandada (âmbar), confirmada (verde), falha (vermelha), desabilitada (riscada), kW plano/aplicado/diferença, passo, motivo e batimento (vida). Com o Patamar ativo o Node-RED recusa LIGAR por fora (409) e o painel explica. Exige os fluxos patamar-plc-api v0.1 e chaves v3.17/v3.16 e o FB106 no PLC (rascunho).'
   ]},
