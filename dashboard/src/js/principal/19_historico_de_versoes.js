@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.239",d:"02/12/2026",i:[
+    'TESTE DE CHAVES (pedidos do Reginaldo): (1) janela mais enxuta: aviso de uma linha, tipos de teste como botões pequenos (a explicação fica no balão ao passar o mouse), tempos e opções em linhas compactas; (2) BANCOS sempre visíveis no topo e valem para Rápido, Completo, Validação e Personalizado (a escolha fica lembrada neste navegador); (3) novo tipo VALIDAÇÃO: o que o Patamar usa (lote, grupos de 1, 3 e 8, 10 repetições); no fim a leitura rápida diz APROVADO ou REPROVADO (0 passos com falha, 0 erros 504, 0 perdidos); (4) conta as REESCRITAS que o fluxo novo (chaves-56 v3.15 etc.) fez sozinho: coluna Reesc. na tabela e frase na leitura rápida; (5) painel visual animado acima da tabela: Comando (HTTP) → PLC 1515 (cb) → ET200 (retorno), com os tempos de cada etapa e as chaves acendendo (tracejada = esperando, âmbar = o PLC mostrou o comando, verde = ligada, vermelha = faltou); respeita "reduzir movimento".'
+  ]},
   {v:"1.10.238",d:"01/12/2026",i:[
     'TESTE DE CHAVES: o nome dos arquivos exportados (teste_chaves_AAAAMMDD_HHMMSS) usava a hora UTC e saía 3 h adiantado em relação ao Gerenciador de logs; agora usa a hora local do PC, igual ao Gerenciador. As datas dentro do JSON continuam em UTC (padrão ISO, terminam em Z).'
   ]},

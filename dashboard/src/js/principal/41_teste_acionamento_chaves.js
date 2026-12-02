@@ -1,5 +1,5 @@
 /* =====================================================================================================================
-   41_teste_acionamento_chaves.js — TESTE DE ACIONAMENTO DAS CHAVES (Demo + PLC) · medidor 1.10.237 · 01/12/2026 (v1: 1.10.236)
+   41_teste_acionamento_chaves.js — TESTE DE ACIONAMENTO DAS CHAVES (Demo + PLC) · medidor 1.10.239 · 02/12/2026 (v1: 1.10.236)
    Pedido do Reginaldo: um botão no Patamar que, no modo DEMO + PLC, liga e desliga as chaves REAIS de forma individual, em grupos de 2, 3, 4, 5, muitas ou todas, mede quanto o fluxo/PLC/ET200 levam
    para responder e gera um log para ele mandar para análise ("vamos descomplicar este problema das chaves").
 
@@ -13,6 +13,9 @@
    1.10.237 (depois da primeira bancada): (1) detecta o Node-RED SEM a rota /lote (404) e PULA o modo Lote, com aviso (antes gastava 15 s por passo e enchia o relatório de falsos erros); (2) PRESETS: Rápido (padrão), Completo e Personalizado, com
    estimativa de tempo; (3) quando um passo falha guarda o DIAGNÓSTICO do banco (falha de retorno, contator colado, eco, comunicação) e REPETE a chave perdida sozinha, para separar "comando perdido" de "comando lento";
    (4) ícone animado no título e janela que nasce no lugar pedido.
+   1.10.239 (pedidos do Reginaldo): janela mais enxuta (aviso de uma linha, presets como botões pequenos); BANCOS sempre visíveis e valem para TODOS os tipos de teste (e ficam lembrados);
+   novo preset VALIDAÇÃO (o que o Patamar usa: lote, grupos de 1, 3 e 8, 10 repetições; aprovado = 0 perdidos e 0 erros 504); conta as REESCRITAS do fluxo (campo "reescritas" da resposta);
+   painel visual animado (comando -> PLC 1515 -> ET200 e as chaves acendendo) para acompanhar cada passo.
    NÃO FAZ: não mexe em "Ligar banco"/seletora, não grava nada no PLC além dos comandos de chave, não corre fora do Demo + PLC, não guarda nada em disco sozinho (só os downloads que você pedir).
    API: window.TESTE_CHAVES = { dados(), md(), csv(), rodando() }
    ===================================================================================================================== */
@@ -26,33 +29,47 @@
   const MODOS = { lote: 'Lote (1 comando por grupo)', rajada: 'Rajada (1 comando por chave, todos juntos)', seq: 'Um a um (espera cada resposta)' };
   const TAMANHOS = [[1, '1 (individual)'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [8, '8 (muitas)'], [0, 'Todas']];
   const LIM_CONF_MS = 15000, AMOSTRA_MS = 200, QUARENTENA_ESPERA_MS = 12000;
-  const PRESETS = {   // o que cada preset marca na tela; 'todos' = todos os bancos com PLC
+  const PRESETS = {   // o que cada preset marca na tela (os BANCOS são escolha própria e valem para todos)
     rapido: { rot: 'Rápido', tam: ['1', '2', '4', '8'], modos: ['rajada', 'lote'], rep: 2, hold: 1000, pausa: 1000 },
-    completo: { rot: 'Completo', tam: ['1', '2', '3', '4', '5', '8', '0'], modos: ['lote', 'rajada'], rep: 2, hold: 1500, pausa: 3000 } };
+    completo: { rot: 'Completo', tam: ['1', '2', '3', '4', '5', '8', '0'], modos: ['lote', 'rajada'], rep: 2, hold: 1500, pausa: 3000 },
+    validacao: { rot: 'Validação', tam: ['1', '3', '8'], modos: ['lote'], rep: 10, hold: 1000, pausa: 1000 } };   // o que o Patamar usa (lote; grupo padrão 3)
   let rodando = false, parar = false, passos = [], meta = {}, resumo = [], fim = '', mostraMotivo = true, preset = 'rapido';   // mostraMotivo: depois do fim do teste a mensagem final fica na tela até você mexer nas opções
 
   /* ---------- estilo próprio (sem ::after; hover não muda tamanho) ---------- */
   if (!$('tcCss')) {
     const st = document.createElement('style'); st.id = 'tcCss';
-    st.textContent = `#dlgTesteChv .tcg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 8px}#dlgTesteChv .tcg label{display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer}
-#dlgTesteChv h4{margin:8px 0 2px;font-size:13px}#dlgTesteChv .tcav{border:1px solid #b42318;border-radius:8px;padding:6px 10px;margin:0 0 8px;font-size:13px;background:rgba(180,35,24,.08)}
-#dlgTesteChv .tcn{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:6px 0}#dlgTesteChv .tcn input[type=number]{width:84px}
-#dlgTesteChv .tcst{min-height:20px;font-size:13px;margin:6px 0}#dlgTesteChv .tcst.er{color:#b42318}#dlgTesteChv .tctw{max-height:260px;overflow:auto;border:1px solid var(--line,#b9c4d0);border-radius:6px}
+    st.textContent = `#dlgTesteChv .tcg{display:flex;flex-wrap:wrap;gap:3px 8px;margin:0}#dlgTesteChv .tcg label{display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer}#dlgTesteChv .tcrow{display:flex;align-items:center;gap:8px;margin:3px 0}#dlgTesteChv .tcl{font-size:11px;font-weight:700;color:var(--mut,#5b6877);min-width:46px;text-transform:uppercase;letter-spacing:.3px}
+#dlgTesteChv h4{margin:8px 0 2px;font-size:13px}#dlgTesteChv .tcav{border:1px solid #b42318;border-radius:6px;padding:2px 8px;margin:0 0 5px;font-size:12px;background:rgba(180,35,24,.08)}
+#dlgTesteChv .tcn{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:4px 0}#dlgTesteChv .tcn input[type=number]{width:84px}
+#dlgTesteChv .tcst{min-height:16px;font-size:12px;margin:3px 0}#dlgTesteChv .tcst.er{color:#b42318}#dlgTesteChv .tctw{max-height:200px;overflow:auto;border:1px solid var(--line,#b9c4d0);border-radius:6px}
 #dlgTesteChv table{width:100%;border-collapse:collapse;font-size:12px}#dlgTesteChv th,#dlgTesteChv td{border-bottom:1px solid var(--line,#d5dce4);padding:2px 6px;text-align:left;white-space:nowrap}
 #dlgTesteChv th{position:sticky;top:0;background:var(--card,#fff)}#dlgTesteChv tr.f td{color:#b42318}#dlgTesteChv tr.a td{color:#9a6700}
-#dlgTesteChv .tcpre{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:2px 0 8px}#dlgTesteChv .tcp{display:block;border:2px solid var(--line,#b9c4d0);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--card,#fff)}
-#dlgTesteChv .tcp input{position:absolute;opacity:0;pointer-events:none}#dlgTesteChv .tcp b{display:block;font-size:14px}#dlgTesteChv .tcp small{display:block;color:var(--mut,#5b6877);font-size:12px;line-height:1.3}
-#dlgTesteChv .tcp:has(input:checked){border-color:#1a4a78;background:rgba(26,74,120,.10);box-shadow:inset 4px 0 0 #1a4a78}#dlgTesteChv .tcp:has(input:focus-visible){outline:2px solid #1a4a78;outline-offset:2px}
-#dlgTesteChv .tcdet{border:1px solid var(--line,#b9c4d0);border-radius:10px;padding:6px 10px;margin:0 0 8px}#dlgTesteChv .tcdet[hidden]{display:none}
+#dlgTesteChv .tcpre{display:flex;flex-wrap:wrap;gap:6px}#dlgTesteChv .tcp{display:block;border:2px solid var(--line,#b9c4d0);border-radius:14px;padding:1px 12px;cursor:pointer;background:var(--card,#fff)}
+#dlgTesteChv .tcp input{position:absolute;opacity:0;pointer-events:none}#dlgTesteChv .tcp b{display:block;font-size:13px}
+#dlgTesteChv .tcp:has(input:checked){border-color:#1a4a78;background:rgba(26,74,120,.14)}#dlgTesteChv .tcp:has(input:focus-visible){outline:2px solid #1a4a78;outline-offset:2px}
+#dlgTesteChv .tcdet{border:1px solid var(--line,#b9c4d0);border-radius:8px;padding:3px 8px;margin:0 0 5px}#dlgTesteChv .tcdet[hidden]{display:none}
 #dlgTesteChv .tcg label{border:1px solid var(--line,#b9c4d0);border-radius:14px;padding:1px 10px;background:var(--card,#fff)}#dlgTesteChv .tcg label:has(input:checked){border-color:#1a4a78;background:rgba(26,74,120,.12);font-weight:600}
-#dlgTesteChv .tcplano{border-left:4px solid #1a4a78;background:rgba(26,74,120,.07);padding:6px 10px;margin:6px 0;font-size:13px}#dlgTesteChv .tcav2{margin:6px 0;font-size:13px;display:flex;gap:8px;align-items:center}
+#dlgTesteChv .tcplano{border-left:3px solid #1a4a78;background:rgba(26,74,120,.07);padding:2px 8px;margin:4px 0;font-size:12px}#dlgTesteChv .tcav2{margin:0;font-size:12px;display:flex;gap:6px;align-items:center}
 #dlgTesteChv .tcicon{display:inline-flex;width:26px;height:26px;margin-right:6px;vertical-align:middle}#dlgTesteChv .tcicon svg{width:26px;height:26px;overflow:visible}
 #dlgTesteChv .tcicon .tcalav{transform-box:fill-box;transform-origin:8% 50%;transform:rotate(-32deg);transition:transform .25s}#dlgTesteChv .tcicon .tchalo{opacity:.0}
 #dlgTesteChv.tc-rodando .tcicon .tcalav{animation:tcFecha 1.4s ease-in-out infinite}#dlgTesteChv.tc-rodando .tcicon .tchalo{animation:tcRespira 1.4s ease-in-out infinite}
 #dlgTesteChv .tcest{margin-left:8px;font-size:11px;font-weight:600;letter-spacing:.3px;border:1px solid rgba(255,255,255,.7);border-radius:10px;padding:0 8px}
 @keyframes tcFecha{0%,18%{transform:rotate(-32deg)}45%,70%{transform:rotate(0deg)}100%{transform:rotate(-32deg)}}@keyframes tcRespira{0%,18%{opacity:.35}45%,70%{opacity:.9}100%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){#dlgTesteChv.tc-rodando .tcicon .tcalav,#dlgTesteChv.tc-rodando .tcicon .tchalo{animation:none}#dlgTesteChv.tc-rodando .tcicon .tcalav{transform:rotate(0deg)}#dlgTesteChv.tc-rodando .tcicon .tchalo{opacity:.8}}
-@media (max-width:700px){#dlgTesteChv .tcpre{grid-template-columns:1fr}}`;
+
+#dlgTesteChv .tcvis{border:1px solid var(--line,#b9c4d0);border-radius:10px;padding:6px 10px;margin:4px 0 6px;background:var(--card,#fff)}
+#dlgTesteChv .tcvh{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:600}#dlgTesteChv .tcvh span:last-child{color:var(--mut,#5b6877);font-weight:400}
+#dlgTesteChv .tcbarra{height:4px;border-radius:2px;background:rgba(26,74,120,.15);margin:4px 0 6px;overflow:hidden}#dlgTesteChv .tcbarra i{display:block;height:100%;width:0;background:#1a4a78;transition:width .4s}
+#dlgTesteChv .tcpipe{display:flex;align-items:center;gap:0;margin:2px 0 6px}#dlgTesteChv .tcno{flex:0 0 auto;min-width:96px;border:2px solid var(--line,#b9c4d0);border-radius:10px;padding:2px 8px;text-align:center;background:var(--card,#fff)}
+#dlgTesteChv .tcno b{display:block;font-size:11px}#dlgTesteChv .tcno small{display:block;font-size:12px;font-variant-numeric:tabular-nums}
+#dlgTesteChv .tcno.esp{border-color:#b7791f;animation:tcPisca 1.2s ease-in-out infinite}#dlgTesteChv .tcno.ok{border-color:#1a7f37;background:rgba(26,127,55,.12)}#dlgTesteChv .tcno.er{border-color:#b42318;background:rgba(180,35,24,.12)}
+#dlgTesteChv .tcseta{position:relative;flex:1;height:14px;min-width:30px;overflow:hidden}#dlgTesteChv .tcseta:before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:var(--line,#b9c4d0)}
+#dlgTesteChv .tcseta i{position:absolute;top:3px;width:8px;height:8px;border-radius:50%;background:#1a4a78;opacity:0;left:0}#dlgTesteChv .tcseta.on i{animation:tcCorre 1.2s linear infinite}#dlgTesteChv .tcseta.on i:nth-child(2){animation-delay:.4s}#dlgTesteChv .tcseta.on i:nth-child(3){animation-delay:.8s}
+#dlgTesteChv .tcchv{display:flex;flex-wrap:wrap;gap:3px}#dlgTesteChv .tck{width:24px;height:22px;border:2px solid var(--line,#b9c4d0);border-radius:5px;font-size:10px;line-height:18px;text-align:center;background:var(--card,#fff);color:var(--mut,#5b6877)}
+#dlgTesteChv .tck.cb{border-color:#b7791f;background:rgba(183,121,31,.22)}#dlgTesteChv .tck.on{border-color:#1a7f37;background:rgba(26,127,55,.28);color:#145c28;font-weight:700}
+#dlgTesteChv .tck.alvo{border-style:dashed;border-color:#1a4a78;animation:tcPisca 1.2s ease-in-out infinite}#dlgTesteChv .tck.er{border-color:#b42318;background:rgba(180,35,24,.25);color:#b42318;font-weight:700}
+@keyframes tcPisca{0%,100%{box-shadow:0 0 0 0 rgba(26,74,120,0)}50%{box-shadow:0 0 0 3px rgba(26,74,120,.28)}}@keyframes tcCorre{0%{left:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:calc(100% - 8px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#dlgTesteChv .tcno.esp,#dlgTesteChv .tck.alvo{animation:none}#dlgTesteChv .tcseta.on i{animation:none;opacity:1;left:calc(50% - 4px)}}`;
     document.head.appendChild(st);
   }
 
@@ -60,14 +77,15 @@
   const bancosPlc = () => BANCOS.filter(b => !b.semPlc);
   function montaOpcoes() {
     const mk = (cont, itens, nome, marcados) => { cont.textContent = ''; itens.forEach(([v, rot]) => { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.value = String(v); c.name = nome; c.checked = marcados(v); l.appendChild(c); l.appendChild(document.createTextNode(' ' + rot)); cont.appendChild(l); }); };
-    mk($('tcBancos'), bancosPlc().map(b => [b.id, b.nome || ('BC' + b.id)]), 'tcb', () => true);
+    let lembrados = null; try { lembrados = JSON.parse(localStorage.getItem('bt2.tc.bancos') || 'null'); } catch (e) { /* ignorado: sem armazenamento */ }
+    mk($('tcBancos'), bancosPlc().map(b => [b.id, b.nome || ('BC' + b.id)]), 'tcb', v => !Array.isArray(lembrados) || !lembrados.length || lembrados.includes(String(v)));
     mk($('tcTam'), TAMANHOS, 'tct', () => true);
     mk($('tcModos'), Object.entries(MODOS), 'tcm', v => v !== 'seq');
     aplicaPreset('rapido');
   }
   function aplicaPreset(nome) {
     preset = nome; const r = dlg.querySelector('input[name=tcp][value=' + nome + ']'); if (r) r.checked = true;
-    const P = PRESETS[nome]; if (P) { dlg.querySelectorAll('input[name=tcb]').forEach(c => { c.checked = true; }); dlg.querySelectorAll('input[name=tct]').forEach(c => { c.checked = P.tam.includes(c.value); });
+    const P = PRESETS[nome]; if (P) { dlg.querySelectorAll('input[name=tct]').forEach(c => { c.checked = P.tam.includes(c.value); });
       dlg.querySelectorAll('input[name=tcm]').forEach(c => { c.checked = P.modos.includes(c.value); }); $('tcRep').value = P.rep; $('tcHold').value = P.hold; $('tcPausa').value = P.pausa; }
     const det = $('tcDet'); if (det) det.hidden = nome !== 'pers'; atualizaPlano();
   }
@@ -108,6 +126,47 @@
   }
   const status = (t, erro) => { const s = $('tcStatus'); s.textContent = t; s.className = 'tcst' + (erro ? ' er' : ''); };
 
+  /* ---------- painel visual: comando -> PLC 1515 (cb) -> ET200 (retorno) e as chaves acendendo ---------- */
+  let vis = null;
+  function visMonta(n, bid) {
+    const c = $('tcVis'); if (!c) return null;
+    if (vis && vis.bid === bid && vis.n === n) return vis;
+    c.textContent = '';
+    const h = el('div', 'tcvh'), tit = el('span', '', ''), pas = el('span', '', ''); h.appendChild(tit); h.appendChild(pas); c.appendChild(h);
+    const bar = el('div', 'tcbarra'), prog = el('i'); bar.appendChild(prog); c.appendChild(bar);
+    const pipe = el('div', 'tcpipe'), no = (nome) => { const d = el('div', 'tcno'), b = el('b', '', nome), t = el('small', '', '—'); d.appendChild(b); d.appendChild(t); return { d, t }; }, seta = () => { const a = el('div', 'tcseta'); a.appendChild(el('i')); a.appendChild(el('i')); a.appendChild(el('i')); return a; };
+    const n1 = no('Comando (HTTP)'), a1 = seta(), n2 = no('PLC 1515 (cb)'), a2 = seta(), n3 = no('ET200 (retorno)'); [n1.d, a1, n2.d, a2, n3.d].forEach(x => pipe.appendChild(x)); c.appendChild(pipe);
+    const ch = el('div', 'tcchv'), ks = []; for (let k = 1; k <= n; k++) { const d = el('div', 'tck', String(k)); ks.push(d); ch.appendChild(d); } c.appendChild(ch);
+    vis = { bid, n, tit, pas, prog, n1, n2, n3, a1, a2, ks }; return vis;
+  }
+  const nodo = (x, cls, txt) => { x.d.className = 'tcno' + (cls ? ' ' + cls : ''); if (txt != null) x.t.textContent = txt; };
+  function visOcioso() { const c = $('tcVis'); if (!c) return; c.textContent = ''; c.appendChild(el('div', 'tcvh', 'Acompanhamento do teste: aparece aqui quando você iniciar.')); vis = null; }
+  function visInicio(bid, rotulo, grupo, acao, rep) {
+    try {
+      const bi = BANCOS.findIndex(b => b.id === bid), n = bi < 0 ? 16 : BANCOS[bi].chaves.length, v = visMonta(n, bid); if (!v) return;
+      v.tit.textContent = 'BC' + bid + ' · ' + rotulo + ' ×' + grupo.length + ' · ' + (acao === 'ligar' ? 'ligar' : 'desligar') + ' · repetição ' + rep; v.pas.textContent = 'passo ' + (passos.length + 1) + ' de ~' + (meta.total || '?');
+      v.prog.style.width = Math.min(100, Math.round(100 * passos.length / Math.max(1, meta.total || 1))) + '%';
+      nodo(v.n1, 'esp', 'enviando…'); nodo(v.n2, '', 'aguardando'); nodo(v.n3, '', 'aguardando'); v.a1.className = 'tcseta on'; v.a2.className = 'tcseta';
+      v.ks.forEach((d, i) => { d.className = 'tck' + (grupo.includes(i + 1) ? ' alvo' : ''); });
+    } catch (e) { /* ignorado: o painel é só visual */ }
+  }
+  function visCmd(ms, falhou) { try { if (!vis) return; nodo(vis.n1, falhou ? 'er' : 'ok', ms + ' ms'); vis.a1.className = 'tcseta'; if (!falhou) vis.a2.className = 'tcseta on'; } catch (e) { /* ignorado */ } }
+  function visAmostra(j, ks, alvo, o) {
+    try {
+      if (!vis) return;
+      vis.ks.forEach((d, i) => { const cb = j.cbLigar[i] === true, sb = j.ligada[i] === true, noGrupo = ks.includes(i + 1), pend = noGrupo && (j.cbLigar[i] !== alvo || j.ligada[i] !== alvo); d.className = 'tck' + (sb ? ' on' : cb ? ' cb' : '') + (pend ? ' alvo' : ''); });
+      if (o.msCb != null) { nodo(vis.n2, 'ok', o.msCb + ' ms'); vis.a2.className = 'tcseta'; if (o.msSb == null) vis.a1.className = 'tcseta'; } else nodo(vis.n2, 'esp', 'esperando…');
+      if (o.msSb != null) nodo(vis.n3, 'ok', o.msSb + ' ms'); else if (o.msCb != null) nodo(vis.n3, 'esp', 'esperando…');
+    } catch (e) { /* ignorado */ }
+  }
+  function visFim(p) {
+    try {
+      if (!vis) return; nodo(vis.n1, p.falhas.length ? 'er' : 'ok', p.msCmd + ' ms'); nodo(vis.n2, p.msCb == null ? 'er' : 'ok', p.msCb == null ? 'não chegou' : p.msCb + ' ms' + (p.reescritas ? ' · reesc ' + p.reescritas : '')); nodo(vis.n3, p.msSb == null ? 'er' : 'ok', p.msSb == null ? 'não voltou' : p.msSb + ' ms');
+      vis.a1.className = 'tcseta'; vis.a2.className = 'tcseta'; p.faltaCb.concat(p.faltaSb).forEach(k => { const d = vis.ks[k - 1]; if (d) d.className = 'tck er'; });
+      vis.prog.style.width = Math.min(100, Math.round(100 * passos.length / Math.max(1, meta.total || 1))) + '%';
+    } catch (e) { /* ignorado */ }
+  }
+
   /* ---------- medição de um passo ---------- */
   const mediana = a => { const b = a.filter(x => x != null).sort((x, y) => x - y); return b.length ? b[Math.floor((b.length - 1) / 2)] : null; };
   async function amostra(bid, ks, alvo, t0, f) {
@@ -118,6 +177,7 @@
         const j = r.j; o.ultimo = j; const t = Math.round(agora() - t0);
         if (o.msCb == null && ks.every(k => j.cbLigar[k - 1] === alvo)) o.msCb = t;
         if (o.msSb == null && ks.every(k => j.ligada[k - 1] === alvo)) o.msSb = t;
+        visAmostra(j, ks, alvo, o);
         if (o.msCb != null && o.msSb != null && f.cmd) break;
       } else o.getFalhas++;
       await dorme(AMOSTRA_MS);
@@ -126,21 +186,23 @@
   }
   async function passo(bid, modo, rotulo, grupo, acao, rep) {
     const alvo = acao === 'ligar', t0 = agora(), f = { cmd: false }, hora = new Date().toISOString();
+    visInicio(bid, rotulo, grupo, acao, rep);
     const amo = amostra(bid, grupo, alvo, t0, f), res = [];
-    const um = async k => { const r = await CH_TESTE_REQ(bid, 'POST', 'ligar', { indice: k, ligar: alvo }); res.push({ k, status: r.status, ms: r.ms, erro: r.erro || null }); };
-    if (modo === 'lote') { const r = await CH_TESTE_REQ(bid, 'POST', 'lote', alvo ? { ligar: grupo } : { desligar: grupo }); res.push({ k: 'lote', status: r.status, ms: r.ms, erro: r.erro || null }); }
+    const um = async k => { const r = await CH_TESTE_REQ(bid, 'POST', 'ligar', { indice: k, ligar: alvo }); res.push({ k, status: r.status, ms: r.ms, erro: r.erro || null, reesc: (r.j && +r.j.reescritas) || 0 }); };
+    if (modo === 'lote') { const r = await CH_TESTE_REQ(bid, 'POST', 'lote', alvo ? { ligar: grupo } : { desligar: grupo }); res.push({ k: 'lote', status: r.status, ms: r.ms, erro: r.erro || null, reesc: (r.j && +r.j.reescritas) || 0 }); }
     else if (modo === 'rajada') await Promise.all(grupo.map(um));
     else for (const k of grupo) await um(k);
-    const msCmd = Math.round(agora() - t0); f.cmd = true;
+    const msCmd = Math.round(agora() - t0); f.cmd = true; visCmd(msCmd, res.some(x => x.status !== 200));
     const a = await amo, falhas = res.filter(x => x.status !== 200), j = a.ultimo;
     const faltaCb = j ? grupo.filter(k => j.cbLigar[k - 1] !== alvo) : grupo.slice(), faltaSb = j ? grupo.filter(k => j.ligada[k - 1] !== alvo) : grupo.slice();
     const st = {}; res.forEach(x => { st[x.status] = (st[x.status] || 0) + 1; });
     const msHttp = mediana(res.map(x => x.ms)), msHttpMax = res.length ? Math.max(...res.map(x => x.ms)) : null;
-    const p = { n: passos.length + 1, hora, banco: bid, modo: rotulo, tamanho: grupo.length, chaves: grupo.slice(), acao, rep, http: st, msCmd, msHttpMediana: msHttp, msHttpMax, msCb: a.msCb, msSb: a.msSb, faltaCb, faltaSb,
+    const reescritas = res.reduce((a, x) => a + (x.reesc || 0), 0);
+    const p = { n: passos.length + 1, hora, banco: bid, modo: rotulo, tamanho: grupo.length, chaves: grupo.slice(), acao, rep, http: st, msCmd, msHttpMediana: msHttp, msHttpMax, msCb: a.msCb, msSb: a.msSb, reescritas, faltaCb, faltaSb,
       falhas: falhas.map(x => ({ chave: x.k, status: x.status, erro: x.erro })), gets: a.gets, getsFalhos: a.getFalhas, ok: !falhas.length && !faltaCb.length && !faltaSb.length, incerto: falhas.some(x => x.status === 504) };
     p.perdido = p.incerto && faltaCb.length > 0;   // 504 e o PLC NUNCA mostrou o comando em 15 s: escrita perdida (não é só lenta)
     if (!p.ok && j) p.diag = { falhaRetorno: (j.falhaRetorno || []).slice(0, 16), contatorColado: (j.contatorColado || []).slice(0, 16), habResp: (j.habResp || []).slice(0, 16), respEcoOk: j.respEcoOk, comEt200Ok: j.comEt200Ok, seletora: j.seletora, bancoLigado: j.bancoLigado, cbLigar: (j.cbLigar || []).slice(0, 16), ligada: (j.ligada || []).slice(0, 16) };
-    passos.push(p); linha(p);
+    passos.push(p); linha(p); visFim(p);
     try { if (window.devObs) window.devObs.log('bco.TST', 'sistema', 'Teste chaves BC' + bid + ' ' + rotulo + ' x' + grupo.length + ' ' + acao + ' #' + rep + ': ' + (p.ok ? 'ok' : 'FALHA') + ' cmd ' + msCmd + ' ms, cb ' + (a.msCb == null ? 'nao' : a.msCb + ' ms') + ', sb ' + (a.msSb == null ? 'nao' : a.msSb + ' ms'), p.ok ? 'ok' : 'falha', p); } catch (e) { /* ignorado: log de desenvolvimento é opcional */ }
     return p;
   }
@@ -204,7 +266,7 @@
     rodando = true; parar = false; passos = []; resumo = []; fim = '';
     meta = { versao: typeof VERSAO !== 'undefined' ? VERSAO : '?', inicio: new Date().toISOString(), modo: srvChave(), bancos: marcados('tcb'), tamanhos: marcados('tct'), modosAcionamento: marcados('tcm'),
       repeticoes: num('tcRep', 2), pausaMs: num('tcPausa', 3000), seguraMs: num('tcHold', 1500), preset, pulados: [], avisos: [], total: 0, servidor: (() => { try { return location.origin; } catch (e) { return ''; } })() };
-    $('tcTab').tBodies[0].textContent = ''; $('tcResumo').textContent = ''; atualizaBotoes();
+    $('tcTab').tBodies[0].textContent = ''; $('tcResumo').textContent = ''; visOcioso(); atualizaBotoes();
     try { if (window.devObs) window.devObs.log('bco.TST', 'sistema', 'Teste de acionamento das chaves INICIADO (bancos ' + meta.bancos.join(',') + ')', 'info', meta); } catch (e) { /* ignorado */ }
     try { for (const bid of meta.bancos) { if (parar) break; await rodaBanco(bid); } fim = parar ? 'Interrompido' : 'Concluído'; }
     catch (e) { fim = 'Erro: ' + (e && e.message ? e.message : e); }
@@ -219,7 +281,7 @@
   function linha(p) {
     const tb = $('tcTab').tBodies[0], tr = el('tr', p.ok ? '' : (p.incerto ? 'f' : 'a')), http = Object.keys(p.http).map(k => k + (p.http[k] > 1 ? '×' + p.http[k] : '')).join(' ');
     const obs = []; if (p.falhas.length) obs.push(p.falhas.length + ' falha(s) de comando'); if (p.faltaCb.length) obs.push('cb faltou: ' + p.faltaCb.join(',')); if (p.faltaSb.length) obs.push('retorno faltou: ' + p.faltaSb.join(',')); if (p.getsFalhos) obs.push('leitura falhou ×' + p.getsFalhos);
-    [p.n, 'BC' + p.banco, p.modo, p.tamanho, p.acao, p.rep, http, p.msCmd, p.msCb == null ? '—' : p.msCb, p.msSb == null ? '—' : p.msSb, p.ok ? 'ok' : obs.join('; ')].forEach(v => tr.appendChild(el('td', '', String(v))));
+    [p.n, 'BC' + p.banco, p.modo, p.tamanho, p.acao, p.rep, http, p.msCmd, p.msCb == null ? '—' : p.msCb, p.msSb == null ? '—' : p.msSb, p.reescritas || '', p.ok ? 'ok' : obs.join('; ')].forEach(v => tr.appendChild(el('td', '', String(v))));
     tb.appendChild(tr); const w = tb.closest('.tctw'); if (w) w.scrollTop = w.scrollHeight;
   }
   function calcResumo() {
@@ -252,6 +314,8 @@
     if (m != null) L.push('Tempo por comando em rajada/individual: mediana ≈ ' + m + ' ms por chave (se for quase constante, os comandos estão sendo atendidos um a um pelo fluxo).');
     const cb = mediana(passos.filter(p => p.modo === 'individual' && p.ok).map(p => p.msCb)); if (cb != null) L.push('PLC (cb) em comando individual: mediana ≈ ' + cb + ' ms. Se for bem menor que o tempo do comando, o PLC responde rápido e a espera está no Node-RED.');
     const r = passos.filter(p => p.retentativa && p.retentativa.length).flatMap(p => p.retentativa); if (r.length) L.push('Chaves perdidas repetidas sozinhas: ' + r.filter(x => x.aplicou).length + ' de ' + r.length + ' aplicaram na repetição (aplicou = o comando era possível; a perda foi pontual).');
+    const re = passos.filter(p => p.reescritas > 0); if (passos.length) L.push('Reescritas do fluxo: ' + re.length + ' de ' + passos.length + ' passo(s) (' + passos.reduce((a, p) => a + (p.reescritas || 0), 0) + ' reescrita(s)). Reescrita = o 1º envio não pegou e o fluxo repetiu sozinho; custa ~1 s no passo.');
+    if (meta.preset === 'validacao' && passos.length) { const perd = passos.filter(p => p.perdido).length, e504 = passos.filter(p => p.incerto).length, falhos = passos.filter(p => !p.ok).length; L.push('VALIDAÇÃO: ' + (falhos === 0 ? 'APROVADO' : 'REPROVADO') + ' (passos com falha: ' + falhos + ', 504: ' + e504 + ', perdidos: ' + perd + ').'); }
     (meta.avisos || []).forEach(x => L.push('Aviso: ' + x));
     return L;
   }
@@ -274,11 +338,11 @@
   }
 
   /* ---------- ligações ---------- */
-  montaOpcoes();
+  montaOpcoes(); visOcioso();
   $('tcIni').onclick = inicia;
   $('tcPara').onclick = () => { parar = true; status('Parando… (termina o passo atual e abre todas as chaves)', false); };
   $('tcExp').onclick = e => menuExporta(e.currentTarget);
-  dlg.addEventListener('change', e => { if (e.target && e.target.name !== 'tcp') { if (e.target.name === 'tcb' || e.target.name === 'tct' || e.target.name === 'tcm' || /^tc(Rep|Hold|Pausa)$/.test(e.target.id || '')) { preset = 'pers'; const r = dlg.querySelector('input[name=tcp][value=pers]'); if (r) r.checked = true; } } mostraMotivo = true; atualizaPlano(); atualizaBotoes(); });
+  dlg.addEventListener('change', e => { if (e.target && e.target.name !== 'tcp') { if (e.target.name === 'tcb') { try { localStorage.setItem('bt2.tc.bancos', JSON.stringify(marcados('tcb'))); } catch (x) { /* ignorado */ } } else if (e.target.name === 'tct' || e.target.name === 'tcm' || /^tc(Rep|Hold|Pausa)$/.test(e.target.id || '')) { preset = 'pers'; const r = dlg.querySelector('input[name=tcp][value=pers]'); if (r) r.checked = true; } } mostraMotivo = true; atualizaPlano(); atualizaBotoes(); });
   /* nasce onde o Reginaldo pediu (esquerda 175 px, topo 38 px, 849 de largura), sempre inteira na tela */
   function abreJanela() {
     if (!dlg.open) {

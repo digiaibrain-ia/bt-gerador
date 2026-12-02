@@ -38,3 +38,10 @@ Modos: **Lote** = 1 POST `/lote` por grupo; **Rajada** = 1 POST por chave, todos
 
 ## Estimativa de tempo
 Passos = (individual + modos x tamanhos) x repetições x 2 (ligar e desligar) por banco; cada passo leva de 1 a 3 s mais tempo ligado e pausa. Os padrões (2 bancos, 7 tamanhos, lote + rajada, 2 repetições) dão cerca de 100 passos, uns 10 a 15 minutos.
+
+## 1.10.239 (02/12/2026)
+- Janela enxuta; **Bancos** sempre visiveis (valem para todos os tipos de teste; escolha lembrada no navegador).
+- Novo tipo **Validacao**: o que o Patamar usa (lote; grupos de 1, 3 e 8; 10 repeticoes). A leitura rapida diz **APROVADO** (0 passos com falha, 0 erros 504, 0 perdidos) ou **REPROVADO**.
+- Conta as **reescritas** do fluxo (`reescritas` na resposta; coluna Reesc. e frase na leitura rapida).
+- **Painel visual animado**: Comando (HTTP) -> PLC 1515 (cb) -> ET200 (retorno) com os tempos, e as chaves acendendo (tracejada espera, ambar cb, verde ligada, vermelha faltou). Respeita "reduzir movimento".
+- Teste: `tests/integracao/fase4/zz_teste_acionamento_chaves.test.js` T8.

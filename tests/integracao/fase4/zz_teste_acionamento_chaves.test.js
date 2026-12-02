@@ -10,6 +10,7 @@
      T4  banco fora de Auto (seletora): o banco e PULADO, nenhum comando de chave e enviado ao PLC;
      T5  (1.10.237) Node-RED SEM a rota /lote (fluxo v3.7, o do PC): o modo Lote e PULADO com aviso, nenhum passo 404 e sem gastar 15 s por passo;
      T6  (1.10.237) presets: Rapido (1, 2, 4, 8), Completo (7 tamanhos) e Personalizado (mostra as opcoes); a estimativa de tempo aparece;
+     T8  (1.10.239) preset VALIDACAO com o fluxo v3.15 e UMA escrita perdida no lote: o fluxo reescreve (200), o relatorio conta a reescrita, a leitura diz APROVADO e o painel visual existe;
      T7  (1.10.237) escrita PERDIDA (o PLC simulado ignora UMA escrita do comando): o passo vira 504 + PERDIDO, guarda o diagnostico, repete a chave sozinho (aplicou) e a "Leitura rapida" diz isso.
    NAO PROVA: PLC/ET200 reais; os tempos aqui sao do simulador.
    ===================================================================================================================== */
@@ -125,5 +126,24 @@ describe('Teste de acionamento das chaves (Node-RED real + PLC simulado)', () =>
     const d = await p.evaluate(() => TESTE_CHAVES.dados()), pf = d.passos.find(x => x.perdido); assert.ok(pf, 'nenhum passo marcado PERDIDO: ' + JSON.stringify(d.passos.map(x => [x.acao, x.http, x.faltaCb])));
     assert.deepEqual(pf.faltaCb, [3]); assert.equal(typeof pf.diag, 'object', 'diagnostico guardado'); assert.ok(pf.retentativa && pf.retentativa[0].chave === 3 && pf.retentativa[0].aplicou === true, 'repetiu a chave 3 e aplicou: ' + JSON.stringify(pf.retentativa));
     assert.ok(d.leitura.some(x => /PERDIDOS/.test(x) && /: 1\./.test(x)), 'leitura rapida: ' + JSON.stringify(d.leitura)); assert.deepEqual(abertas(h, e), [], 'tudo aberto no fim');
+  });
+
+  test('T8: Validacao + fluxo v3.15 + uma escrita perdida no lote: reescrita contada, APROVADO, painel visual e bancos sempre visiveis', async () => {
+    await S.b.close(); S.parar(); await S.h.para(); S = await abre('chaves-56-api-v3.15'); const { p, h, e } = S; await ativaDemoPlc(p); h.plc.latencia.escritaMs = 50;
+    const orig = h.plc.escrever.bind(h.plc); let perde = 1; h.plc.escrever = (addr, v) => { if (perde > 0 && addr === e.cb(3) && v === true) { perde--; return; } return orig(addr, v); };
+    await p.evaluate(() => { const d = document.getElementById('dlgTesteChv'); if (!d.open) d.show(); }); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => document.getElementById('tcBancos').offsetParent !== null), true, 'bancos visiveis mesmo no preset Rapido');
+    await p.evaluate(() => { const r = document.querySelector('#dlgTesteChv input[name=tcp][value=validacao]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(300);
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#dlgTesteChv input[name=tct]:checked')].map(c => c.value)), ['1', '3', '8']); assert.equal(await p.evaluate(() => document.getElementById('tcRep').value), '10');
+    await p.evaluate(() => { document.getElementById('tcRep').value = '1'; document.getElementById('tcPausa').value = '500'; document.getElementById('tcDesac').checked = true; document.getElementById('tcDesac').dispatchEvent(new Event('change', { bubbles: true })); });
+    await p.evaluate(() => { document.querySelectorAll('#dlgTesteChv input[name=tcb]').forEach(c => { c.checked = c.value === '56'; }); }); await p.waitForTimeout(1200);
+    assert.equal(await p.evaluate(() => TESTE_CHAVES.preset()), 'validacao'); await p.evaluate(() => document.getElementById('tcIni').click());
+    let viu = false; const t0 = Date.now(); while (Date.now() - t0 < 150000 && !/Conclu/.test(await fimTexto(p))) { if (await p.evaluate(() => document.querySelectorAll('#tcVis .tck').length >= 13 && !!document.querySelector('#tcVis .tcno'))) viu = true; await p.waitForTimeout(400); }
+    assert.ok(/Conclu/.test(await fimTexto(p)), 'nao concluiu: ' + await fimTexto(p)); assert.ok(viu, 'painel visual com as chaves e as 3 etapas');
+    const d = await p.evaluate(() => TESTE_CHAVES.dados()); assert.equal(d.meta.preset, 'validacao'); assert.ok(d.passos.every(x => x.ok), 'todos ok: ' + JSON.stringify(d.passos.filter(x => !x.ok).map(x => [x.modo, x.acao, x.http])));
+    assert.ok(d.passos.some(x => x.reescritas === 1), 'uma reescrita contada: ' + JSON.stringify(d.passos.map(x => x.reescritas)));
+    assert.ok(d.leitura.some(x => /VALIDAÇÃO: APROVADO/.test(x)), JSON.stringify(d.leitura)); assert.ok(d.leitura.some(x => /Reescritas do fluxo: 1 de/.test(x)), JSON.stringify(d.leitura));
+    assert.ok(await p.evaluate(() => /Reesc\./.test(document.querySelector('#tcTab thead').textContent)), 'coluna Reesc.'); assert.deepEqual(abertas(h, e), [], 'tudo aberto no fim');
+    await p.screenshot({ path: process.env.BT2_FOTO_TESTE || '/tmp/tc_janela.png', clip: { x: 0, y: 0, width: 1100, height: 760 } });
   });
 });
