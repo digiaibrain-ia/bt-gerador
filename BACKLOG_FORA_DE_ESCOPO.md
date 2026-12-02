@@ -256,3 +256,7 @@ Documentos (.md/.scl) foram limpos: IPs viraram [IP_1515], [IP_ET200], [IP_PC_BT
 - BK-NUM-01 · Erro meu: diagnostico e Patamar foram numerados FB105/FB106 sem conferir os rascunhos do repositorio (lote por mascara). Corrigido para FB107/FB108 (planilha v7.5). Gravidade media (nada compilado/instalado com 106/105; o diagnostico instalado e o FB102 provisorio).
 - BK-NUM-02 · RETIRADO (02/12/2026): nao e conflito. O 1200 tem numeracao propria, com numeros ALTOS (pedido do Reginaldo), e tudo do 1200 e previa especulativa; os nomes `fb104_/fb105_Com1200Espelho` dos rascunhos sao so rotulo e serao renumerados para a faixa alta quando o 1200 sair da previa. Planilha v7.6.
 - BK-NUM-03 · Faixa dos FB espelhos dos FB do JS (FB mae/filhos, rodizio, guarda de capacidade): nao reservada na planilha; proposta FB110-149 (filhos do banco) e FB50-99 (orquestrador/cards). Reginaldo confirma. Gravidade baixa.
+
+### Achados do teste de 02/12 (noite)
+- BK-LOG-01 · No Gerenciador de logs do teste (v3.18) aparecem 92 falhas "med - GET /api/gerador -> 503" (leitura do gerador/DSE no medidor, fora do fluxo de chaves). Nao investigado. Gravidade baixa; ver se e so porque o DSE nao estava ligado na bancada.
+- BK-NOME-01 · Nomes de entrega no padrao MAIUSCULAS_vX.Y: pacote ja segue; faltam os JSON de fluxo e os .txt das watch table (wt_...) dentro do pacote. Feito na proxima entrega.
