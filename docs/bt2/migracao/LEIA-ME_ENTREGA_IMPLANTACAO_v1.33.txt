@@ -1,0 +1,23 @@
+PACOTE DE IMPLANTACAO BT2 v1.33 (02/12/2026)
+=============================================
+Este pacote e o v1.32 ATUALIZADO com o que foi feito de 22/11 a 02/12. NADA aqui foi instalado no PC de producao, no 1515 nem no ET200: tudo chega por zip (o PC nao acessa o GitHub).
+Regras do projeto: backup antes (TIA e Node-RED exportado), OK explicito do Reginaldo, uma aba por vez, carga de potencia DESACOPLADA nos testes, PLC e Node-RED mudam juntos.
+
+O QUE MUDOU (resumo)
+ - Medidor 1.10.240 (03_front_operacao): teste de acionamento das chaves (Rapido, Completo, Validacao, Personalizado; painel animado; bancos sempre visiveis; reescritas contadas) e painel "Patamar no PLC".
+ - Fluxos de chaves (01_fluxos_importar): BC56 v3.17, BC400 v3.16, BC550 e BC595 v1.17 = lote sem leitura em blocos + janela do lote + REESCRITA do comando (ate 2x) + LOTE em UM pedido S7 + guarda 409
+   "PATAMAR_NO_PLC" (so vale com o Patamar do PLC ativo; sem o fluxo patamar-plc-api nada muda). A reescrita registra "reescritas=N" no log.
+ - Gerenciador de logs v1.10: botao "Marcar instante" e "Mostrar: tudo | so desde a marca". Visor de API v0.5: cabe na tela e tem "Consulta direta" das rotas GET.
+ - Fluxo patamar-plc-api v0.1 (01_fluxos_importar e 15_patamar_no_plc): API do Patamar conduzido pelo PLC. OPCIONAL: so use com o FB106 no PLC.
+ - PLC (RASCUNHOS, nao compilados): 16_diagnostico_cb = FB105 fb105_diagCb (diagnostico somente leitura de quem derruba o CbLigar) e UDT; 15_patamar_no_plc/plc_patamar_v0.2 = FB106 fb106_patamarPlc, DB3008/3108 e UDT.
+ - Numeracao conforme o plano v7.4 (05_documentos/PLANO_NUMERACAO_BLOCOS_PLC_v7.4.xlsx): FB105/FB106; por banco base+8 interface, base+9 instancia FB106, base+10 instancia FB105.
+ - Documentos novos (05_documentos): analise dos testes de chaves, especificacao do Patamar no PLC v0.2, guia do Trace do TIA, backlog atualizado. Geradores dos fluxos e das ferramentas em 17_geradores.
+
+ORDEM SUGERIDA (so com seu OK)
+ 1) Backup do Node-RED exportado e do projeto TIA.
+ 2) Teste de bancada dos fluxos de chaves novos (Validacao nos dois bancos): importe UMA aba por vez no lugar da anterior; compare a taxa de reescritas.
+ 3) Somente depois, e so se quiser testar o Patamar no PLC: compilar o FB106 no TIA e rodar no PLCSIM; so entao importar patamar-plc-api.
+
+HONESTIDADE: provado so com PLC SIMULADO (modelo em JavaScript e ET200 simulado). O SCL (FB105/FB106) NAO foi compilado no TIA. Depende da bancada/TI: offsets da interface, comportamento real do 1515,
+posicao no OB1, FC100 nao exportado, causa da perda de ~7% dos bits escritos pelo Node-RED (ainda nao encontrada; a reescrita a cobre).
+O Patamar Guiado antigo do HTML continua usando o lote pelo Node-RED: com o Patamar do PLC ATIVO ele leva 409; use o painel "Patamar no PLC" ate a fase 3.
