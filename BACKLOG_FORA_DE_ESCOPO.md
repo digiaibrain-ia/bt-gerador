@@ -242,3 +242,9 @@ Documentos (.md/.scl) foram limpos: IPs viraram [IP_1515], [IP_ET200], [IP_PC_BT
 - Em todos os casos o Node-RED NAO registrou erro de escrita (nenhum 500; a escrita do `s7 out` voltou sem erro): o PLC aceitou a escrita e o bit nao ficou. Nao ha ZERAR do vigia no periodo.
 - Hipoteses ainda abertas (precisam de TIA online / bancada): (a) escrita aceita e depois sobrescrita no 1515 por logica do FB100/FB101 (zera CbLigar por Habilitada, seletora, EnsaioAtivo, cGraca); (b) outro escritor no DB3000/3100. O diag do teste nao mostrou falha de retorno, contator colado, seletora fora de Auto nem queda de ET200.
 - Correcao no fluxo (nova versao, OK do Reginaldo em 01/12): REESCRITA do mesmo comando (ate 2 vezes, apos 800 ms) em chaves-56 v3.15, chaves-400 v3.14, chaves-550 v1.15, chaves-595 v1.15. Registra `reescritas` na resposta e no log. Se `reescritas>0` aparecer na bancada: escrita perdida no caminho (a reescrita resolve). Se continuar 504 mesmo com 2 reescritas: o PLC desfaz o bit (olhar FB100/FB101 no TIA, watch de CbLigar[n] e Habilitada[n]).
+
+## (02/12/2026) Patamar no PLC — fases 2 a 4 (ver docs/bt2/modulos/PATAMAR_NO_PLC_ESPECIFICACAO_v0.1.md)
+- BK-PAT-01 · Fluxo: rotas de pedido/resposta do Patamar (`/api/patamar/{56,400}`), 409 em `/ligar` e `/lote` com `ativo`; testes de integracao com PLC simulado. Gravidade media.
+- BK-PAT-02 · HTML: pedido unico, Plano x Aplicado x Confirmado, "Sugerir", clique de chave em Manual = editar `selecao` + Aplicar. Gravidade media.
+- BK-PAT-03 · PLCSIM: rodar A1..A11 contra o SCL compilado; conferir offsets do UDT e a posicao no OB1; exportar o FC100. Gravidade alta (antes de qualquer bancada).
+- BK-PAT-04 · Bancada: Validacao do Patamar no PLC (0 falhas, 0 reescritas do Node-RED no caminho). Depende do OK do Reginaldo e de backup.
