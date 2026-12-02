@@ -180,3 +180,5 @@ Cuidado ao trocar de CPU (1515 -> 1214): reconfirmar "permitir acesso PUT/GET" n
 - A v7.4 numerou o diagnostico e o Patamar como FB105/FB106. **Erro**: FB105/FB106 ja sao usados pelos rascunhos `fb105_loteMascara` e `fb106_loteMascara32` (Passo 10, 21/11) e a planilha nao os listava. Corrigido: **FB107 fb107_diagCb** e **FB108 fb108_patamarPlc**. DB de interface base+8, instancia FB108 base+9, instancia FB107 base+10 (iguais).
 - Registrados na planilha: FB102/FB103 (reservados ao BC59,5, 32 chaves), FB104 putDseCarga, FB105/FB106 lote por mascara (rascunho). Conflito aberto: `fb104_Com1200Espelho`/`fb105_Com1200Espelho32` (plc_carga_1200).
 - Faixa dos FB espelhos dos FB do JS: NAO reservada; proposta (FB50-99 orquestrador/cards, FB110-149 filhos do banco) aguarda confirmacao.
+
+- v7.6 (02/12/2026): o **1200** tem numeracao propria com numeros ALTOS (decisao do Reginaldo; previa especulativa). Nao reserva FB do 1515; o 'conflito' dos rascunhos de espelho do 1200 foi retirado.
