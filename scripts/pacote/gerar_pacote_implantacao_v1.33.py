@@ -71,10 +71,10 @@ ARQ += [(FL + 'patamar-plc-api-v0.1.json', '15_patamar_no_plc/fluxos/patamar-plc
         ('docs/bt2/modulos/PATAMAR_NO_PLC_ESPECIFICACAO_v0.2.md', '05_documentos/PATAMAR_NO_PLC_ESPECIFICACAO_v0.2.md'),
         ('docs/bt2/ensaio/ANALISE_TESTE_CHAVES_2026-12-01.md', '05_documentos/ANALISE_TESTE_CHAVES_2026-12-01.md'),
         ('docs/bt2/modulos/TESTE_ACIONAMENTO_CHAVES_v0.1.md', '05_documentos/TESTE_ACIONAMENTO_CHAVES_v0.1.md'),
-        ('docs/bt2/migracao/TRACE_TIA_CB_LIGAR_v0.1.md', '05_documentos/TRACE_TIA_CB_LIGAR_v0.1.md'),
-        ('dashboard/ferramentas/catalogo_ferramentas.js', '15_patamar_no_plc/catalogo_ferramentas_referencia.js')]
+        ('docs/bt2/migracao/TRACE_TIA_CB_LIGAR_v0.1.md', '05_documentos/TRACE_TIA_CB_LIGAR_v0.1.md')]
 for _sub, _dst in (('plc/bt2/patamar_plc_v0.2', '15_patamar_no_plc/plc_patamar_v0.2'), ('plc/bt2/diagnostico_cb_v0.1', '16_diagnostico_cb/plc_diagnostico')):
     for _n in sorted(os.listdir(os.path.join(RAIZ, _sub))):
+        if _n.startswith('fb102_') or _n == 'chamadas_diagCb_v0.1.scl': continue   # numeracao antiga (FB102 e reservado ao BC59,5): so a v0.3 (FB105) vai no pacote
         if _n.endswith(('.scl', '.db', '.udt', '.md', '.txt')): ARQ.append((_sub + '/' + _n, _dst + '/' + _n))
 for _n in ('gerar_patamar_api_v0.1.py', 'gerar_guarda_patamar_v0.1.py', 'gerar_reescreve_v0.1.py', 'gerar_lote_pdu_v0.1.py', 'gerar_lote_janela_v0.1.py'):
     ARQ.append(('nodered/gerador/' + _n, '17_geradores/' + _n))
