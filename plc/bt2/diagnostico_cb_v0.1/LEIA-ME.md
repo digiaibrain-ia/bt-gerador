@@ -40,3 +40,7 @@ Cuidado: todo "desligar" do teste tambem e queda externa; compare os horarios co
 
 ## Remover
 Apagar as 4 chamadas do OB1, os 2 DBs de instancia, o FB102 e o UDT, e recarregar o OB1. Nada mais depende deles.
+
+## v0.2 (02/12/2026) e como ler os valores sem perder nenhum
+- **FB102 v0.2** (`fb102_diagCb_v0.2.scl`): a lista passa a guardar **so quedas internas**. Na v0.1 cada "desligar" legitimo (queda externa) entrava na lista de 64 posicoes e, numa Validacao, apagava o evento que interessa. As quedas externas continuam nos contadores. Reimportar o `.scl` (substitui o FB; atualizar a interface das instancias) e escrever TRUE em `zera` antes do teste.
+- **Leitura**: o editor de DB so monitora as linhas VISIVEIS na tela; o resto sai em branco ao copiar. Use uma **tabela de observacao**: cole nela a lista de nomes de `nomes_tabela_observacao_BC56_v0.1.txt` (e `..._BC400_...`) com Ctrl+V na coluna Name, ligue o monitoramento e copie (Ctrl+C) a tabela inteira.

@@ -19,7 +19,7 @@ function novoFb() {
         }
         s.posAnt[i] = e.cb[i];
       }
-      if (tipo > 0) { s.seq++; s.lista[s.prox] = { n: s.seq, ciclo: s.ciclo, chave: i, tipo, motivo, lig: e.lig, sel: e.sel, hab: e.hab[i], falha: e.falha[i], colado: e.colado[i], sb: e.sb[i], chaveSel: e.chaveSel }; s.prox = (s.prox + 1) % 64; }
+      if (tipo === 2) { s.seq++; s.lista[s.prox] = { n: s.seq, ciclo: s.ciclo, chave: i, tipo, motivo, lig: e.lig, sel: e.sel, hab: e.hab[i], falha: e.falha[i], colado: e.colado[i], sb: e.sb[i], chaveSel: e.chaveSel }; s.prox = (s.prox + 1) % 64; }
     }
     if (depois) { s.chaveSelAnt = e.chaveSel; s.iniciado = true; }
   };
@@ -32,7 +32,7 @@ function ciclo(fb, e, fora = {}, prog = {}) { Object.assign(e.cb, fora); fb.cham
 test('D1: primeiro ciclo (STOP->RUN) nao gera evento falso', () => { const fb = novoFb(), e = ent({ cb: Object.assign(Array(17).fill(false), { 3: true }) }); ciclo(fb, e); assert.equal(fb.seq, 0); assert.equal(fb.nSub[3], 0); });
 test('D2: escrita de fora que CHEGA conta uma subida; o desligar de fora e queda EXTERNA (tipo 3, motivo 100)', () => {
   const fb = novoFb(), e = ent(); ciclo(fb, e); ciclo(fb, e, { 3: true }); assert.equal(fb.nSub[3], 1); ciclo(fb, e); ciclo(fb, e, { 3: false });
-  assert.equal(fb.nExt[3], 1); assert.equal(fb.qInt, 0); assert.deepEqual([fb.lista[0].tipo, fb.lista[0].motivo, fb.lista[0].chave], [3, 100, 3]);
+  assert.equal(fb.nExt[3], 1); assert.equal(fb.qExt, 1); assert.equal(fb.qInt, 0); assert.equal(fb.seq, 0, 'v0.2: queda externa nao entra na lista');
 });
 test('D3: comando que NAO chega (nenhuma subida, nenhum evento): e a assinatura de escrita perdida antes do PLC', () => {
   const fb = novoFb(), e = ent(); ciclo(fb, e); for (let k = 0; k < 5; k++) ciclo(fb, e); assert.equal(fb.nSub[3], 0); assert.equal(fb.seq, 0);
@@ -48,8 +48,9 @@ test('D4: o programa derruba a chave NO MESMO ciclo: queda INTERNA com o motivo 
 test('D5: subida + queda interna no mesmo comando (o caso "foi derrubado"): 1 subida, 1 queda interna, 0 externa', () => {
   const fb = novoFb(), e = ent(); ciclo(fb, e); ciclo(fb, e, { 2: true }, { 2: false }); assert.equal(fb.nSub[2], 1); assert.equal(fb.nInt[2], 1); assert.equal(fb.nExt[2], 0);
 });
-test('D6: a lista guarda os ULTIMOS 64 eventos (circular) e "zera" limpa tudo', () => {
-  const fb = novoFb(), e = ent(); ciclo(fb, e); for (let k = 0; k < 70; k++) { ciclo(fb, e, { 5: true }); ciclo(fb, e, { 5: false }); }
+test('D6: a lista guarda os ULTIMOS 64 eventos INTERNOS (circular) e "zera" limpa tudo; 200 desligares legitimos nao a enchem', () => {
+  const fb = novoFb(), e = ent(); ciclo(fb, e); for (let k = 0; k < 200; k++) { ciclo(fb, e, { 5: true }); ciclo(fb, e, { 5: false }); } assert.equal(fb.seq, 0); assert.equal(fb.qExt, 200); assert.equal(fb.nSub[5], 200);
+  for (let k = 0; k < 70; k++) ciclo(fb, e, { 5: true }, { 5: false });
   assert.equal(fb.seq, 70); assert.equal(Math.max(...fb.lista.map(x => x.n)), 70); assert.equal(Math.min(...fb.lista.map(x => x.n)), 7); fb.zera = true; fb.chama(false, e);
   assert.equal(fb.qExt, 0); assert.ok(fb.lista.every(x => x.n === 0)); assert.equal(fb.nSub[5], 0);
 });
