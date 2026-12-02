@@ -44,3 +44,8 @@ Apagar as 4 chamadas do OB1, os 2 DBs de instancia, o FB102 e o UDT, e recarrega
 ## v0.2 (02/12/2026) e como ler os valores sem perder nenhum
 - **FB102 v0.2** (`fb102_diagCb_v0.2.scl`): a lista passa a guardar **so quedas internas**. Na v0.1 cada "desligar" legitimo (queda externa) entrava na lista de 64 posicoes e, numa Validacao, apagava o evento que interessa. As quedas externas continuam nos contadores. Reimportar o `.scl` (substitui o FB; atualizar a interface das instancias) e escrever TRUE em `zera` antes do teste.
 - **Leitura**: o editor de DB so monitora as linhas VISIVEIS na tela; o resto sai em branco ao copiar. Use uma **tabela de observacao**: cole nela a lista de nomes de `nomes_tabela_observacao_BC56_v0.1.txt` (e `..._BC400_...`) com Ctrl+V na coluna Name, ligue o monitoramento e copie (Ctrl+C) a tabela inteira.
+
+## v0.3 (02/12/2026) — numeracao conforme o plano (Excel v7.4)
+- O FB do diagnostico passa de **FB102 para FB105** (`fb105_diagCb_v0.3.scl`, mesma logica da v0.2): FB102 e FB103 sao reservados ao BC59,5 (32 chaves).
+- As instancias **ja estao certas** (base do banco + 10): `db3010i_BC56_DiagCb` e `db3110i_BC400_DiagCb`.
+- No TIA, para quem ja instalou a v0.2: abra as propriedades do FB `fb102_diagCb` > Numero (manual) = 105 e renomeie para `fb105_diagCb` (as chamadas no OB1 acompanham). Ou importe o `.scl` novo.

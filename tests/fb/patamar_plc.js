@@ -1,5 +1,5 @@
 'use strict';
-/* tests/fb/patamar_plc.js — MODELO em JavaScript do fb200_patamarPlc v0.1 (plc/bt2/patamar_plc_v0.1). 02/12/2026
+/* tests/fb/patamar_plc.js — MODELO em JavaScript do fb106_patamarPlc v0.1 (plc/bt2/patamar_plc_v0.2). 02/12/2026
    Espelha o SCL passo a passo (mesmas variaveis e ordem). Serve para PROVAR as regras antes do PLC; NAO prova o SCL compilado. Mantenha igual ao SCL.
    Tempo: cada chamada de passo(dt, E, If) avanca dt ms (ciclo do OB1). As mascaras (selecao/plano/aplicada/...) sao inteiros: bit (i-1) = chave i. */
 const bit = i => 1 << (i - 1), tem = (m, i) => (m & bit(i)) !== 0;

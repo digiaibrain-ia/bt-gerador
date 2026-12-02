@@ -171,3 +171,7 @@ Cuidado ao trocar de CPU (1515 -> 1214): reconfirmar "permitir acesso PUT/GET" n
 - P3: aprova nomes com 3 dígitos (`db052_...`)?
 - P4: quer algum DB DSE genérico no COMUM, ou só DSE por BT?
 - P5: a numeração de FB/FC separada da de DB (seção 2) está ok?
+
+# ATUALIZACAO v7.4 (02/12/2026) — vale o Excel `PLANO_NUMERACAO_BLOCOS_PLC_v7.4.xlsx`
+- Novos FB: **FB105** `fb105_diagCb` (diagnostico do CbLigar) e **FB106** `fb106_patamarPlc` (Patamar no PLC). FB102/FB103 continuam reservados ao BC59,5 (32 chaves), FB104 = PUT do DSE.
+- Por banco (base da faixa + offset): **+8** DB de interface do Patamar (`db3008_BC56_PatamarIf`, `db3108_BC400_PatamarIf`), **+9** instancia do FB106 (`db3009i_...`), **+10** instancia do FB105 (`db3010i_BC56_DiagCb`, `db3110i_BC400_DiagCb`, ja instaladas).

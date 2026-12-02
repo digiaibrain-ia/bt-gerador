@@ -1,5 +1,5 @@
 'use strict';
-/* Testes do MODELO do fb200_patamarPlc v0.1 (regras decididas com o Reginaldo em 02/12/2026): um dono por chave; Manual so executa no Aplicar; desabilitar abre na hora e em Manual nao repoe;
+/* Testes do MODELO do fb106_patamarPlc v0.1 (regras decididas com o Reginaldo em 02/12/2026): um dono por chave; Manual so executa no Aplicar; desabilitar abre na hora e em Manual nao repoe;
    reentrada gradual (grupo/espaco/limite de kW); Auto adota o estado atual ao voltar de Manual; falha de retorno para a sequencia; ativo=FALSE nao escreve nada. */
 const { test } = require('node:test'); const assert = require('node:assert/strict');
 const { novoFb, novaIf, novoEt200, novoBanco, bit, tem, mascara, EST, MOT } = require('./patamar_plc.js');
