@@ -248,3 +248,6 @@ Documentos (.md/.scl) foram limpos: IPs viraram [IP_1515], [IP_ET200], [IP_PC_BT
 - BK-PAT-02 · HTML: pedido unico, Plano x Aplicado x Confirmado, "Sugerir", clique de chave em Manual = editar `selecao` + Aplicar. Gravidade media.
 - BK-PAT-03 · PLCSIM: rodar A1..A11 contra o SCL compilado; conferir offsets do UDT e a posicao no OB1; exportar o FC100. Gravidade alta (antes de qualquer bancada).
 - BK-PAT-04 · Bancada: Validacao do Patamar no PLC (0 falhas, 0 reescritas do Node-RED no caminho). Depende do OK do Reginaldo e de backup.
+
+### Atualizacao (02/12/2026, fase 2 feita)
+- BK-PAT-01 (fluxo) e BK-PAT-02 (HTML, painel proprio) **feitos em rascunho** (ver especificacao v0.2, secao 10). Falta: ligar o Patamar Guiado ao pedido do PLC e o botao "Sugerir" (BK-PAT-02b), PLCSIM (BK-PAT-03) e bancada (BK-PAT-04).

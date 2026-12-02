@@ -11,7 +11,7 @@ function novaIf() {
     respAplicarId: 0, estado: EST.DESATIVADO, motivo: 0, passo: 0, planoMask: 0, aplicadaMask: 0, confirmadaMask: 0, pendenteMask: 0, bloqueadaMask: 0, falhaMask: 0, kwPlano: 0, kwAplicado: 0, kwDiferenca: 0, vida: 0 };
 }
 function novoFb() {
-  const s = { fase: 0, grpMask: 0, tConf: 0, tEsp: 0, passoN: 0, hist: Array(17).fill(1e9), aplicarAnt: 0, rearmaAnt: 0, selIdAnt: 0, modoAnt: -1, aplicando: false, adota: false, falha: false };
+  const s = { fase: 0, grpMask: 0, tConf: 0, tEsp: 0, passoN: 0, hist: Array(17).fill(1e9), aplicarAnt: 0, rearmaAnt: 0, selIdAnt: 0, modoAnt: -1, aplicando: false, adota: false, falha: false, falhaMask: 0 };
   s.passo = (dt, E, If) => {   // E = { n, cb[], sb[], hab[], nominal[], lig, sel, com }  — o FB ESCREVE em E.cb
     If.vida = (If.vida + 1) & 0xFFFF;
     const n = E.n, valido = (1 << n) - 1;
