@@ -9,6 +9,13 @@ O QUE MUDOU (teste de Patamar de 02/12: "Ligar banco" dava 504 depois do clique,
    (16_diagnostico_cb/plc_diagnostico). O CONTEUDO dos JSON e o mesmo; so o nome do arquivo mudou.
  - Gerador novo: 17_geradores/gerar_banco_reescreve_v0.1.py.
 
+MEDIDOR 1.10.242 (03/12/2026): Teste de chaves ganhou o preset "Ensaio reduzido" (03_front_operacao e 06_front_desenvolvimento).
+ - Escolha o MODELO na lista (a mesma da Tabela de potencia, so os que cabem nos bancos marcados; estrela = pior caso, mais chaves; modelo de 366 kW a 107 % usa ~23 chaves com BC56+BC400).
+ - Patamares 30/50/100/107 %, segundos por patamar (padrao 5), degrau max. (% do kW a 100 %, padrao 30 % PROVISORIO) e tolerancia em kW.
+ - Avanco AUTOMATICO ou MANUAL (botao "Aplicar patamar" libera cada patamar; no fim, um ultimo clique desliga tudo de uma vez). Para na primeira falha e abre tudo.
+ - O relatorio (.md/.json) traz por patamar: alvo, plano, retorno, erro, sub-degraus e o veredito "REDUZIDO: APROVADO". Carga DESACOPLADA.
+ - Calculo proprio do teste: nao comanda o Patamar Guiado. Provado so com PLC simulado (6 testes zz_ensaio_reduzido).
+
 O QUE IMPORTAR (uma aba por vez, backup antes, carga DESACOPLADA): CHAVES_56_API_v3.19 e CHAVES_400_API_v3.18 (as de BC550/BC595 ficam v1.18). NAO importe patamar-plc-api (precisa do FB108 compilado).
  Antes de importar, apague a aba antiga do mesmo banco para nao ficar duas.
 

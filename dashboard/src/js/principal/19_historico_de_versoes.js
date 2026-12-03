@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.242",d:"03/12/2026",i:[
+    'Teste de chaves › novo preset "ENSAIO REDUZIDO": escolhe um modelo na MESMA lista da Tabela de potência (só os que cabem nos bancos marcados; ⭐ = pior caso, mais chaves ligadas), calcula os patamares 30/50/100/107 % e comuta as chaves de verdade com poucos segundos por patamar. Confere a comutação (cb do PLC e retorno do ET200), o degrau (máx. % do kW a 100 %, padrão 30 %, provisório) e o kW ligado contra o alvo (± tolerância). Avanço AUTOMÁTICO ou MANUAL (botão "Aplicar patamar" libera cada patamar). Para na primeira falha e abre tudo. O relatório (.md/.json) traz a tabela por patamar. Cálculo próprio do teste: não comanda o Patamar Guiado. Carga DESACOPLADA.'
+  ]},
   {v:"1.10.241",d:"02/12/2026",i:[
     'Painel "Patamar no PLC": os textos deixam de citar número de bloco do PLC (o Patamar do PLC é o FB108; a 1.10.240 dizia FB106 por engano de numeração, FB106 já é o rascunho do lote por máscara). Mesma função da 1.10.240; precisa do fluxo patamar-plc-api v0.2.'
   ]},

@@ -17,7 +17,12 @@
    novo preset VALIDAÇÃO (o que o Patamar usa: lote, grupos de 1, 3 e 8, 10 repetições; aprovado = 0 perdidos e 0 erros 504); conta as REESCRITAS do fluxo (campo "reescritas" da resposta);
    painel visual animado (comando -> PLC 1515 -> ET200 e as chaves acendendo) para acompanhar cada passo.
    NÃO FAZ: não mexe em "Ligar banco"/seletora, não grava nada no PLC além dos comandos de chave, não corre fora do Demo + PLC, não guarda nada em disco sozinho (só os downloads que você pedir).
-   API: window.TESTE_CHAVES = { dados(), md(), csv(), rodando() }
+   1.10.242 (pedido do Reginaldo, 03/12/2026): preset ENSAIO REDUZIDO. Escolhe um MODELO na mesma lista da Tabela de potência (só os que cabem nos bancos marcados; ⭐ = pior caso = mais chaves), calcula os
+   patamares 30/50/100/107 % (kW a 100 % do modelo), escolhe as chaves (soma mais perto do alvo, empate = MAIS chaves) e comuta de verdade com poucos segundos por patamar. Mede: (1) COMUTAÇÃO: o PLC e o ET200
+   confirmaram cada lote; (2) DEGRAU: cada sub-degrau liga no máximo "degrau máx. % do kW a 100 %" (padrão 30 %, PROVISÓRIO, BK-AUD-10); chave única maior que o degrau é apontada; (3) kW ligado x alvo (± tolerância).
+   Avanço AUTOMÁTICO ou MANUAL (pausa controlada: o botão "Aplicar patamar" libera cada patamar). Para no primeiro passo com falha e abre tudo. Carga DESACOPLADA. O cálculo é PRÓPRIO deste teste (não comanda o Guiado):
+   serve para conferir a comutação e o degrau; a comparação com a sugestão do Guiado fica para depois.
+   API: window.TESTE_CHAVES = { dados(), md(), csv(), rodando(), planoReduzido, melhorSubconjunto }
    ===================================================================================================================== */
 (function () {
   'use strict';
@@ -33,6 +38,9 @@
     rapido: { rot: 'Rápido', tam: ['1', '2', '4', '8'], modos: ['rajada', 'lote'], rep: 2, hold: 1000, pausa: 1000 },
     completo: { rot: 'Completo', tam: ['1', '2', '3', '4', '5', '8', '0'], modos: ['lote', 'rajada'], rep: 2, hold: 1500, pausa: 3000 },
     validacao: { rot: 'Validação', tam: ['1', '3', '8'], modos: ['lote'], rep: 10, hold: 1000, pausa: 1000 } };   // o que o Patamar usa (lote; grupo padrão 3)
+  PRESETS.red = { rot: 'Ensaio reduzido' };   // 1.10.242: não usa tamanhos/modos: usa modelo + patamares (bloco #tcRed)
+  const PCTS = [30, 50, 100, 107];   // patamares do roteiro (% do kW a 100 %); 110 % é o limite de segurança e nunca é alvo
+  let aguardaApl = false, resolveApl = null, abortaMsg = '';
   let rodando = false, parar = false, passos = [], meta = {}, resumo = [], fim = '', mostraMotivo = true, preset = 'rapido';   // mostraMotivo: depois do fim do teste a mensagem final fica na tela até você mexer nas opções
 
   /* ---------- estilo próprio (sem ::after; hover não muda tamanho) ---------- */
@@ -69,7 +77,9 @@
 #dlgTesteChv .tck.cb{border-color:#b7791f;background:rgba(183,121,31,.22)}#dlgTesteChv .tck.on{border-color:#1a7f37;background:rgba(26,127,55,.28);color:#145c28;font-weight:700}
 #dlgTesteChv .tck.alvo{border-style:dashed;border-color:#1a4a78;animation:tcPisca 1.2s ease-in-out infinite}#dlgTesteChv .tck.er{border-color:#b42318;background:rgba(180,35,24,.25);color:#b42318;font-weight:700}
 @keyframes tcPisca{0%,100%{box-shadow:0 0 0 0 rgba(26,74,120,0)}50%{box-shadow:0 0 0 3px rgba(26,74,120,.28)}}@keyframes tcCorre{0%{left:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:calc(100% - 8px);opacity:0}}
-@media (prefers-reduced-motion:reduce){#dlgTesteChv .tcno.esp,#dlgTesteChv .tck.alvo{animation:none}#dlgTesteChv .tcseta.on i{animation:none;opacity:1;left:calc(50% - 4px)}}`;
+@media (prefers-reduced-motion:reduce){#dlgTesteChv .tcno.esp,#dlgTesteChv .tck.alvo{animation:none}#dlgTesteChv .tcseta.on i{animation:none;opacity:1;left:calc(50% - 4px)}}
+#dlgTesteChv .tcprev{border-left:3px solid #1a4a78;background:rgba(26,74,120,.07);padding:2px 8px;margin:4px 0;font-size:12px;line-height:1.5}#dlgTesteChv .tcprev.av{border-left-color:#b7791f}#dlgTesteChv #tcModelo{max-width:480px;font-size:12px}
+#dlgTesteChv td.ok{color:#1a7f37;font-weight:600}#dlgTesteChv td.er{color:#b42318;font-weight:600}`;
     document.head.appendChild(st);
   }
 
@@ -85,9 +95,9 @@
   }
   function aplicaPreset(nome) {
     preset = nome; const r = dlg.querySelector('input[name=tcp][value=' + nome + ']'); if (r) r.checked = true;
-    const P = PRESETS[nome]; if (P) { dlg.querySelectorAll('input[name=tct]').forEach(c => { c.checked = P.tam.includes(c.value); });
+    const P = PRESETS[nome]; if (P && P.tam) { dlg.querySelectorAll('input[name=tct]').forEach(c => { c.checked = P.tam.includes(c.value); });
       dlg.querySelectorAll('input[name=tcm]').forEach(c => { c.checked = P.modos.includes(c.value); }); $('tcRep').value = P.rep; $('tcHold').value = P.hold; $('tcPausa').value = P.pausa; }
-    const det = $('tcDet'); if (det) det.hidden = nome !== 'pers'; atualizaPlano();
+    const det = $('tcDet'); if (det) det.hidden = nome !== 'pers'; const red = $('tcRed'); if (red) red.hidden = nome !== 'red'; if (nome === 'red') montaRed(); atualizaPlano();
   }
   /* estimativa de tempo (minutos): rajada ~0,6 s por chave (medido na bancada), lote/um a um ~0,8 s, mais a leitura final de ~0,5 s */
   function estimaMin() {
@@ -98,7 +108,7 @@
     return Math.max(1, Math.round(seg * 1.1 / 60));
   }
   function atualizaPlano() {
-    const el2 = $('tcPlano'); if (!el2) return; const bs = marcados('tcb').map(b => 'BC' + b), t = marcados('tct').map(x => x === '0' ? 'todas' : x), m = marcados('tcm').map(x => ({ lote: 'lote', rajada: 'rajada', seq: 'um a um' })[x]);
+    const el2 = $('tcPlano'); if (!el2) return; if (preset === 'red') { el2.textContent = textoPlanoRed(); return; } const bs = marcados('tcb').map(b => 'BC' + b), t = marcados('tct').map(x => x === '0' ? 'todas' : x), m = marcados('tcm').map(x => ({ lote: 'lote', rajada: 'rajada', seq: 'um a um' })[x]);
     el2.textContent = (bs.length ? bs.join(' e ') : 'nenhum banco') + ' · grupos de ' + (t.length ? t.join(', ') : '—') + ' · ' + (m.length ? m.join(' + ') : 'só individual') + ' · ' + Math.round(num('tcRep', 2)) + ' repetições · ≈ ' + estimaMin() + ' min' + (marcados('tcm').includes('lote') ? ' (se o Node-RED não tiver o lote, esse modo é pulado e o tempo cai)' : '');
   }
   const marcados = nome => [...dlg.querySelectorAll('input[name=' + nome + ']:checked')].map(c => c.value);
@@ -112,8 +122,11 @@
     try { if (T && T.started && !T.fim) return 'Há um ensaio em andamento: pare ou grave o ensaio antes.'; } catch (e) { /* ignorado: sem cronômetro, segue */ }
     try { if (typeof GUIADO_MAE !== 'undefined' && GUIADO_MAE.armada) return 'O Patamar Guiado está ligado (Patamar: On): desligue-o antes.'; } catch (e) { /* ignorado: sem FB mãe, segue */ }
     if (!marcados('tcb').length) return 'Escolha ao menos um banco.';
-    if (!marcados('tct').length) return 'Escolha ao menos um tamanho de grupo.';
-    if (!marcados('tcm').length && !(marcados('tct').length === 1 && marcados('tct')[0] === '1')) return 'Escolha ao menos um modo de acionamento.';
+    if (preset === 'red') { if (!(+$('tcModelo').value > 0)) return 'Escolha um modelo (nenhum cabe nos bancos marcados?).'; if (!marcados('tcpt').length) return 'Escolha ao menos um patamar.'; }
+    else {
+      if (!marcados('tct').length) return 'Escolha ao menos um tamanho de grupo.';
+      if (!marcados('tcm').length && !(marcados('tct').length === 1 && marcados('tct')[0] === '1')) return 'Escolha ao menos um modo de acionamento.';
+    }
     if (!$('tcDesac').checked) return 'Marque a confirmação: a carga de potência está DESACOPLADA.';
     return '';
   }
@@ -265,16 +278,138 @@
     const mot = motivoBloqueio(); if (mot) { status(mot, true); return; }
     rodando = true; parar = false; passos = []; resumo = []; fim = '';
     meta = { versao: typeof VERSAO !== 'undefined' ? VERSAO : '?', inicio: new Date().toISOString(), modo: srvChave(), bancos: marcados('tcb'), tamanhos: marcados('tct'), modosAcionamento: marcados('tcm'),
-      repeticoes: num('tcRep', 2), pausaMs: num('tcPausa', 3000), seguraMs: num('tcHold', 1500), preset, pulados: [], avisos: [], total: 0, servidor: (() => { try { return location.origin; } catch (e) { return ''; } })() };
+      repeticoes: num('tcRep', 2), pausaMs: num('tcPausa', 3000), seguraMs: num('tcHold', 1500), preset, reduzido: null, patamares: [], pulados: [], avisos: [], total: 0, servidor: (() => { try { return location.origin; } catch (e) { return ''; } })() };
     $('tcTab').tBodies[0].textContent = ''; $('tcResumo').textContent = ''; visOcioso(); atualizaBotoes();
     try { if (window.devObs) window.devObs.log('bco.TST', 'sistema', 'Teste de acionamento das chaves INICIADO (bancos ' + meta.bancos.join(',') + ')', 'info', meta); } catch (e) { /* ignorado */ }
-    try { for (const bid of meta.bancos) { if (parar) break; await rodaBanco(bid); } fim = parar ? 'Interrompido' : 'Concluído'; }
+    abortaMsg = '';
+    try { if (preset === 'red') await rodaReduzido(); else for (const bid of meta.bancos) { if (parar) break; await rodaBanco(bid); } fim = parar ? 'Interrompido' : (abortaMsg ? 'Interrompido: ' + abortaMsg : 'Concluído'); }
     catch (e) { fim = 'Erro: ' + (e && e.message ? e.message : e); }
     status('Abrindo tudo e conferindo…'); await seguro();
-    meta.fim = new Date().toISOString(); meta.resultado = fim; resumo = calcResumo(); rodando = false; desenhaResumo();
+    meta.fim = new Date().toISOString(); meta.resultado = fim; resumo = calcResumo(); rodando = false; aguardaApl = false; resolveApl = null; { const ba = $('tcAplica'); if (ba) ba.hidden = true; } desenhaResumo(); desenhaReduzido();
     mostraMotivo = false; status(fim + ' · ' + passos.length + ' passo(s), ' + passos.filter(p => !p.ok).length + ' com falha. Baixe o relatório em Exportar ▾ e envie o arquivo.', fim.startsWith('Erro'));
     try { if (window.devObs) window.devObs.log('bco.TST', 'sistema', 'Teste de acionamento das chaves ' + fim.toUpperCase(), 'info', { passos: passos.length, falhas: passos.filter(p => !p.ok).length }); } catch (e) { /* ignorado */ }
     atualizaBotoes();
+  }
+
+  /* ================= ENSAIO REDUZIDO (1.10.242) =================
+     PARA QUE SERVE (leigo): em vez de esperar o tempo real do ensaio, liga as chaves como o ensaio de um modelo faria (30, 50, 100 e 107 % da potência) só que com poucos segundos em cada patamar, para provar
+     que as chaves comutam e que o cálculo do degrau está certo.
+     COMO (técnico): kW100 = 1ª coluna da Tabela de potência (window.TABPOT). Para cada patamar sobe-se do que já está ligado até o alvo; as chaves novas vêm de uma busca (programação dinâmica, passo de 0,5 kW) pela soma
+     mais perto do alvo (empate: MAIS chaves; teto = 110 % de kW100). Depois as novas são repartidas em sub-degraus de no máximo degPct % de kW100. Funções puras, testáveis. */
+  const U5 = x => Math.round(x * 2);   // unidades de 0,5 kW
+  const f1 = x => String(Math.round(x * 10) / 10).replace('.', ',');
+  function melhorSubconjunto(itens, alvo, teto) {
+    if (!(alvo > 0) || !itens.length) return [];
+    let dp = new Map([[0, { q: 0, it: -1, prev: null }]]); const TETO = U5(teto);
+    itens.forEach((it, i) => { const u = U5(it.kw), novo = new Map(dp); dp.forEach((v, s) => { const t = s + u; if (t > TETO) return; const c = novo.get(t); if (!c || c.q < v.q + 1) novo.set(t, { q: v.q + 1, it: i, prev: v }); }); dp = novo; });
+    let melhor = null; const A = U5(alvo);
+    dp.forEach((v, s) => { if (!melhor || Math.abs(s - A) < Math.abs(melhor.s - A) || (Math.abs(s - A) === Math.abs(melhor.s - A) && v.q > melhor.v.q)) melhor = { s, v }; });
+    const sai = []; for (let n = melhor.v; n && n.it >= 0; n = n.prev) sai.push(itens[n.it]); return sai.reverse();
+  }
+  /** itens = [{bid,k,kw}] (chaves habilitadas dos bancos). Devolve um item por patamar: {pct,alvoKw,kwFinal,erroKw,nChaves,subs:[{kwAdd,chaves}],excede:[chaves maiores que o degrau],acumulado}. */
+  function planoReduzido(o) {
+    const kw100 = +o.kw100, degKw = kw100 * (+o.degPct || 30) / 100, teto = kw100 * 1.10, pcts = (o.pcts || PCTS).slice().sort((a, b) => a - b); let ligadas = [], soma = 0; const out = [];
+    pcts.forEach(pct => {
+      const alvo = kw100 * pct / 100, livres = o.itens.filter(i => !ligadas.includes(i)), add = melhorSubconjunto(livres, alvo - soma, teto - soma), bins = [];
+      add.slice().sort((a, b) => b.kw - a.kw).forEach(it => { let b = bins.find(x => x.kwAdd + it.kw <= degKw + 1e-9); if (!b) { b = { kwAdd: 0, chaves: [] }; bins.push(b); } b.kwAdd += it.kw; b.chaves.push(it); });
+      ligadas = ligadas.concat(add); soma += add.reduce((a, i) => a + i.kw, 0);
+      out.push({ pct, alvoKw: alvo, kwFinal: soma, erroKw: soma - alvo, nChaves: ligadas.length, subs: bins, excede: add.filter(i => i.kw > degKw + 1e-9), degKw, acumulado: ligadas.slice() });
+    });
+    return out;
+  }
+  const itensTodas = () => marcados('tcb').flatMap(bid => { const b = BANCOS.find(x => x.id === bid); return b ? b.chaves.map((kw, i) => ({ bid, k: i + 1, kw })) : []; });
+  const avancoRed = () => { const r = dlg.querySelector('input[name=tcav]:checked'); return r ? r.value : 'A'; };
+  const pctsRed = () => marcados('tcpt').map(Number).sort((a, b) => a - b);
+  const rotModelo = r => r[1].join(' / ') + ' kVA · 100 % = ' + f1(r[0]) + ' kW · 107 % = ' + f1(r[0] * 1.07) + ' kW';
+  /* lista de modelos = a da Tabela de potência, só os que alcançam 107 % com os bancos marcados; ⭐ = pior caso (mais chaves ligadas em algum patamar marcado) */
+  function listaModelos() {
+    const tab = Array.isArray(window.TABPOT) ? window.TABPOT : [], itens = itensTodas(), cap = itens.reduce((a, i) => a + i.kw, 0), pcts = pctsRed().length ? pctsRed() : PCTS;
+    const ok = tab.filter(r => r[0] * 1.07 <= cap + 0.01);
+    let pior = null; ok.forEach(r => { planoReduzido({ kw100: r[0], pcts, itens, degPct: num('tcDegPct', 30) }).forEach(p => { if (!pior || p.nChaves > pior.n) pior = { k100: r[0], n: p.nChaves, pct: p.pct }; }); });
+    return { ok, cap, pior, total: tab.length };
+  }
+  function montaRed() {
+    const pc = $('tcPats'); if (pc && !pc.children.length) { PCTS.forEach(v => { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.name = 'tcpt'; c.value = String(v); c.checked = true; l.appendChild(c); l.appendChild(document.createTextNode(' ' + v + ' %')); pc.appendChild(l); }); }
+    const sel = $('tcModelo'); if (!sel) return; const ant = sel.value, L = listaModelos(); sel.textContent = '';
+    L.ok.forEach(r => { const o = el('option', '', (L.pior && L.pior.k100 === r[0] ? '⭐ ' : '') + rotModelo(r)); o.value = String(r[0]); sel.appendChild(o); });
+    let alvo = ant && L.ok.some(r => String(r[0]) === ant) ? ant : null;
+    if (!alvo) { const dm = window.DADOS_MODELO, k = dm ? +dm.kW : 0, r = k > 0 ? L.ok.find(x => Math.abs(x[0] - k) < 0.6) : null; alvo = r ? String(r[0]) : (L.pior ? String(L.pior.k100) : (L.ok[0] ? String(L.ok[0][0]) : '')); }
+    sel.value = alvo; previaRed();
+  }
+  function planoAtual() {
+    const kw100 = +$('tcModelo').value; if (!(kw100 > 0)) return null;
+    return planoReduzido({ kw100, pcts: pctsRed(), itens: itensTodas(), degPct: num('tcDegPct', 30) });
+  }
+  function previaRed() {
+    const c = $('tcPrev'); if (!c) return; const L = listaModelos(), pl = planoAtual(), tol = num('tcTolKw', 2);
+    if (!pl) { c.textContent = 'Nenhum modelo da lista cabe nos bancos marcados (capacidade ' + f1(L.cap) + ' kW; precisa de 107 % do kW a 100 %).'; c.className = 'tcprev av'; return; }
+    c.className = 'tcprev'; c.textContent = '';
+    c.appendChild(el('div', '', 'Capacidade dos bancos marcados: ' + f1(L.cap) + ' kW · ' + L.ok.length + ' de ' + L.total + ' modelos da tabela cabem' + (L.pior ? ' · ⭐ pior caso: ' + L.pior.n + ' chaves a ' + L.pior.pct + ' % (kW100 ' + f1(L.pior.k100) + ')' : '') + '.'));
+    pl.forEach(p => { const aviso = p.excede.length ? ' · ⚠ chave única de ' + p.excede.map(i => f1(i.kw)).join('/') + ' kW maior que o degrau (' + f1(p.degKw) + ' kW)' : '', er = Math.abs(p.erroKw) > tol ? ' · ⚠ erro de ' + f1(p.erroKw) + ' kW > ±' + f1(tol) : '';
+      c.appendChild(el('div', '', p.pct + ' %: alvo ' + f1(p.alvoKw) + ' kW → ' + p.nChaves + ' chaves = ' + f1(p.kwFinal) + ' kW (' + (p.erroKw >= 0 ? '+' : '') + f1(p.erroKw) + ') · ' + p.subs.length + ' sub-degrau(s)' + aviso + er)); });
+    c.classList.toggle('av', pl.some(p => p.excede.length || Math.abs(p.erroKw) > tol));
+  }
+  function textoPlanoRed() {
+    const pl = planoAtual(), bs = marcados('tcb').map(b => 'BC' + b); if (!pl) return 'Ensaio reduzido · escolha um modelo.';
+    const lotes = pl.reduce((a, p) => a + p.subs.length, 0) * Math.max(1, bs.length), seg = num('tcRedSeg', 5), min = Math.max(1, Math.round((lotes * 2 * 1.2 + pl.length * seg) / 60));
+    return 'Ensaio reduzido · ' + (bs.join(' + ') || 'nenhum banco') + ' · modelo ' + f1(+$('tcModelo').value) + ' kW a 100 % · patamares ' + pl.map(p => p.pct + ' %').join(', ') + ' · ' + seg + ' s por patamar · avanço ' + (avancoRed() === 'M' ? 'MANUAL (clique em Aplicar patamar)' : 'automático') + ' · ≈ ' + min + ' min' + (avancoRed() === 'M' ? ' + seus cliques' : '');
+  }
+  async function esperaAplica(msg) {
+    if (avancoRed() !== 'M' || parar) return;
+    aguardaApl = true; $('tcAplica').hidden = false; status(msg, false); atualizaBotoes();
+    await new Promise(r => { resolveApl = r; }); aguardaApl = false; $('tcAplica').hidden = true;
+  }
+  /* confere um banco antes de começar (mesmas regras do teste normal) e devolve {bi,n,hab} ou null (banco pulado, com o motivo no relatório) */
+  async function preparaBanco(bid) {
+    const bi = BANCOS.findIndex(b => b.id === bid), n = BANCOS[bi].chaves.length, pula = m => { status('BC' + bid + ': pulado. ' + m, true); meta.pulados.push({ banco: bid, motivo: m }); return null; };
+    const r = await CH_TESTE_REQ(bid, 'GET'); if (!r.ok || !r.j || !Array.isArray(r.j.cbLigar)) return pula('sem leitura do PLC (' + (r.erro || 'sem resposta') + ').');
+    const j = r.j; if (!(j.bancoLigado === true && j.seletora === 'auto')) return pula('acione "Ligar banco" com a seletora em Auto antes.');
+    if ((j.falhaRetorno || []).slice(0, n).some(Boolean) || (j.contatorColado || []).slice(0, n).some(Boolean)) return pula('há falha de retorno ou contator colado; resolva antes.');
+    const hab = []; for (let k = 1; k <= n; k++) if (j.habilitada && j.habilitada[k - 1] === true) hab.push(k); if (!hab.length) return pula('nenhuma chave habilitada.');
+    if (!await garanteAberto(bid, bi, n)) return pula('não consegui deixar todas as chaves abertas antes de começar.');
+    const pr = await CH_TESTE_REQ(bid, 'POST', 'lote', { desligar: [hab[0]] }); if (pr.status === 404) return pula('o Node-RED não tem a rota /lote.');
+    return { bi, n, hab };
+  }
+  const porBanco = chaves => { const g = {}; chaves.forEach(c => { (g[c.bid] = g[c.bid] || []).push(c); }); return g; };
+  async function rodaReduzido() {
+    const kw100 = +$('tcModelo').value, pcts = pctsRed(), degPct = num('tcDegPct', 30), tol = num('tcTolKw', 2), seg = Math.max(1, num('tcRedSeg', 5)) * 1000, av = avancoRed(), pre = {}; let itens = [];
+    for (const bid of marcados('tcb')) { if (parar) return; const r = await preparaBanco(bid); if (r) { pre[bid] = r; r.hab.forEach(k => itens.push({ bid, k, kw: BANCOS[r.bi].chaves[k - 1] })); } }
+    if (!itens.length) { abortaMsg = 'nenhum banco pronto'; return; }
+    const cap = itens.reduce((a, i) => a + i.kw, 0); if (kw100 * 1.07 > cap + 0.01) { abortaMsg = 'as chaves habilitadas (' + f1(cap) + ' kW) não alcançam 107 % do modelo (' + f1(kw100 * 1.07) + ' kW)'; status(abortaMsg, true); return; }
+    const plano = planoReduzido({ kw100, pcts, itens, degPct }), modeloRot = (Array.isArray(window.TABPOT) && window.TABPOT.find(r => r[0] === kw100)) ? rotModelo(window.TABPOT.find(r => r[0] === kw100)) : f1(kw100) + ' kW';
+    meta.reduzido = { modelo: modeloRot, kw100, pcts, degPct, degKw: kw100 * degPct / 100, tolKw: tol, segPorPatamar: seg / 1000, avanco: av, capacidadeKw: cap, plano: plano.map(p => ({ pct: p.pct, alvoKw: p.alvoKw, kwFinal: p.kwFinal, erroKw: p.erroKw, nChaves: p.nChaves, subDegraus: p.subs.map(s => ({ kwAdd: s.kwAdd, chaves: s.chaves.map(c => 'BC' + c.bid + '#' + c.k) })), excede: p.excede.map(c => 'BC' + c.bid + '#' + c.k) })) };
+    meta.patamares = []; meta.total = plano.reduce((a, p) => a + p.subs.reduce((b, s) => b + Object.keys(porBanco(s.chaves)).length, 0), 0) + Object.keys(porBanco(plano[plano.length - 1].acumulado)).length;
+    for (const p of plano) {
+      if (parar) return;
+      await esperaAplica('MANUAL · patamar ' + p.pct + ' % (alvo ' + f1(p.alvoKw) + ' kW): vai ligar ' + p.nChaves + ' chaves no total (' + p.subs.length + ' sub-degrau). Clique em "Aplicar patamar".'); if (parar) return;
+      let falha = false;
+      for (let si = 0; si < p.subs.length && !falha; si++) {
+        const g = porBanco(p.subs[si].chaves);
+        for (const bid of Object.keys(g)) {
+          if (parar) return;
+          status('Patamar ' + p.pct + ' % · sub-degrau ' + (si + 1) + '/' + p.subs.length + ' · BC' + bid + ' liga ' + g[bid].length + ' chave(s) (+' + f1(g[bid].reduce((a, c) => a + c.kw, 0)) + ' kW) · passo ' + (passos.length + 1) + ' de ~' + meta.total);
+          const ps = await passo(bid, 'lote', 'lote P' + p.pct + '%', g[bid].map(c => c.k).sort((a, b) => a - b), 'ligar', si + 1); ps.patamar = p.pct; ps.sub = si + 1; ps.kwAdd = g[bid].reduce((a, c) => a + c.kw, 0);
+          if (!ps.ok) { falha = true; abortaMsg = 'falha no patamar ' + p.pct + ' %, BC' + bid + ' (veja a tabela)'; break; }
+        }
+      }
+      if (falha) { status('Parando: ' + abortaMsg + '. Abrindo tudo…', true); return; }
+      await dorme(seg);
+      let kwCb = 0, kwSb = 0; const lig = []; for (const bid of Object.keys(porBanco(p.acumulado))) { const r = await CH_TESTE_REQ(bid, 'GET'); if (r.ok && r.j && Array.isArray(r.j.cbLigar)) p.acumulado.filter(c => c.bid === bid).forEach(c => { if (r.j.cbLigar[c.k - 1] === true) kwCb += c.kw; if (r.j.ligada[c.k - 1] === true) { kwSb += c.kw; lig.push('BC' + bid + '#' + c.k); } }); }
+      const res = { pct: p.pct, alvoKw: p.alvoKw, kwPlano: p.kwFinal, kwCb, kwSb, erroKw: kwSb - p.alvoKw, comutou: Math.abs(kwSb - p.kwFinal) < 0.01 && Math.abs(kwCb - p.kwFinal) < 0.01, dentro: Math.abs(kwSb - p.alvoKw) <= tol, subDegraus: p.subs.length, maiorDegrauKw: Math.max(0, ...p.subs.map(s => s.kwAdd)), degrauMaxKw: p.degKw, excede: p.excede.length };
+      res.degrauOk = res.maiorDegrauKw <= p.degKw + 1e-9; res.ok = res.comutou && res.dentro && (res.degrauOk || p.excede.length > 0 && p.subs.every(s => s.kwAdd <= p.degKw + 1e-9 || s.chaves.length === 1)); meta.patamares.push(res);
+      if (!res.comutou) { abortaMsg = 'o retorno do patamar ' + p.pct + ' % (' + f1(kwSb) + ' kW) não bate com o plano (' + f1(p.kwFinal) + ' kW)'; status('Parando: ' + abortaMsg, true); return; }
+    }
+    if (parar) return;
+    await esperaAplica('MANUAL · fim: desligar todas as chaves de uma vez (pior caso de desligamento). Clique em "Aplicar patamar".'); if (parar) return;
+    const ult = plano[plano.length - 1].acumulado, g = porBanco(ult);
+    for (const bid of Object.keys(g)) { if (parar) return; status('Desligando tudo: BC' + bid + ' (' + g[bid].length + ' chaves)'); const ps = await passo(bid, 'lote', 'lote P0%', g[bid].map(c => c.k).sort((a, b) => a - b), 'desligar', 1); ps.patamar = 0; if (!ps.ok) { abortaMsg = 'falha ao desligar tudo em BC' + bid; return; } }
+  }
+  function desenhaReduzido() {
+    const c = $('tcResumo'), r = meta.reduzido; if (!r || !meta.patamares || !meta.patamares.length) return;
+    c.appendChild(el('h4', '', 'Ensaio reduzido · ' + r.modelo + ' · degrau máx. ' + f1(r.degKw) + ' kW (' + r.degPct + ' %) · tolerância ±' + f1(r.tolKw) + ' kW'));
+    const w = el('div', 'tctw'), t = el('table'), h = el('thead'), hr = el('tr'); ['Patamar', 'Alvo kW', 'Plano kW', 'cb kW', 'Retorno kW', 'Erro kW', 'Sub-degraus', 'Maior degrau kW', 'Resultado'].forEach(x => hr.appendChild(el('th', '', x))); h.appendChild(hr); t.appendChild(h); const b = el('tbody');
+    meta.patamares.forEach(p => { const tr = el('tr', p.ok ? '' : 'f'); [p.pct + ' %', f1(p.alvoKw), f1(p.kwPlano), f1(p.kwCb), f1(p.kwSb), (p.erroKw >= 0 ? '+' : '') + f1(p.erroKw), p.subDegraus, f1(p.maiorDegrauKw), p.ok ? 'ok' : (!p.comutou ? 'comutação' : !p.dentro ? 'fora da tolerância' : 'degrau acima do máx.')].forEach((v, i) => { const td = el('td', i === 8 ? (p.ok ? 'ok' : 'er') : '', String(v)); tr.appendChild(td); }); b.appendChild(tr); });
+    t.appendChild(b); w.appendChild(t); c.appendChild(w);
   }
 
   /* ---------- tela: tabela e resumo ---------- */
@@ -316,6 +451,11 @@
     const r = passos.filter(p => p.retentativa && p.retentativa.length).flatMap(p => p.retentativa); if (r.length) L.push('Chaves perdidas repetidas sozinhas: ' + r.filter(x => x.aplicou).length + ' de ' + r.length + ' aplicaram na repetição (aplicou = o comando era possível; a perda foi pontual).');
     const re = passos.filter(p => p.reescritas > 0); if (passos.length) L.push('Reescritas do fluxo: ' + re.length + ' de ' + passos.length + ' passo(s) (' + passos.reduce((a, p) => a + (p.reescritas || 0), 0) + ' reescrita(s)). Reescrita = o 1º envio não pegou e o fluxo repetiu sozinho; custa ~1 s no passo.');
     if (meta.preset === 'validacao' && passos.length) { const perd = passos.filter(p => p.perdido).length, e504 = passos.filter(p => p.incerto).length, falhos = passos.filter(p => !p.ok).length; L.push('VALIDAÇÃO: ' + (falhos === 0 ? 'APROVADO' : 'REPROVADO') + ' (passos com falha: ' + falhos + ', 504: ' + e504 + ', perdidos: ' + perd + ').'); }
+    if (meta.reduzido) { const r = meta.reduzido, P = meta.patamares || [];
+      L.push('ENSAIO REDUZIDO · modelo ' + r.modelo + ' · degrau máx. ' + r.degKw + ' kW (' + r.degPct + ' % de kW100, provisório) · tolerância ±' + r.tolKw + ' kW · avanço ' + (r.avanco === 'M' ? 'manual' : 'automático') + ' · ' + r.segPorPatamar + ' s por patamar.');
+      P.forEach(p => L.push('Patamar ' + p.pct + ' %: alvo ' + f1(p.alvoKw) + ' kW, retorno ' + f1(p.kwSb) + ' kW (erro ' + (p.erroKw >= 0 ? '+' : '') + f1(p.erroKw) + '), ' + p.subDegraus + ' sub-degrau(s), maior ' + f1(p.maiorDegrauKw) + ' kW: ' + (p.ok ? 'ok' : (!p.comutou ? 'COMUTAÇÃO NÃO BATE' : !p.dentro ? 'FORA DA TOLERÂNCIA' : 'DEGRAU ACIMA DO MÁXIMO'))));
+      const exc = r.plano.filter(p => p.excede.length); if (exc.length) L.push('Atenção ao degrau: no(s) patamar(es) ' + exc.map(p => p.pct + ' % (' + p.excede.join(', ') + ')').join('; ') + ' há chave única maior que o degrau máximo: não dá para dividir (a regra do degrau precisa de decisão da Engenharia, BK-AUD-10).');
+      L.push('REDUZIDO: ' + (P.length === r.plano.length && P.every(p => p.ok) && !(meta.resultado || '').startsWith('Interrompido') ? 'APROVADO' : 'NÃO APROVADO') + ' (' + P.filter(p => p.ok).length + ' de ' + r.plano.length + ' patamares ok).'); }
     (meta.avisos || []).forEach(x => L.push('Aviso: ' + x));
     return L;
   }
@@ -340,9 +480,11 @@
   /* ---------- ligações ---------- */
   montaOpcoes(); visOcioso();
   $('tcIni').onclick = inicia;
-  $('tcPara').onclick = () => { parar = true; status('Parando… (termina o passo atual e abre todas as chaves)', false); };
+  $('tcPara').onclick = () => { parar = true; if (resolveApl) { const r = resolveApl; resolveApl = null; r(); } status('Parando… (termina o passo atual e abre todas as chaves)', false); };
   $('tcExp').onclick = e => menuExporta(e.currentTarget);
-  dlg.addEventListener('change', e => { if (e.target && e.target.name !== 'tcp') { if (e.target.name === 'tcb') { try { localStorage.setItem('bt2.tc.bancos', JSON.stringify(marcados('tcb'))); } catch (x) { /* ignorado */ } } else if (e.target.name === 'tct' || e.target.name === 'tcm' || /^tc(Rep|Hold|Pausa)$/.test(e.target.id || '')) { preset = 'pers'; const r = dlg.querySelector('input[name=tcp][value=pers]'); if (r) r.checked = true; } } mostraMotivo = true; atualizaPlano(); atualizaBotoes(); });
+  $('tcAplica').onclick = () => { if (resolveApl) { const r = resolveApl; resolveApl = null; r(); } };
+  $('tcPior').onclick = () => { const L = listaModelos(); if (L.pior) { $('tcModelo').value = String(L.pior.k100); previaRed(); atualizaPlano(); atualizaBotoes(); } };
+  dlg.addEventListener('change', e => { if (e.target && e.target.name !== 'tcp') { if (e.target.name === 'tcb') { try { localStorage.setItem('bt2.tc.bancos', JSON.stringify(marcados('tcb'))); } catch (x) { /* ignorado */ } if (preset === 'red') montaRed(); } else if (e.target.name === 'tcpt') { montaRed(); } else if (e.target.name === 'tcav' || /^tc(Modelo|DegPct|TolKw|RedSeg)$/.test(e.target.id || '')) { previaRed(); } else if (e.target.name === 'tct' || e.target.name === 'tcm' || /^tc(Rep|Hold|Pausa)$/.test(e.target.id || '')) { preset = 'pers'; const r = dlg.querySelector('input[name=tcp][value=pers]'); if (r) r.checked = true; } } mostraMotivo = true; atualizaPlano(); atualizaBotoes(); });
   /* nasce onde o Reginaldo pediu (esquerda 175 px, topo 38 px, 849 de largura), sempre inteira na tela */
   function abreJanela() {
     if (!dlg.open) {
@@ -354,6 +496,6 @@
   const b = $('bTesteChv'); if (b) b.onclick = abreJanela;
   dlg.querySelectorAll('input[name=tcp]').forEach(r => r.addEventListener('change', () => aplicaPreset(r.value)));
   setInterval(() => { try { atualizaBotoes(); } catch (e) { /* ignorado: tela fechando */ } }, 1000);
-  window.TESTE_CHAVES = { dados, md, csv, leitura, rodando: () => rodando, preset: () => preset, plano: () => ($('tcPlano') || {}).textContent };
+  window.TESTE_CHAVES = { dados, md, csv, leitura, planoReduzido, melhorSubconjunto, rodando: () => rodando, preset: () => preset, plano: () => ($('tcPlano') || {}).textContent };
   atualizaBotoes();
 })();

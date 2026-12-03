@@ -14,11 +14,11 @@ ARQ = [(FL + n + '.json', '01_fluxos_importar/' + MAI(n) + '.json') for n in (
     'cliente-156-dse-plc-ensaio-v4.0', 'servidor-deepsea-api-gerador-v3_8')]
 ARQ.append(('nodered/flows/rnc-api-v1.2.json', '01_fluxos_importar/' + MAI('rnc-api-v1.2') + '.json'))   # v1.32: RNC (opcional, aba propria, sem nos s7)
 ARQ += [(FL + 'simulador-dse-demo-v7.json', '02_somente_bancada/simulador-dse-demo-v7.json'),
-        ('dashboard/ferramentas/medidor_gerador_v1.10.241.html', '03_front_operacao/medidor_gerador_v1.10.241.html'),
+        ('dashboard/ferramentas/medidor_gerador_v1.10.242.html', '03_front_operacao/medidor_gerador_v1.10.242.html'),
         ('catalogo/catalogo_modelos_v0.1.csv', '03_front_operacao/catalogo_modelos_v0.1.csv'),
         ('dashboard/modulos-fonte/menu_dev_v0.3.js', '03_front_operacao/menu_dev_v0.3.js'),
         ('dashboard/ferramentas/grafico_ensaio_v0.13.html', '03_front_operacao/grafico_ensaio_v0.13.html'),
-        ('dashboard/ferramentas/medidor_gerador_v1.10.241.html', '06_front_desenvolvimento/medidor_gerador_v1.10.241.html'),
+        ('dashboard/ferramentas/medidor_gerador_v1.10.242.html', '06_front_desenvolvimento/medidor_gerador_v1.10.242.html'),
         ('dashboard/ferramentas/index_v0.7.html', '06_front_desenvolvimento/index.html'),
         ('dashboard/modulos-fonte/menu_dev_v0.3.js', '06_front_desenvolvimento/menu_dev_v0.3.js'),
         ('catalogo/catalogo_modelos_v0.1.csv', '06_front_desenvolvimento/catalogo_modelos_v0.1.csv'),
