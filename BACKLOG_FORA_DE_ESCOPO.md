@@ -260,3 +260,7 @@ Documentos (.md/.scl) foram limpos: IPs viraram [IP_1515], [IP_ET200], [IP_PC_BT
 ### Achados do teste de 02/12 (noite)
 - BK-LOG-01 · No Gerenciador de logs do teste (v3.18) aparecem 92 falhas "med - GET /api/gerador -> 503" (leitura do gerador/DSE no medidor, fora do fluxo de chaves). Nao investigado. Gravidade baixa; ver se e so porque o DSE nao estava ligado na bancada.
 - BK-NOME-01 · Nomes de entrega no padrao MAIUSCULAS_vX.Y: pacote ja segue; faltam os JSON de fluxo e os .txt das watch table (wt_...) dentro do pacote. Feito na proxima entrega.
+
+## BK-CAP-FB-01 (03/12/2026) - capacidade/limite/degrau nos FBs, nao no fluxo
+Decisao do Reginaldo: o monitoramento de limite de capacidade fica nos FBs do PLC (redundancia e poluicao no fluxo). Fluxos BC56 v3.19 e BC400 v3.18 ja saem sem C1/C2.
+Pendente: FB de capacidade/degrau no 1515 (liga a BK-AUD-10: degrau normativo a confirmar); BC550/BC595 v1.18 ainda trazem C1/C2; testes v_capacidade_c1/w_capacidade_c2/z_capacidade_corrida valem so para as versoes antigas.
