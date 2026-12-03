@@ -10,7 +10,7 @@
      D6 padroes mesmo_byte e bytes_diferentes escrevem nos bits certos; variante "separada" tambem mede;
      D8 PAGINA HTML (Chromium): abre em .../pagina, roda as 3 rodadas da aba scratch-unica pelo botao, mostra 3 linhas, baixa o .json com contexto e 3 rodadas;
      D7 estatico: os 4 fluxos tem ids proprios (podem coexistir), sem fio solto.
-   NAO PROVA: a causa da perda no PLC real. So entrega o instrumento; o roteiro esta em docs/bt2/ensaio/diag_perda_bit_roteiro_v0.3.md.
+   NAO PROVA: a causa da perda no PLC real. So entrega o instrumento; o roteiro esta em docs/bt2/ensaio/diag_perda_bit_roteiro_v0.4.md.
    ===================================================================================================================== */
 const { test, describe, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,8 +18,8 @@ const fs = require('fs');
 const { ENV_TESTE, esperaAte, get, post, sobe } = require('../ajudas.js');
 const { chromium } = require('playwright');
 const { caminhoFluxo } = require('../../versoes.js');
-const NOMES = ['diag-perda-bit-scratch-unica-v0.3', 'diag-perda-bit-scratch-separada-v0.3', 'diag-perda-bit-real-unica-v0.3', 'diag-perda-bit-real-separada-v0.3'];
-const U = (n, s) => '/api/diag/perda-bit/' + n.replace('diag-perda-bit-', '').replace('-v0.3', '') + '/' + s;
+const NOMES = ['diag-perda-bit-scratch-unica-v0.4', 'diag-perda-bit-scratch-separada-v0.4', 'diag-perda-bit-real-unica-v0.4', 'diag-perda-bit-real-separada-v0.4'];
+const U = (n, s) => '/api/diag/perda-bit/' + n.replace('diag-perda-bit-', '').replace('-v0.4', '') + '/' + s;
 
 describe('diagnostico perda de bit', () => {
   let h;
@@ -75,6 +75,23 @@ describe('diagnostico perda de bit', () => {
       assert.deepEqual(erros, []);
       await sobeFluxo(NOMES[2]); await pg.goto(h.url + U(NOMES[2], 'pagina')); assert.equal(await pg.locator('#cReal').isHidden(), false);   // REAL pede as confirmacoes
       let alerta = ''; pg.once('dialog', x => { alerta = x.message(); x.dismiss(); }); await pg.click('#bIni'); assert.match(alerta, /confirma/i);
+    } finally { await b.close(); }
+  });
+  test('D9 trace ao vivo: perdas aparecem no grafico e nos contadores; repeticao da rodada guardada', async () => {
+    await sobeFluxo(N); let k = 0; const orig = h.plc.escrever.bind(h.plc);
+    h.plc.escrever = (a, v) => { if (/DB3999,X0\.0$/.test(a)) { const i = k++; if (i >= 1 && (i - 1) % 4 === 1) return; } return orig(a, v); };   // perde 1 em cada 4
+    const b = await chromium.launch(), pg = await (await b.newContext({ viewport: { width: 1000, height: 1100 } })).newPage(); const erros = []; pg.on('pageerror', e => erros.push(String(e)));
+    try {
+      await pg.goto(h.url + U(N, 'pagina')); await pg.click('summary'); await pg.fill('#p_n', '12'); await pg.fill('#p_int', '1200'); await pg.fill('#p_jit', '0'); await pg.fill('#p_jan', '900'); await pg.selectOption('#trJan', '10');
+      await pg.click('#bIni'); await pg.waitForFunction(() => +document.getElementById('tFeitas').textContent.split(' ')[0] >= 6, null, { timeout: 30000 });
+      if (process.env.DIAG_PRINT) await pg.screenshot({ path: process.env.DIAG_PRINT + '_vivo.png', fullPage: true });
+      await pg.waitForSelector('#fim:not([hidden])', { timeout: 90000 }); await pg.waitForTimeout(1200);
+      const px = await pg.evaluate(() => { const c = document.getElementById('cv'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; }); assert.ok(px > 500, 'canvas em branco');
+      await pg.click('#tab tbody tr >> text=ver trace'); await pg.waitForSelector('#rpBox:not([hidden])');
+      await pg.waitForTimeout(700); assert.equal(await pg.textContent('#tPerd'), '3', 'perdidas na repeticao da 1a rodada: ' + await pg.textContent('#tPerd'));   // 12 escritas, 1 de cada 4 perdida
+      assert.match(await pg.textContent('#trMod'), /REPETI/);
+      if (process.env.DIAG_PRINT) await pg.screenshot({ path: process.env.DIAG_PRINT + '_replay.png', fullPage: true });
+      assert.deepEqual(erros, []);
     } finally { await b.close(); }
   });
   test('D7 estatico: ids proprios por fluxo e sem fio solto', () => {
