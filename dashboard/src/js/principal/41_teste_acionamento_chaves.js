@@ -336,11 +336,25 @@
     }
     { const conj = new Array(n); let disp = o.itens.slice(); for (let i = n - 1; i >= 0; i--) { conj[i] = melhorSubconjunto(disp, alvos[i], teto); disp = conj[i]; } cands.push(conj); }
     let melhor = null; cands.forEach(c => { const e = erroMax(c), q = c[n - 1].length; if (!melhor || e < melhor.e - 1e-9 || (Math.abs(e - melhor.e) <= 1e-9 && q > melhor.q)) melhor = { c, e, q }; });
-    const conj = melhor.c, out = []; let prev = [];
+    /* 1.10.244: se um patamar nao muda nada (mesmas chaves do anterior: 4,5 kW com chaves de 3 a 5 kW) ou passa da tolerancia, o plano pode TROCAR chaves (desliga algumas e liga outras)
+       em vez de so somar. Escolhe, entre "so somar a partir do que ja esta ligado" e "melhor conjunto novo", o de menor erro; nunca deixa o patamar igual ao anterior se houver conjunto diferente. */
+    const tol = +o.tolKw || 3, mesmo = (a, b) => a.length === b.length && a.every(x => b.includes(x)), conj = [], desl = [];
+    pcts.forEach((pct, i) => {
+      const cur = i ? conj[i - 1] : [], base = melhor.c[i], eBase = Math.abs(soma(base) - alvos[i]);
+      let esc = base;
+      const aninhado = cur.every(x => base.includes(x));
+      if (!(aninhado && !mesmo(base, cur) && eBase <= tol + 1e-9)) {
+        const addN = melhorSubconjunto(o.itens.filter(x => !cur.includes(x)), alvos[i] - soma(cur), teto - soma(cur)), N = cur.concat(addN), I = melhorSubconjunto(o.itens, alvos[i], teto), eN = Math.abs(soma(N) - alvos[i]), eI = Math.abs(soma(I) - alvos[i]);
+        const cand = [[N, eN], [I, eI]].filter(([c]) => !mesmo(c, cur)).sort((a, b) => a[1] - b[1] || b[0].length - a[0].length);
+        esc = cand.length ? cand[0][0] : base;
+      }
+      conj.push(esc); desl.push(cur.filter(x => !esc.includes(x)));
+    });
+    const out = []; let prev = [];
     pcts.forEach((pct, i) => {
       const add = conj[i].filter(x => !prev.includes(x)), bins = [];
       add.slice().sort((a, b) => b.kw - a.kw).forEach(it => { let b = bins.find(x => x.kwAdd + it.kw <= degKw + 1e-9); if (!b) { b = { kwAdd: 0, chaves: [] }; bins.push(b); } b.kwAdd += it.kw; b.chaves.push(it); });
-      out.push({ pct, alvoKw: alvos[i], kwFinal: soma(conj[i]), erroKw: soma(conj[i]) - alvos[i], nChaves: conj[i].length, subs: bins, excede: add.filter(x => x.kw > degKw + 1e-9), degKw, acumulado: conj[i].slice() }); prev = conj[i];
+      out.push({ pct, alvoKw: alvos[i], kwFinal: soma(conj[i]), erroKw: soma(conj[i]) - alvos[i], nChaves: conj[i].length, desliga: desl[i], igual: i > 0 && mesmo(conj[i], prev), subs: bins, excede: add.filter(x => x.kw > degKw + 1e-9), degKw, acumulado: conj[i].slice() }); prev = conj[i];
     });
     return out;
   }
@@ -352,7 +366,7 @@
   function listaModelos() {
     const tab = Array.isArray(window.TABPOT) ? window.TABPOT : [], itens = itensTodas(), cap = itens.reduce((a, i) => a + i.kw, 0), pcts = pctsRed().length ? pctsRed() : PCTS;
     const ok = tab.filter(r => r[0] * 1.07 <= cap + 0.01);
-    let pior = null; ok.forEach(r => { planoReduzido({ kw100: r[0], pcts, itens, degPct: num('tcDegPct', 30) }).forEach(p => { if (!pior || p.nChaves > pior.n) pior = { k100: r[0], n: p.nChaves, pct: p.pct }; }); });
+    let pior = null; ok.forEach(r => { planoReduzido({ kw100: r[0], pcts, itens, degPct: num('tcDegPct', 30), tolKw: num('tcTolKw', 3) }).forEach(p => { if (!pior || p.nChaves > pior.n) pior = { k100: r[0], n: p.nChaves, pct: p.pct }; }); });
     return { ok, cap, pior, total: tab.length };
   }
   function montaRed() {
@@ -365,7 +379,7 @@
   }
   function planoAtual() {
     const kw100 = +$('tcModelo').value; if (!(kw100 > 0)) return null;
-    return planoReduzido({ kw100, pcts: pctsRed(), itens: itensTodas(), degPct: num('tcDegPct', 30) });
+    return planoReduzido({ kw100, pcts: pctsRed(), itens: itensTodas(), degPct: num('tcDegPct', 30), tolKw: num('tcTolKw', 3) });
   }
   function previaRed() {
     const c = $('tcPrev'); if (!c) return; const L = listaModelos(), pl = planoAtual(), tol = num('tcTolKw', 3);
@@ -373,8 +387,8 @@
     c.className = 'tcprev'; c.textContent = '';
     c.appendChild(el('div', '', 'Capacidade dos bancos marcados: ' + f1(L.cap) + ' kW · ' + L.ok.length + ' de ' + L.total + ' modelos da tabela cabem' + (L.pior ? ' · ⭐ pior caso: ' + L.pior.n + ' chaves a ' + L.pior.pct + ' % (kW100 ' + f1(L.pior.k100) + ')' : '') + '.'));
     pl.forEach(p => { const aviso = p.excede.length ? ' · ⚠ chave única de ' + p.excede.map(i => f1(i.kw)).join('/') + ' kW maior que o degrau (' + f1(p.degKw) + ' kW)' : '', er = Math.abs(p.erroKw) > tol ? ' · ⚠ erro de ' + f1(p.erroKw) + ' kW > ±' + f1(tol) : '';
-      c.appendChild(el('div', '', p.pct + ' %: alvo ' + f1(p.alvoKw) + ' kW → ' + p.nChaves + ' chaves = ' + f1(p.kwFinal) + ' kW (' + (p.erroKw >= 0 ? '+' : '') + f1(p.erroKw) + ') · ' + p.subs.length + ' sub-degrau(s)' + aviso + er)); });
-    c.classList.toggle('av', pl.some(p => p.excede.length || Math.abs(p.erroKw) > tol));
+      c.appendChild(el('div', '', p.pct + ' %: alvo ' + f1(p.alvoKw) + ' kW → ' + p.nChaves + ' chaves = ' + f1(p.kwFinal) + ' kW (' + (p.erroKw >= 0 ? '+' : '') + f1(p.erroKw) + ') · ' + (p.desliga.length ? 'TROCA: desliga ' + p.desliga.length + ' chave(s) (' + f1(p.desliga.reduce((a, i) => a + i.kw, 0)) + ' kW) e liga outras · ' : '') + p.subs.length + ' sub-degrau(s)' + (p.igual ? ' · ⚠ mesmas chaves do patamar anterior (granularidade das chaves)' : '') + aviso + er)); });
+    c.classList.toggle('av', pl.some(p => p.excede.length || p.igual || Math.abs(p.erroKw) > tol));
   }
   function textoPlanoRed() {
     const pl = planoAtual(), bs = marcados('tcb').map(b => 'BC' + b); if (!pl) return 'Ensaio reduzido · escolha um modelo.';
@@ -403,13 +417,19 @@
     for (const bid of marcados('tcb')) { if (parar) return; const r = await preparaBanco(bid); if (r) { pre[bid] = r; r.hab.forEach(k => itens.push({ bid, k, kw: BANCOS[r.bi].chaves[k - 1] })); } }
     if (!itens.length) { abortaMsg = 'nenhum banco pronto'; return; }
     const cap = itens.reduce((a, i) => a + i.kw, 0); if (kw100 * 1.07 > cap + 0.01) { abortaMsg = 'as chaves habilitadas (' + f1(cap) + ' kW) não alcançam 107 % do modelo (' + f1(kw100 * 1.07) + ' kW)'; status(abortaMsg, true); return; }
-    const plano = planoReduzido({ kw100, pcts, itens, degPct }), modeloRot = (Array.isArray(window.TABPOT) && window.TABPOT.find(r => r[0] === kw100)) ? rotModelo(window.TABPOT.find(r => r[0] === kw100)) : f1(kw100) + ' kW';
-    meta.reduzido = { modelo: modeloRot, kw100, pcts, degPct, degKw: kw100 * degPct / 100, tolKw: tol, segPorPatamar: seg / 1000, avanco: av, capacidadeKw: cap, plano: plano.map(p => ({ pct: p.pct, alvoKw: p.alvoKw, kwFinal: p.kwFinal, erroKw: p.erroKw, nChaves: p.nChaves, subDegraus: p.subs.map(s => ({ kwAdd: s.kwAdd, chaves: s.chaves.map(c => 'BC' + c.bid + '#' + c.k) })), excede: p.excede.map(c => 'BC' + c.bid + '#' + c.k) })) };
-    meta.patamares = []; meta.total = plano.reduce((a, p) => a + p.subs.reduce((b, s) => b + Object.keys(porBanco(s.chaves)).length, 0), 0) + Object.keys(porBanco(plano[plano.length - 1].acumulado)).length;
+    const plano = planoReduzido({ kw100, pcts, itens, degPct, tolKw: tol }), modeloRot = (Array.isArray(window.TABPOT) && window.TABPOT.find(r => r[0] === kw100)) ? rotModelo(window.TABPOT.find(r => r[0] === kw100)) : f1(kw100) + ' kW';
+    meta.reduzido = { modelo: modeloRot, kw100, pcts, degPct, degKw: kw100 * degPct / 100, tolKw: tol, segPorPatamar: seg / 1000, avanco: av, capacidadeKw: cap, plano: plano.map(p => ({ pct: p.pct, alvoKw: p.alvoKw, kwFinal: p.kwFinal, erroKw: p.erroKw, nChaves: p.nChaves, desliga: p.desliga.map(c => 'BC' + c.bid + '#' + c.k), subDegraus: p.subs.map(s => ({ kwAdd: s.kwAdd, chaves: s.chaves.map(c => 'BC' + c.bid + '#' + c.k) })), excede: p.excede.map(c => 'BC' + c.bid + '#' + c.k) })) };
+    meta.patamares = []; meta.total = plano.reduce((a, p) => a + Object.keys(porBanco(p.desliga)).length + p.subs.reduce((b, s) => b + Object.keys(porBanco(s.chaves)).length, 0), 0) + Object.keys(porBanco(plano[plano.length - 1].acumulado)).length;
     for (const p of plano) {
       if (parar) return;
       await esperaAplica('MANUAL · patamar ' + p.pct + ' % (alvo ' + f1(p.alvoKw) + ' kW): vai ligar ' + p.nChaves + ' chaves no total (' + p.subs.length + ' sub-degrau). Clique em "Aplicar patamar".'); if (parar) return;
       let falha = false;
+      if (p.desliga.length) {   // 1.10.244: troca de chaves: primeiro DESLIGA (seguranca), depois liga as novas
+        const gd = porBanco(p.desliga);
+        for (const bid of Object.keys(gd)) { if (parar) return; status('Patamar ' + p.pct + ' % · TROCA: BC' + bid + ' desliga ' + gd[bid].length + ' chave(s) (-' + f1(gd[bid].reduce((a, c) => a + c.kw, 0)) + ' kW) · passo ' + (passos.length + 1) + ' de ~' + meta.total);
+          const pd = await passo(bid, 'lote', 'lote P' + p.pct + '% troca', gd[bid].map(c => c.k).sort((a, b) => a - b), 'desligar', 0); pd.patamar = p.pct; pd.sub = 0;
+          if (!pd.ok) { falha = true; abortaMsg = 'falha ao desligar para trocar no patamar ' + p.pct + ' %, BC' + bid; break; } }
+      }
       for (let si = 0; si < p.subs.length && !falha; si++) {
         const g = porBanco(p.subs[si].chaves);
         for (const bid of Object.keys(g)) {

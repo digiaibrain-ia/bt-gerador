@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.245",d:"03/12/2026",i:[
+    'Ensaio reduzido: nenhum patamar e mais PULADO. Com modelos pequenos (ex.: 9 kW a 100 %, chaves de 3 a 5 kW) o patamar de 50 % caia no mesmo conjunto de 30 % e nada era comandado. Agora, quando so somar nao resolve (mesmas chaves do patamar anterior ou erro acima da tolerancia), o plano TROCA chaves: primeiro desliga as que saem (lote de desligar, por seguranca) e depois liga as novas. A previa mostra "TROCA: desliga N chave(s)" e avisa se ainda restar um patamar igual ao anterior; o relatorio traz as chaves desligadas por patamar.'
+  ]},
   {v:"1.10.244",d:"03/12/2026",i:[
     'Teste de chaves: quando o teste TERMINA, o painel do meio vira um aviso grande e colorido (verde "TESTE CONCLUÍDO", âmbar "INTERROMPIDO", vermelho "COM FALHA") com o número de passos, de falhas e o veredito (Validação/Reduzido); a linha de status final também fica em negrito. Antes o painel ficava parado no último passo ("passo 3 de ~3") e o fim passava despercebido.'
   ]},

@@ -61,6 +61,8 @@ describe('Ensaio reduzido (Node-RED real + PLC simulado)', () => {
     for (const q of r) { assert.ok(Math.abs(q.err) <= 2, JSON.stringify(q)); assert.ok(q.fin <= q.k * 1.10 + 1e-9, 'teto ' + JSON.stringify(q)); for (const s of q.subs) assert.ok(s <= q.deg + 1e-9, 'degrau ' + JSON.stringify(q)); assert.equal(q.exc, 0); }
     const b = await p.evaluate(() => { const it = []; [BANCOS[0], BANCOS[1]].forEach(bc => bc.chaves.forEach((kw, i) => { if (!(bc.id === '56' && i === 5)) it.push({ bid: bc.id, k: i + 1, kw }); })); return TESTE_CHAVES.planoReduzido({ kw100: 378, pcts: [30, 50, 100, 107], itens: it, degPct: 30 }).map(q => ({ pct: q.pct, err: q.erroKw, n: q.nChaves })); });   // caso da bancada de 03/12: BC56 (sem a chave 6) + BC400, 378 kW: antes a 100 % dava +11 kW
     for (const q of b) assert.ok(Math.abs(q.err) <= 3, 'BC56+BC400 378 kW: ' + JSON.stringify(q));
+    const pq = await p.evaluate(() => { const it = []; [BANCOS[0], BANCOS[1]].forEach(bc => bc.chaves.forEach((kw, i) => { if (!(bc.id === '56' && i === 5)) it.push({ bid: bc.id, k: i + 1, kw }); })); return TESTE_CHAVES.planoReduzido({ kw100: 9, pcts: [30, 50, 100, 107], itens: it, degPct: 30, tolKw: 3 }).map(q => ({ pct: q.pct, err: q.erroKw, igual: q.igual, desliga: q.desliga.length, n: q.nChaves })); });   // 1.10.245: modelo de 9 kW (teste de 03/12 pulou o patamar de 50 %)
+    for (const q of pq) { assert.equal(q.igual, false, 'patamar igual ao anterior: ' + JSON.stringify(q)); assert.ok(Math.abs(q.err) <= 3, JSON.stringify(q)); } assert.ok(pq.some(q => q.desliga > 0), 'esperava troca de chaves');
     const sub = await p.evaluate(() => TESTE_CHAVES.melhorSubconjunto([{ kw: 5 }, { kw: 5 }, { kw: 4 }, { kw: 3 }], 9, 10).map(x => x.kw).sort()); assert.equal(sub.reduce((a, b) => a + b, 0), 9);
     console.log('   E1: ' + r.map(q => q.k + 'kW/' + q.pct + '%:' + q.n + 'ch ' + q.fin + 'kW').join('  '));
   });
@@ -101,6 +103,14 @@ describe('Ensaio reduzido (Node-RED real + PLC simulado)', () => {
     assert.ok(await esperaAte(() => p.evaluate(() => !document.getElementById('tcAplica').hidden), 30000, 200), 'botao nao apareceu');
     await p.evaluate(() => document.getElementById('tcPara').click());
     assert.ok(await esperaAte(async () => /Interrompido/.test(await fimTexto(p)), 60000, 500), 'nao interrompeu: ' + await fimTexto(p)); assert.deepEqual(abertas(h, e), []); assert.equal(await p.evaluate(() => document.getElementById('tcAplica').hidden), true);
+  });
+
+  test('E7: modelo pequeno (9 kW): nenhum patamar pulado, com TROCA de chaves, APROVADO e tudo aberto', async () => {
+    const { p, h, e } = S; h.plc.latencia.escritaMs = 60; await abreDlg(p, { kw100: 9, av: 'A', seg: 1 }); await p.evaluate(() => { document.getElementById('tcTolKw').value = '3'; document.getElementById('tcTolKw').dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(500);
+    await p.evaluate(() => document.getElementById('tcIni').click()); assert.ok(await esperaAte(() => p.evaluate(() => !!TESTE_CHAVES.dados().meta.fim), 120000, 300), await fimTexto(p));
+    const d = await p.evaluate(() => TESTE_CHAVES.dados()); assert.equal(d.resultado, 'Concluído', JSON.stringify(d.leitura)); assert.equal(d.meta.patamares.length, 4);
+    for (const q of d.meta.patamares) assert.equal(q.ok, true, JSON.stringify(q)); const pl = d.meta.reduzido.plano; assert.ok(pl.every(q => q.subDegraus.length > 0 || q.desliga.length > 0), 'patamar sem nenhuma comutacao: ' + JSON.stringify(pl.map(q => [q.pct, q.subDegraus.length, q.desliga.length])));
+    assert.ok(d.passos.some(x => /troca/.test(x.modo) && x.acao === 'desligar'), 'passo de troca (desligar) nao apareceu'); assert.deepEqual(abertas(h, e), [], 'tudo aberto');
   });
 
   test('E6: banco fora de Auto: pulado e nenhuma escrita de chave', async () => {
