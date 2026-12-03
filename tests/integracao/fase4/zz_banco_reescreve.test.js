@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================================================================
-   LIGAR BANCO reescreve (chaves-56 v3.19 / chaves-400 v3.18) · 03/12/2026.
+   LIGAR BANCO reescreve (chaves-56 v3.19 / chaves-400 v3.19, 550 e 595 v3.19 - os 4 no mesmo numero) · 03/12/2026.
    POR QUE: no teste de Patamar (02/12) o Ligar banco do BC400 deu 504 "PLC nao manteve" + 15 s de quarentena, com seletora Auto e ComOk TRUE.
    Hipotese: a 1a escrita do bit se perde (~7 %) e a rota BANCO nao reescrevia. PROVA (Node-RED real + PLC simulado que ignora escritas):
      B1 UMA escrita perdida do cbBanco.ligar: fluxo antigo 504; fluxo novo 200 e log reescritas=1 e o banco ligado;
@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const { ENV_TESTE, enderecos, esperaAte, get, post, sobe } = require('../ajudas.js');
 const { caminhoFluxo } = require('../../versoes.js');
-const NOVOS = { '56': ['chaves-56-api-v3.18', 'chaves-56-api-v3.19'], '400': ['chaves-400-api-v3.17', 'chaves-400-api-v3.18'], '550': ['chaves-550-api-v1.18', 'chaves-550-api-v1.19'], '595': ['chaves-595-api-v1.18', 'chaves-595-api-v1.19'] };
+const NOVOS = { '56': ['chaves-56-api-v3.18', 'chaves-56-api-v3.19'], '400': ['chaves-400-api-v3.17', 'chaves-400-api-v3.19'], '550': ['chaves-550-api-v1.18', 'chaves-550-api-v3.19'], '595': ['chaves-595-api-v1.18', 'chaves-595-api-v3.19'] };
 
 describe('Ligar banco reescreve', () => {
   let h, e;
