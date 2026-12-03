@@ -79,6 +79,9 @@
 @keyframes tcPisca{0%,100%{box-shadow:0 0 0 0 rgba(26,74,120,0)}50%{box-shadow:0 0 0 3px rgba(26,74,120,.28)}}@keyframes tcCorre{0%{left:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{left:calc(100% - 8px);opacity:0}}
 @media (prefers-reduced-motion:reduce){#dlgTesteChv .tcno.esp,#dlgTesteChv .tck.alvo{animation:none}#dlgTesteChv .tcseta.on i{animation:none;opacity:1;left:calc(50% - 4px)}}
 #dlgTesteChv .tcprev{border-left:3px solid #1a4a78;background:rgba(26,74,120,.07);padding:2px 8px;margin:4px 0;font-size:12px;line-height:1.5}#dlgTesteChv .tcprev.av{border-left-color:#b7791f}#dlgTesteChv #tcModelo{max-width:480px;font-size:12px}
+#dlgTesteChv .tcfimb{border:3px solid;border-radius:12px;padding:10px 14px;margin:4px 0;text-align:center}#dlgTesteChv .tcfimb b{display:block;font-size:20px;letter-spacing:.3px}#dlgTesteChv .tcfimb span{display:block;font-size:13px;margin-top:2px}
+#dlgTesteChv .tcfimb.ok{border-color:#1a7f37;background:rgba(26,127,55,.16);color:#145c28}#dlgTesteChv .tcfimb.er{border-color:#b42318;background:rgba(180,35,24,.14);color:#8a1c12}#dlgTesteChv .tcfimb.av{border-color:#b7791f;background:rgba(183,121,31,.16);color:#7a4f0c}
+#dlgTesteChv .tcst.fin{font-weight:700;font-size:13px}#dlgTesteChv .tcst.fin.ok{color:#145c28}
 #dlgTesteChv td.ok{color:#1a7f37;font-weight:600}#dlgTesteChv td.er{color:#b42318;font-weight:600}`;
     document.head.appendChild(st);
   }
@@ -153,6 +156,14 @@
     vis = { bid, n, tit, pas, prog, n1, n2, n3, a1, a2, ks }; return vis;
   }
   const nodo = (x, cls, txt) => { x.d.className = 'tcno' + (cls ? ' ' + cls : ''); if (txt != null) x.t.textContent = txt; };
+  /* 1.10.244: no FIM do teste o painel vira um aviso grande (verde = concluido sem falha; vermelho = com falha/erro; ambar = interrompido), em vez de ficar parado no ultimo passo */
+  function visFinal() {
+    const c = $('tcVis'); if (!c) return; c.textContent = ''; vis = null;
+    const falhas = passos.filter(p => !p.ok).length, int = fim.startsWith('Interrompido'), erro = fim.startsWith('Erro') || (falhas > 0 && !int), cls = int ? 'av' : (erro || falhas ? 'er' : 'ok');
+    const ver = leitura().filter(x => /^(REDUZIDO|VALIDAÇÃO):/.test(x)).join(' ');
+    const b = el('div', 'tcfimb ' + cls); b.setAttribute('role', 'status'); b.appendChild(el('b', '', (cls === 'ok' ? '✔ TESTE CONCLUÍDO' : cls === 'av' ? '■ TESTE INTERROMPIDO' : '✖ TESTE TERMINOU COM FALHA') + (fim.startsWith('Interrompido: ') ? ' — ' + fim.slice(14) : '')));
+    b.appendChild(el('span', '', passos.length + ' passo(s) · ' + falhas + ' com falha' + (ver ? ' · ' + ver : '') + ' · todas as chaves abertas')); c.appendChild(b);
+  }
   function visOcioso() { const c = $('tcVis'); if (!c) return; c.textContent = ''; c.appendChild(el('div', 'tcvh', 'Acompanhamento do teste: aparece aqui quando você iniciar.')); vis = null; }
   function visInicio(bid, rotulo, grupo, acao, rep) {
     try {
@@ -287,6 +298,7 @@
     status('Abrindo tudo e conferindo…'); await seguro();
     meta.fim = new Date().toISOString(); meta.resultado = fim; resumo = calcResumo(); rodando = false; aguardaApl = false; resolveApl = null; { const ba = $('tcAplica'); if (ba) ba.hidden = true; } desenhaResumo(); desenhaReduzido();
     mostraMotivo = false; status(fim + ' · ' + passos.length + ' passo(s), ' + passos.filter(p => !p.ok).length + ' com falha. Baixe o relatório em Exportar ▾ e envie o arquivo.', fim.startsWith('Erro'));
+    try { visFinal(); const sf = $('tcStatus'); if (sf) sf.className += ' fin' + (passos.every(q => q.ok) && fim === 'Concluído' ? ' ok' : ''); } catch (e) { /* ignorado: aviso é só visual */ }
     try { if (window.devObs) window.devObs.log('bco.TST', 'sistema', 'Teste de acionamento das chaves ' + fim.toUpperCase(), 'info', { passos: passos.length, falhas: passos.filter(p => !p.ok).length }); } catch (e) { /* ignorado */ }
     atualizaBotoes();
   }

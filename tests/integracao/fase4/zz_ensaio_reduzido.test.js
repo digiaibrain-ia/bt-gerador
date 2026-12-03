@@ -80,6 +80,7 @@ describe('Ensaio reduzido (Node-RED real + PLC simulado)', () => {
     const d = await p.evaluate(() => TESTE_CHAVES.dados()); assert.equal(d.resultado, 'Concluído', JSON.stringify(d.leitura)); assert.equal(d.meta.patamares.length, 4);
     for (const q of d.meta.patamares) { assert.equal(q.comutou, true, JSON.stringify(q)); assert.equal(q.ok, true, JSON.stringify(q)); }
     assert.ok(d.leitura.some(x => /REDUZIDO: APROVADO/.test(x)), JSON.stringify(d.leitura)); assert.ok(d.passos.some(x => x.patamar === 0 && x.acao === 'desligar'));
+    assert.match(await p.evaluate(() => (document.querySelector('#tcVis .tcfimb.ok') || {}).textContent || ''), /TESTE CONCLUÍDO.*0 com falha.*REDUZIDO: APROVADO/, 'aviso grande de fim');   // 1.10.244
     assert.match(await p.evaluate(() => TESTE_CHAVES.md()), /ENSAIO REDUZIDO/); assert.deepEqual(abertas(h, e), [], 'tudo aberto'); assert.deepEqual(S.erros, [], 'erro de JavaScript');
     console.log('   E3: ' + d.meta.patamares.map(q => q.pct + '%:' + q.kwSb + '/' + q.alvoKw.toFixed(1)).join('  '));
   });

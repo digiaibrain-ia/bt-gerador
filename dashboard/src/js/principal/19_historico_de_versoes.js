@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.244",d:"03/12/2026",i:[
+    'Teste de chaves: quando o teste TERMINA, o painel do meio vira um aviso grande e colorido (verde "TESTE CONCLUÍDO", âmbar "INTERROMPIDO", vermelho "COM FALHA") com o número de passos, de falhas e o veredito (Validação/Reduzido); a linha de status final também fica em negrito. Antes o painel ficava parado no último passo ("passo 3 de ~3") e o fim passava despercebido.'
+  ]},
   {v:"1.10.243",d:"03/12/2026",i:[
     'Ensaio reduzido: o plano de chaves agora testa varias estrategias (subir do menor para o maior patamar guardando as chaves pequenas para o ajuste fino, e escolher de tras para a frente) e fica com a de MENOR erro maximo. Na bancada (BC56+BC400, modelo de 378 kW) a 100 % o erro era +11 kW; agora fica em poucos kW. Tolerancia padrao 3 kW (campo "Tolerância ± kW", ajustável de 0,5 a 50): as chaves vao de 3 a 50 kW e o menor erro possivel depende de quais chaves estao habilitadas.'
   ]},
