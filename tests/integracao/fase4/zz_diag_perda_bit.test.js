@@ -10,7 +10,7 @@
      D6 padroes mesmo_byte e bytes_diferentes escrevem nos bits certos; variante "separada" tambem mede;
      D8 PAGINA HTML (Chromium): abre em .../pagina, roda as 3 rodadas da aba scratch-unica pelo botao, mostra 3 linhas, baixa o .json com contexto e 3 rodadas;
      D7 estatico: os 4 fluxos tem ids proprios (podem coexistir), sem fio solto.
-   NAO PROVA: a causa da perda no PLC real. So entrega o instrumento; o roteiro esta em docs/bt2/ensaio/diag_perda_bit_roteiro_v0.4.md.
+   NAO PROVA: a causa da perda no PLC real. So entrega o instrumento; o roteiro esta em docs/bt2/ensaio/diag_perda_bit_roteiro_v0.6.md.
    ===================================================================================================================== */
 const { test, describe, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,8 +18,8 @@ const fs = require('fs');
 const { ENV_TESTE, esperaAte, get, post, sobe } = require('../ajudas.js');
 const { chromium } = require('playwright');
 const { caminhoFluxo } = require('../../versoes.js');
-const NOMES = ['diag-perda-bit-scratch-unica-v0.4', 'diag-perda-bit-scratch-separada-v0.4', 'diag-perda-bit-real-unica-v0.4', 'diag-perda-bit-real-separada-v0.4'];
-const U = (n, s) => '/api/diag/perda-bit/' + n.replace('diag-perda-bit-', '').replace('-v0.4', '') + '/' + s;
+const NOMES = ['diag-perda-bit-scratch-unica-v0.6', 'diag-perda-bit-scratch-separada-v0.6', 'diag-perda-bit-real-unica-v0.6', 'diag-perda-bit-real-separada-v0.6'];
+const U = (n, s) => '/api/diag/perda-bit/' + n.replace('diag-perda-bit-', '').replace('-v0.6', '') + '/' + s;
 
 describe('diagnostico perda de bit', () => {
   let h;
@@ -93,6 +93,11 @@ describe('diagnostico perda de bit', () => {
       if (process.env.DIAG_PRINT) await pg.screenshot({ path: process.env.DIAG_PRINT + '_replay.png', fullPage: true });
       assert.deepEqual(erros, []);
     } finally { await b.close(); }
+  });
+  test('D10 arquivo unico "todas": so a 1a aba responde; as outras estao desativadas', async () => {
+    await sobeFluxo('diag-perda-bit-todas-v0.6');
+    assert.equal((await get(h, '/api/diag/perda-bit/scratch-unica/pagina')).status, 200); assert.equal((await get(h, '/api/diag/perda-bit/scratch-separada/pagina')).status, 404); assert.equal((await get(h, '/api/diag/perda-bit/real-unica/status')).status, 404);
+    const r = await roda('diag-perda-bit-scratch-unica-v0.6', { n: 6, intervaloMs: 400, jitterMs: 0, janelaMs: 300 }); assert.equal(r.resumo.total.perdida, 0);
   });
   test('D7 estatico: ids proprios por fluxo e sem fio solto', () => {
     const todos = new Set();
