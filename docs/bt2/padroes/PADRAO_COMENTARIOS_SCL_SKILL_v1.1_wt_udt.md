@@ -316,7 +316,7 @@ Uso de UDT foi validado no projeto (diagnostico e Patamar no PLC: `udt_diagCbEve
 
 ### 17. NOME DOS ARQUIVOS DE ENTREGA
 
-Arquivos e pacotes entregues seguem o padrao do infografico: MAIUSCULAS com sublinhado + `_vX.Y`. Exemplos: `INFOGRAFICO_CHAMADAS_BLOCOS_v0.7.html`, `ENTREGA_IMPLANTACAO_BT2_v1.35.zip`, `PLANO_NUMERACAO_BLOCOS_PLC_v7.6.xlsx`. Versão nova a cada entrega, nunca sobrescrever a anterior. Fontes de bloco (`.scl`, `.db`, `.udt`) continuam no padrão de nome de bloco (seção 13).
+Arquivos e pacotes entregues usam nome em MINUSCULAS com a versao no fim: `nome_vX.Y`. Exemplos: `entrega_implantacao_bt2_v1.38.zip`, `infografico_chamadas_blocos_v0.7.html`, `chaves-56-api-v3.19.json`. Watch table sempre `wt_...`. (Corrigido em 03/12/2026: a versao anterior desta secao dizia MAIUSCULAS por interpretacao errada.) Versão nova a cada entrega, nunca sobrescrever a anterior. Fontes de bloco (`.scl`, `.db`, `.udt`) continuam no padrão de nome de bloco (seção 13).
 
 ---
 

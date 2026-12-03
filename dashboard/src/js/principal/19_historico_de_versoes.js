@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.243",d:"03/12/2026",i:[
+    'Ensaio reduzido: o plano de chaves agora testa varias estrategias (subir do menor para o maior patamar guardando as chaves pequenas para o ajuste fino, e escolher de tras para a frente) e fica com a de MENOR erro maximo. Na bancada (BC56+BC400, modelo de 378 kW) a 100 % o erro era +11 kW; agora fica em poucos kW. Tolerancia padrao 3 kW (campo "Tolerância ± kW", ajustável de 0,5 a 50): as chaves vao de 3 a 50 kW e o menor erro possivel depende de quais chaves estao habilitadas.'
+  ]},
   {v:"1.10.242",d:"03/12/2026",i:[
     'Teste de chaves › novo preset "ENSAIO REDUZIDO": escolhe um modelo na MESMA lista da Tabela de potência (só os que cabem nos bancos marcados; ⭐ = pior caso, mais chaves ligadas), calcula os patamares 30/50/100/107 % e comuta as chaves de verdade com poucos segundos por patamar. Confere a comutação (cb do PLC e retorno do ET200), o degrau (máx. % do kW a 100 %, padrão 30 %, provisório) e o kW ligado contra o alvo (± tolerância). Avanço AUTOMÁTICO ou MANUAL (botão "Aplicar patamar" libera cada patamar). Para na primeira falha e abre tudo. O relatório (.md/.json) traz a tabela por patamar. Cálculo próprio do teste: não comanda o Patamar Guiado. Carga DESACOPLADA.'
   ]},

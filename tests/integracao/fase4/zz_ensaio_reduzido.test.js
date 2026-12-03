@@ -59,6 +59,8 @@ describe('Ensaio reduzido (Node-RED real + PLC simulado)', () => {
     S = await abre(); const { p } = S;
     const r = await p.evaluate(() => { const it = BANCOS[0].chaves.map((kw, i) => ({ bid: '56', k: i + 1, kw })); return [40, 52].map(k => TESTE_CHAVES.planoReduzido({ kw100: k, pcts: [30, 50, 100, 107], itens: it, degPct: 30 }).map(p => ({ k, pct: p.pct, alvo: p.alvoKw, fin: p.kwFinal, err: p.erroKw, n: p.nChaves, subs: p.subs.map(s => s.kwAdd), exc: p.excede.length, deg: p.degKw }))); }).then(x => x.flat());
     for (const q of r) { assert.ok(Math.abs(q.err) <= 2, JSON.stringify(q)); assert.ok(q.fin <= q.k * 1.10 + 1e-9, 'teto ' + JSON.stringify(q)); for (const s of q.subs) assert.ok(s <= q.deg + 1e-9, 'degrau ' + JSON.stringify(q)); assert.equal(q.exc, 0); }
+    const b = await p.evaluate(() => { const it = []; [BANCOS[0], BANCOS[1]].forEach(bc => bc.chaves.forEach((kw, i) => { if (!(bc.id === '56' && i === 5)) it.push({ bid: bc.id, k: i + 1, kw }); })); return TESTE_CHAVES.planoReduzido({ kw100: 378, pcts: [30, 50, 100, 107], itens: it, degPct: 30 }).map(q => ({ pct: q.pct, err: q.erroKw, n: q.nChaves })); });   // caso da bancada de 03/12: BC56 (sem a chave 6) + BC400, 378 kW: antes a 100 % dava +11 kW
+    for (const q of b) assert.ok(Math.abs(q.err) <= 3, 'BC56+BC400 378 kW: ' + JSON.stringify(q));
     const sub = await p.evaluate(() => TESTE_CHAVES.melhorSubconjunto([{ kw: 5 }, { kw: 5 }, { kw: 4 }, { kw: 3 }], 9, 10).map(x => x.kw).sort()); assert.equal(sub.reduce((a, b) => a + b, 0), 9);
     console.log('   E1: ' + r.map(q => q.k + 'kW/' + q.pct + '%:' + q.n + 'ch ' + q.fin + 'kW').join('  '));
   });

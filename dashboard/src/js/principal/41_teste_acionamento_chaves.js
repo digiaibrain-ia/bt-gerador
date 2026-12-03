@@ -306,14 +306,29 @@
     dp.forEach((v, s) => { if (!melhor || Math.abs(s - A) < Math.abs(melhor.s - A) || (Math.abs(s - A) === Math.abs(melhor.s - A) && v.q > melhor.v.q)) melhor = { s, v }; });
     const sai = []; for (let n = melhor.v; n && n.it >= 0; n = n.prev) sai.push(itens[n.it]); return sai.reverse();
   }
-  /** itens = [{bid,k,kw}] (chaves habilitadas dos bancos). Devolve um item por patamar: {pct,alvoKw,kwFinal,erroKw,nChaves,subs:[{kwAdd,chaves}],excede:[chaves maiores que o degrau],acumulado}. */
+  /** itens = [{bid,k,kw}] (chaves habilitadas dos bancos). Devolve um item por patamar: {pct,alvoKw,kwFinal,erroKw,nChaves,subs:[{kwAdd,chaves}],excede:[chaves maiores que o degrau],acumulado}.
+      1.10.243: na 1.10.242 so se subia do menor para o maior patamar e as chaves pequenas acabavam cedo (a 100 % ficou +11 kW de erro). Agora testa varias estrategias e fica com a de menor erro maximo. */
   function planoReduzido(o) {
-    const kw100 = +o.kw100, degKw = kw100 * (+o.degPct || 30) / 100, teto = kw100 * 1.10, pcts = (o.pcts || PCTS).slice().sort((a, b) => a - b); let ligadas = [], soma = 0; const out = [];
-    pcts.forEach(pct => {
-      const alvo = kw100 * pct / 100, livres = o.itens.filter(i => !ligadas.includes(i)), add = melhorSubconjunto(livres, alvo - soma, teto - soma), bins = [];
+    const kw100 = +o.kw100, degKw = kw100 * (+o.degPct || 30) / 100, teto = kw100 * 1.10, pcts = (o.pcts || PCTS).slice().sort((a, b) => a - b), n = pcts.length;
+    const alvos = pcts.map(p => kw100 * p / 100), soma = c => c.reduce((a, x) => a + x.kw, 0), erroMax = conj => Math.max(...conj.map((c, i) => Math.abs(soma(c) - alvos[i])));
+    const porKw = o.itens.slice().sort((a, b) => a.kw - b.kw);
+    /* Candidatos (conjuntos aninhados, cada patamar = anterior + chaves novas):
+       - "reserva r": sobe do menor para o maior patamar, mas os patamares antes dos dois ultimos NAO usam as r chaves MENORES (guardadas para o ajuste fino do alvo no fim);
+       - "de tras para a frente": escolhe o maior patamar primeiro e cada menor e subconjunto do maior.
+       Fica o candidato de MENOR erro maximo; empate: o que liga MAIS chaves no maior patamar (pior caso de comutacao). */
+    const cands = [];
+    for (let r = 0; r <= Math.min(14, porKw.length); r++) {
+      const res = new Set(porKw.slice(0, r)), conj = []; let lig = [];
+      for (let i = 0; i < n; i++) { const livres = o.itens.filter(x => !lig.includes(x) && !(i < n - 2 && res.has(x))), add = melhorSubconjunto(livres, alvos[i] - soma(lig), teto - soma(lig)); lig = lig.concat(add); conj.push(lig.slice()); }
+      cands.push(conj);
+    }
+    { const conj = new Array(n); let disp = o.itens.slice(); for (let i = n - 1; i >= 0; i--) { conj[i] = melhorSubconjunto(disp, alvos[i], teto); disp = conj[i]; } cands.push(conj); }
+    let melhor = null; cands.forEach(c => { const e = erroMax(c), q = c[n - 1].length; if (!melhor || e < melhor.e - 1e-9 || (Math.abs(e - melhor.e) <= 1e-9 && q > melhor.q)) melhor = { c, e, q }; });
+    const conj = melhor.c, out = []; let prev = [];
+    pcts.forEach((pct, i) => {
+      const add = conj[i].filter(x => !prev.includes(x)), bins = [];
       add.slice().sort((a, b) => b.kw - a.kw).forEach(it => { let b = bins.find(x => x.kwAdd + it.kw <= degKw + 1e-9); if (!b) { b = { kwAdd: 0, chaves: [] }; bins.push(b); } b.kwAdd += it.kw; b.chaves.push(it); });
-      ligadas = ligadas.concat(add); soma += add.reduce((a, i) => a + i.kw, 0);
-      out.push({ pct, alvoKw: alvo, kwFinal: soma, erroKw: soma - alvo, nChaves: ligadas.length, subs: bins, excede: add.filter(i => i.kw > degKw + 1e-9), degKw, acumulado: ligadas.slice() });
+      out.push({ pct, alvoKw: alvos[i], kwFinal: soma(conj[i]), erroKw: soma(conj[i]) - alvos[i], nChaves: conj[i].length, subs: bins, excede: add.filter(x => x.kw > degKw + 1e-9), degKw, acumulado: conj[i].slice() }); prev = conj[i];
     });
     return out;
   }
@@ -341,7 +356,7 @@
     return planoReduzido({ kw100, pcts: pctsRed(), itens: itensTodas(), degPct: num('tcDegPct', 30) });
   }
   function previaRed() {
-    const c = $('tcPrev'); if (!c) return; const L = listaModelos(), pl = planoAtual(), tol = num('tcTolKw', 2);
+    const c = $('tcPrev'); if (!c) return; const L = listaModelos(), pl = planoAtual(), tol = num('tcTolKw', 3);
     if (!pl) { c.textContent = 'Nenhum modelo da lista cabe nos bancos marcados (capacidade ' + f1(L.cap) + ' kW; precisa de 107 % do kW a 100 %).'; c.className = 'tcprev av'; return; }
     c.className = 'tcprev'; c.textContent = '';
     c.appendChild(el('div', '', 'Capacidade dos bancos marcados: ' + f1(L.cap) + ' kW · ' + L.ok.length + ' de ' + L.total + ' modelos da tabela cabem' + (L.pior ? ' · ⭐ pior caso: ' + L.pior.n + ' chaves a ' + L.pior.pct + ' % (kW100 ' + f1(L.pior.k100) + ')' : '') + '.'));
@@ -372,7 +387,7 @@
   }
   const porBanco = chaves => { const g = {}; chaves.forEach(c => { (g[c.bid] = g[c.bid] || []).push(c); }); return g; };
   async function rodaReduzido() {
-    const kw100 = +$('tcModelo').value, pcts = pctsRed(), degPct = num('tcDegPct', 30), tol = num('tcTolKw', 2), seg = Math.max(1, num('tcRedSeg', 5)) * 1000, av = avancoRed(), pre = {}; let itens = [];
+    const kw100 = +$('tcModelo').value, pcts = pctsRed(), degPct = num('tcDegPct', 30), tol = num('tcTolKw', 3), seg = Math.max(1, num('tcRedSeg', 5)) * 1000, av = avancoRed(), pre = {}; let itens = [];
     for (const bid of marcados('tcb')) { if (parar) return; const r = await preparaBanco(bid); if (r) { pre[bid] = r; r.hab.forEach(k => itens.push({ bid, k, kw: BANCOS[r.bi].chaves[k - 1] })); } }
     if (!itens.length) { abortaMsg = 'nenhum banco pronto'; return; }
     const cap = itens.reduce((a, i) => a + i.kw, 0); if (kw100 * 1.07 > cap + 0.01) { abortaMsg = 'as chaves habilitadas (' + f1(cap) + ' kW) não alcançam 107 % do modelo (' + f1(kw100 * 1.07) + ' kW)'; status(abortaMsg, true); return; }
