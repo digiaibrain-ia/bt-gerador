@@ -8,16 +8,18 @@
      D4 escrita com erro explicito: classe erro_escrita (nao "perdida");
      D5 2a rodada enquanto roda: 409; CSV so depois do fim; CSV com o cabecalho e uma linha por escrita;
      D6 padroes mesmo_byte e bytes_diferentes escrevem nos bits certos; variante "separada" tambem mede;
+     D8 PAGINA HTML (Chromium): abre em .../pagina, roda as 3 rodadas da aba scratch-unica pelo botao, mostra 3 linhas, baixa o .json com contexto e 3 rodadas;
      D7 estatico: os 4 fluxos tem ids proprios (podem coexistir), sem fio solto.
-   NAO PROVA: a causa da perda no PLC real. So entrega o instrumento; o roteiro esta em docs/bt2/ensaio/diag_perda_bit_roteiro_v0.2.md.
+   NAO PROVA: a causa da perda no PLC real. So entrega o instrumento; o roteiro esta em docs/bt2/ensaio/diag_perda_bit_roteiro_v0.3.md.
    ===================================================================================================================== */
 const { test, describe, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const { ENV_TESTE, esperaAte, get, post, sobe } = require('../ajudas.js');
+const { chromium } = require('playwright');
 const { caminhoFluxo } = require('../../versoes.js');
-const NOMES = ['diag-perda-bit-scratch-unica-v0.2', 'diag-perda-bit-scratch-separada-v0.2', 'diag-perda-bit-real-unica-v0.2', 'diag-perda-bit-real-separada-v0.2'];
-const U = (n, s) => '/api/diag/perda-bit/' + n.replace('diag-perda-bit-', '').replace('-v0.2', '') + '/' + s;
+const NOMES = ['diag-perda-bit-scratch-unica-v0.3', 'diag-perda-bit-scratch-separada-v0.3', 'diag-perda-bit-real-unica-v0.3', 'diag-perda-bit-real-separada-v0.3'];
+const U = (n, s) => '/api/diag/perda-bit/' + n.replace('diag-perda-bit-', '').replace('-v0.3', '') + '/' + s;
 
 describe('diagnostico perda de bit', () => {
   let h;
@@ -59,6 +61,21 @@ describe('diagnostico perda de bit', () => {
     assert.deepEqual(Object.keys(j.resumo.porBit).sort(), ['b2_0', 'b2_1', 'b2_2', 'b2_3', 'b2_4', 'b2_5', 'b2_6', 'b2_7']); assert.equal(j.resumo.total.perdida, 0);
     const S = NOMES[1]; await sobeFluxo(S); const j2 = await roda(S, { n: 8, padrao: 'bytes_diferentes', bit: 3, intervaloMs: 300, jitterMs: 0, janelaMs: 300 });
     assert.deepEqual(Object.keys(j2.resumo.porBit).sort(), ['b0_3', 'b1_3', 'b2_3', 'b3_3']); assert.equal(j2.resumo.total.perdida, 0); assert.equal(j2.conexao, 'separada');
+  });
+  test('D8 pagina HTML: botao Iniciar roda as 3 rodadas e baixa o arquivo', async () => {
+    await sobeFluxo(N); const b = await chromium.launch(), pg = await (await b.newContext({ acceptDownloads: true })).newPage(); const erros = []; pg.on('pageerror', e => erros.push(String(e)));
+    try {
+      await pg.goto(h.url + U(N, 'pagina')); assert.equal(await pg.textContent('#var'), 'scratch-unica'); assert.equal(await pg.locator('#cReal').isHidden(), true);
+      await pg.click('summary'); await pg.fill('#p_n', '10'); await pg.fill('#p_int', '400'); await pg.fill('#p_jit', '0'); await pg.fill('#p_jan', '300'); await pg.fill('#x_ob1', '8 ms'); await pg.selectOption('#x_rede', 'direto');
+      await pg.click('#bIni'); await pg.waitForSelector('#fim:not([hidden])', { timeout: 90000 });
+      assert.match(await pg.textContent('#fim'), /Fim desta aba/); assert.equal(await pg.locator('#tab tbody tr').count(), 3, await pg.textContent('#fim'));
+      const [d] = await Promise.all([pg.waitForEvent('download'), pg.click('#bTudo')]); const j = JSON.parse(fs.readFileSync(await d.path(), 'utf8'));
+      assert.equal(j.rodadas.length, 3); assert.equal(j.contexto.ob1, '8 ms'); assert.equal(j.contexto.rede, 'direto');
+      assert.deepEqual(j.rodadas.map(r => r.rotulo), ['scratch_unica', 'scratch_unica_mesmobyte', 'scratch_unica_bytesdif']); assert.ok(j.rodadas.every(r => r.resumo.total.perdida === 0 && r.escritas.split('\n')[0].startsWith('i,nome') && r.leituras.length > 50));
+      assert.deepEqual(erros, []);
+      await sobeFluxo(NOMES[2]); await pg.goto(h.url + U(NOMES[2], 'pagina')); assert.equal(await pg.locator('#cReal').isHidden(), false);   // REAL pede as confirmacoes
+      let alerta = ''; pg.once('dialog', x => { alerta = x.message(); x.dismiss(); }); await pg.click('#bIni'); assert.match(alerta, /confirma/i);
+    } finally { await b.close(); }
   });
   test('D7 estatico: ids proprios por fluxo e sem fio solto', () => {
     const todos = new Set();
