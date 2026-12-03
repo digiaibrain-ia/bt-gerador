@@ -264,3 +264,8 @@ Documentos (.md/.scl) foram limpos: IPs viraram [IP_1515], [IP_ET200], [IP_PC_BT
 ## BK-CAP-FB-01 (03/12/2026) - capacidade/limite/degrau nos FBs, nao no fluxo
 Decisao do Reginaldo: o monitoramento de limite de capacidade fica nos FBs do PLC (redundancia e poluicao no fluxo). Fluxos BC56 v3.19 e BC400 v3.18 ja saem sem C1/C2.
 Pendente: FB de capacidade/degrau no 1515 (liga a BK-AUD-10: degrau normativo a confirmar); BC550/BC595 v1.18 ainda trazem C1/C2; testes v_capacidade_c1/w_capacidade_c2/z_capacidade_corrida valem so para as versoes antigas.
+
+## BK-DIAG-01 (03/12/2026) - causa raiz da perda de ~7 % do 1o envio de um bit
+Kit de diagnostico pronto (flows `diag-perda-bit-*-v0.1`, `scripts/diagnostico/`, `docs/bt2/ensaio/diag_perda_bit_roteiro_v0.1.md`); falta rodar na bancada e compilar o FB107. Gravidade media (a reescrita mascara, mas a causa segue desconhecida).
+- BK-NUM-04: DB3999 (`db3999_diagBit`) e numero PROVISORIO; conferir na planilha de numeracao antes de importar no 1515 de bancada.
+
