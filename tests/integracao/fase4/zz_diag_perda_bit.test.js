@@ -9,15 +9,15 @@
      D5 2a rodada enquanto roda: 409; CSV so depois do fim; CSV com o cabecalho e uma linha por escrita;
      D6 padroes mesmo_byte e bytes_diferentes escrevem nos bits certos; variante "separada" tambem mede;
      D7 estatico: os 4 fluxos tem ids proprios (podem coexistir), sem fio solto.
-   NAO PROVA: a causa da perda no PLC real. So entrega o instrumento; o roteiro esta em docs/bt2/ensaio/diag_perda_bit_roteiro_v0.1.md.
+   NAO PROVA: a causa da perda no PLC real. So entrega o instrumento; o roteiro esta em docs/bt2/ensaio/diag_perda_bit_roteiro_v0.2.md.
    ===================================================================================================================== */
 const { test, describe, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const { ENV_TESTE, esperaAte, get, post, sobe } = require('../ajudas.js');
 const { caminhoFluxo } = require('../../versoes.js');
-const NOMES = ['diag-perda-bit-scratch-unica-v0.1', 'diag-perda-bit-scratch-separada-v0.1', 'diag-perda-bit-real-unica-v0.1', 'diag-perda-bit-real-separada-v0.1'];
-const U = (n, s) => '/api/diag/perda-bit/' + n.replace('diag-perda-bit-', '').replace('-v0.1', '') + '/' + s;
+const NOMES = ['diag-perda-bit-scratch-unica-v0.2', 'diag-perda-bit-scratch-separada-v0.2', 'diag-perda-bit-real-unica-v0.2', 'diag-perda-bit-real-separada-v0.2'];
+const U = (n, s) => '/api/diag/perda-bit/' + n.replace('diag-perda-bit-', '').replace('-v0.2', '') + '/' + s;
 
 describe('diagnostico perda de bit', () => {
   let h;
