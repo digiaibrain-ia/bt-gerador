@@ -10,18 +10,19 @@ MUDANCAS (so nos nos 'confere' e 'monta' + aba; o resto fica igual):
  3) Mensagem do 504 passa a dizer "nao confirmado apos reescrita (escrita perdida, ou FB101 zerou: veja SeletoraAuto/ComOk)".
  4) CAPACIDADE (C1/C2) sai do fluxo: decisao do Reginaldo - limite/degrau ficam nos FBs do PLC, o fluxo so escreve e confere.
     Remove 4 nos C1 + grupo + c2_limite + c2_reserva e religa val_lig -> fila e revalida -> monta/wd. Medidor nao usa mais esse limite no Node-RED.
-Versoes: chaves-56 v3.18 -> v3.19 | chaves-400 v3.17 -> v3.18 (as anteriores ficam intactas). 550/595 nao mudam (ver backlog).
+Versoes: chaves-56 v3.18 -> v3.19 | chaves-400 v3.17 -> v3.18 | chaves-550 v1.18 -> v1.19 | chaves-595 v1.18 -> v1.19 (as anteriores ficam intactas).
 USO: python3 nodered/gerador/gerar_banco_reescreve_v0.1.py
 """
 import json, os, re, sys
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 FLUXOS = os.path.join(RAIZ, 'nodered', 'flows', 'bt2'); DATA = '03/12/2026'
-PARES = [('chaves-56-api-v3.18', 'chaves-56-api-v3.19', 'chv56'), ('chaves-400-api-v3.17', 'chaves-400-api-v3.18', 'chv400')]
+PARES = [('chaves-56-api-v3.18', 'chaves-56-api-v3.19', 'chv56'), ('chaves-400-api-v3.17', 'chaves-400-api-v3.18', 'chv400'),
+         ('chaves-550-api-v1.18', 'chaves-550-api-v1.19', 'chv550'), ('chaves-595-api-v1.18', 'chaves-595-api-v1.19', 'chv595')]   # 03/12/2026: decisao do Reginaldo - os 4 bancos
 def troca(s, a, b, n=1):
     assert s.count(a) == n, 'esperava %d de %r, achei %d' % (n, a[:60], s.count(a)); return s.replace(a, b)
 def gera(de, para, p):
     org, dst = os.path.join(FLUXOS, de + '.json'), os.path.join(FLUXOS, para + '.json')
-    if os.path.exists(dst): sys.exit('JA EXISTE: ' + dst)
+    if os.path.exists(dst): print('ja existe (mantido):', para); return
     nos = json.load(open(org, encoding='utf8')); por = {n['id']: n for n in nos}
     v = re.search(r'v\d+\.\d+', para).group(0)
     # --- confere: BANCO reescreve, sem quarentena, mensagem nova

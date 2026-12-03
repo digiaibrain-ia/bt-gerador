@@ -15,19 +15,19 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const { ENV_TESTE, enderecos, esperaAte, get, post, sobe } = require('../ajudas.js');
 const { caminhoFluxo } = require('../../versoes.js');
-const NOVOS = { '56': ['chaves-56-api-v3.18', 'chaves-56-api-v3.19'], '400': ['chaves-400-api-v3.17', 'chaves-400-api-v3.18'] };
+const NOVOS = { '56': ['chaves-56-api-v3.18', 'chaves-56-api-v3.19'], '400': ['chaves-400-api-v3.17', 'chaves-400-api-v3.18'], '550': ['chaves-550-api-v1.18', 'chaves-550-api-v1.19'], '595': ['chaves-595-api-v1.18', 'chaves-595-api-v1.19'] };
 
 describe('Ligar banco reescreve', () => {
   let h, e;
   const prepara = async (b, fluxo) => {
     if (h) await h.para(); h = await sobe({ fluxos: [fluxo], env: ENV_TESTE }); e = enderecos(b);
-    h.plc.escrever(e.seletora, true); h.plc.escrever(e.comOk, true); for (let i = 1; i <= 13; i++) h.plc.escrever(e.hab(i), true);
+    h.plc.escrever(e.seletora, true); h.plc.escrever(e.comOk, true); for (let i = 1; i <= (e.n || 13); i++) h.plc.escrever(e.hab(i), true);
     assert.ok(await esperaAte(async () => (await get(h, '/api/chaves/' + b)).status === 200, 10000), 'sem leitura'); await new Promise(r => setTimeout(r, 1500));
   };
   const perde = (addr, valor, n) => { const orig = h.plc.escrever.bind(h.plc); const est = { perdidas: 0, recebidas: 0 }; h.plc.escrever = (a, v) => { if (a === addr && v === valor) { est.recebidas++; if (est.perdidas < n) { est.perdidas++; return; } } return orig(a, v); }; return est; };
   const banco = (b, v) => post(h, '/api/chaves/' + b + '/banco', { ligar: v });
   after(async () => { if (h) await h.para(); });
-  for (const b of ['56', '400']) {
+  for (const b of ['56', '400', '550', '595']) {
     const [ANT, NOV] = NOVOS[b];
     test('B1 (BC' + b + '): UMA escrita perdida ao ligar banco: antigo 504; novo 200 e log reescritas=1', async () => {
       await prepara(b, ANT); perde(enderecos(b).cbBanco, true, 1); const r0 = await banco(b, true); assert.equal(r0.status, 504, 'antigo: ' + r0.status + ' ' + r0.t);
