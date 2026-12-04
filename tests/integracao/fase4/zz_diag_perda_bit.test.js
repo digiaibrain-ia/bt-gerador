@@ -10,7 +10,7 @@
      D6 padroes mesmo_byte e bytes_diferentes escrevem nos bits certos; variante "separada" tambem mede;
      D8 PAGINA HTML (Chromium): abre em .../pagina, roda as 3 rodadas da aba scratch-unica pelo botao, mostra 3 linhas, baixa o .json com contexto e 3 rodadas;
      D7 estatico: os 4 fluxos tem ids proprios (podem coexistir), sem fio solto.
-   NAO PROVA: a causa da perda no PLC real. So entrega o instrumento; o roteiro esta em docs/bt2/ensaio/diag_perda_bit_roteiro_v0.8.md.
+   NAO PROVA: a causa da perda no PLC real. So entrega o instrumento; o roteiro esta em docs/bt2/ensaio/diag_perda_bit_roteiro_v0.9.md.
    ===================================================================================================================== */
 const { test, describe, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,8 +18,8 @@ const fs = require('fs');
 const { ENV_TESTE, esperaAte, get, post, sobe } = require('../ajudas.js');
 const { chromium } = require('playwright');
 const { caminhoFluxo } = require('../../versoes.js');
-const NOMES = ['diag-perda-bit-scratch-unica-v0.8', 'diag-perda-bit-scratch-separada-v0.8', 'diag-perda-bit-real-unica-v0.8', 'diag-perda-bit-real-separada-v0.8'];
-const U = (n, s) => '/api/diag/perda-bit/' + n.replace('diag-perda-bit-', '').replace('-v0.8', '') + '/' + s;
+const NOMES = ['diag-perda-bit-scratch-unica-v0.9', 'diag-perda-bit-scratch-separada-v0.9', 'diag-perda-bit-real-unica-v0.9', 'diag-perda-bit-real-separada-v0.9'];
+const U = (n, s) => '/api/diag/perda-bit/' + n.replace('diag-perda-bit-', '').replace('-v0.9', '') + '/' + s;
 
 describe('diagnostico perda de bit', () => {
   let h;
@@ -90,20 +90,22 @@ describe('diagnostico perda de bit', () => {
       await pg.click('#tab tbody tr >> text=trace'); await pg.waitForSelector('#rpBox:not([hidden])');
       await pg.waitForTimeout(700); assert.equal(await pg.textContent('#tPerd'), '3', 'perdidas na repeticao da 1a rodada: ' + await pg.textContent('#tPerd'));   // 12 escritas, 1 de cada 4 perdida
       assert.match(await pg.textContent('#trMod'), /REPETI/);
+      const hs = await pg.evaluate(() => [...document.querySelectorAll('#hist > div')].map(d => { const bx = d.querySelector('b').getBoundingClientRect(), i = d.querySelector('i').getBoundingClientRect(), sp = d.querySelector('span').getBoundingClientRect(); return { dentro: i.top >= bx.top - 1 && i.bottom <= bx.bottom + 1, texto_abaixo: sp.top >= bx.bottom - 1 }; }));
+      assert.ok(hs.length === 9 && hs.every(x => x.dentro && x.texto_abaixo), 'histograma: barra fora da caixa ou texto sobre a barra ' + JSON.stringify(hs));
       if (process.env.DIAG_PRINT) await pg.screenshot({ path: process.env.DIAG_PRINT + '_replay.png', fullPage: true });
       assert.deepEqual(erros, []);
     } finally { await b.close(); }
   });
   test('D10 arquivo unico "todas": so a 1a aba responde; as outras estao desativadas', async () => {
-    await sobeFluxo('diag-perda-bit-todas-v0.8');
+    await sobeFluxo('diag-perda-bit-todas-v0.9');
     assert.equal((await get(h, '/api/diag/perda-bit/scratch-unica/pagina')).status, 200); assert.equal((await get(h, '/api/diag/perda-bit/scratch-separada/pagina')).status, 404); assert.equal((await get(h, '/api/diag/perda-bit/real-unica/status')).status, 404);
-    const r = await roda('diag-perda-bit-scratch-unica-v0.8', { n: 6, intervaloMs: 400, jitterMs: 0, janelaMs: 300 }); assert.equal(r.resumo.total.perdida, 0);
+    const r = await roda('diag-perda-bit-scratch-unica-v0.9', { n: 6, intervaloMs: 400, jitterMs: 0, janelaMs: 300 }); assert.equal(r.resumo.total.perdida, 0);
   });
   test('D11 modo automatico: a pagina desativa a aba e ativa a proxima ate a ultima (6 rodadas)', async () => {
-    if (h) await h.para(); h = await sobe({ fluxos: ['diag-perda-bit-todas-v0.8'], env: ENV_TESTE, admin: true }); await new Promise(r => setTimeout(r, 800));
+    if (h) await h.para(); h = await sobe({ fluxos: ['diag-perda-bit-todas-v0.9'], env: ENV_TESTE, admin: true }); await new Promise(r => setTimeout(r, 800));
     const b = await chromium.launch(), pg = await (await b.newContext()).newPage(); const erros = []; pg.on('pageerror', e => erros.push(String(e)));
     try {
-      await pg.goto(h.url + U('diag-perda-bit-scratch-unica-v0.8', 'pagina')); await pg.click('summary'); await pg.fill('#p_n', '10'); await pg.fill('#p_int', '400'); await pg.fill('#p_jit', '0'); await pg.fill('#p_jan', '300');
+      await pg.goto(h.url + U('diag-perda-bit-scratch-unica-v0.9', 'pagina')); await pg.click('summary'); await pg.fill('#p_n', '10'); await pg.fill('#p_int', '400'); await pg.fill('#p_jit', '0'); await pg.fill('#p_jan', '300');
       await pg.check('#auto'); assert.equal(await pg.locator('#cReal').isHidden(), false); for (const c of await pg.locator('.ck').all()) await c.check();
       await pg.click('#bIni'); await pg.waitForURL(/real-separada\/pagina/, { timeout: 150000 });
       await pg.waitForFunction(() => /Fim da última aba/.test(document.getElementById('fim').textContent), null, { timeout: 60000 });
@@ -114,16 +116,16 @@ describe('diagnostico perda de bit', () => {
     } finally { await b.close(); }
   });
   test('D12 sem API de administracao: cai no passo manual com a mensagem', async () => {
-    await sobeFluxo('diag-perda-bit-todas-v0.8'); const b = await chromium.launch(), pg = await (await b.newContext()).newPage();
+    await sobeFluxo('diag-perda-bit-todas-v0.9'); const b = await chromium.launch(), pg = await (await b.newContext()).newPage();
     try {
-      await pg.goto(h.url + U('diag-perda-bit-scratch-unica-v0.8', 'pagina')); await pg.click('summary'); await pg.fill('#p_n', '10'); await pg.fill('#p_int', '400'); await pg.fill('#p_jit', '0'); await pg.fill('#p_jan', '300');
+      await pg.goto(h.url + U('diag-perda-bit-scratch-unica-v0.9', 'pagina')); await pg.click('summary'); await pg.fill('#p_n', '10'); await pg.fill('#p_int', '400'); await pg.fill('#p_jit', '0'); await pg.fill('#p_jan', '300');
       await pg.check('#auto'); for (const c of await pg.locator('.ck').all()) await c.check();
       await pg.click('#bIni'); await pg.waitForFunction(() => /Não consegui trocar sozinho/.test(document.getElementById('fim').textContent), null, { timeout: 90000 });
       assert.match(await pg.textContent('#fim'), /desative esta aba/);
     } finally { await b.close(); }
   });
   test('D13 aba REAL: confere o contator (Ligada, bytes 2-3) alem do bit; sem retorno vira falha', async () => {
-    const RU = 'diag-perda-bit-real-unica-v0.8'; await sobeFluxo(RU);
+    const RU = 'diag-perda-bit-real-unica-v0.9'; await sobeFluxo(RU);
     const espelha = setInterval(() => { for (let i = 0; i < 16; i++) { const [by, bi] = [Math.floor(i / 8), i % 8]; h.plc.escrever('DB3000,X' + (by + 2) + '.' + bi, h.plc.ler('DB3000,X' + by + '.' + bi)); } }, 100);
     try {
       const j = await roda(RU, { n: 8, intervaloMs: 600, jitterMs: 0, janelaMs: 900 }); assert.equal(j.resumo.contator.ok, 8, JSON.stringify(j.resumo.contator)); assert.equal(j.resumo.contator.falha, 0); assert.ok(j.resumo.contator.p50 >= 0 && j.resumo.contator.p50 < 400, 'p50 ' + j.resumo.contator.p50);
