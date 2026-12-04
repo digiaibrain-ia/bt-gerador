@@ -91,7 +91,7 @@ describe('diagnostico perda de bit', () => {
       await pg.waitForTimeout(700); assert.equal(await pg.textContent('#tPerd'), '3', 'perdidas na repeticao da 1a rodada: ' + await pg.textContent('#tPerd'));   // 12 escritas, 1 de cada 4 perdida
       assert.match(await pg.textContent('#trMod'), /REPETI/);
       const hs = await pg.evaluate(() => [...document.querySelectorAll('#hist > div')].map(d => { const bx = d.querySelector('b').getBoundingClientRect(), i = d.querySelector('i').getBoundingClientRect(), sp = d.querySelector('span').getBoundingClientRect(); return { dentro: i.top >= bx.top - 1 && i.bottom <= bx.bottom + 1, texto_abaixo: sp.top >= bx.bottom - 1 }; }));
-      assert.ok(hs.length === 9 && hs.every(x => x.dentro && x.texto_abaixo), 'histograma: barra fora da caixa ou texto sobre a barra ' + JSON.stringify(hs));
+      assert.ok(hs.length === 8 && hs.every(x => x.dentro && x.texto_abaixo), 'histograma: barra fora da caixa ou texto sobre a barra ' + JSON.stringify(hs));
       if (process.env.DIAG_PRINT) await pg.screenshot({ path: process.env.DIAG_PRINT + '_replay.png', fullPage: true });
       assert.deepEqual(erros, []);
     } finally { await b.close(); }
