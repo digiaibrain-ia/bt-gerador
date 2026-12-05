@@ -1,0 +1,22 @@
+DATA_BLOCK "db3020_BC56_PatamarIf"
+TITLE = db3020_BC56_PatamarIf v0.1 (DB3020)
+{ S7_Optimized_Access := 'FALSE' }
+AUTHOR : 'Reginaldo Lobo'
+VERSION : 0.1
+NON_RETAIN
+////====================================
+//// db3020_BC56_PatamarIf (DB3020) - RASCUNHO, nao compilado. Interface HTML/Node-RED <-> fb200_patamarPlc do BC56. Para o BC400 crie igual: db3120_BC400_PatamarIf (DB3120).
+//// Nao otimizado (o Node-RED enderega por offset). Conferir os offsets do udt_patamarIf no TIA. Padrao seguro: ativo = FALSE.
+////=====================================
+   VAR
+      pat : "udt_patamarIf";
+   END_VAR
+
+BEGIN
+   pat.ativo := FALSE;
+   pat.modo := 0;
+   pat.grupo := 3;
+   pat.espacoMs := 1000;
+   pat.confMs := 3000;
+   pat.histMs := 2000;
+END_DATA_BLOCK

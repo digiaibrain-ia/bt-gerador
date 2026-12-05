@@ -23,6 +23,9 @@
     ligaAntes:true,        // liga as chaves novas ANTES de tirar as antigas
     janelaS:1,             // segundos entre ligar as novas e desligar as antigas
     pausaSubS:1,           // segundos entre um sub-degrau e o próximo
+    lote:true,             // v1.10.233: 1 POST por banco e por passo (rota /lote do Node-RED); sem a rota (fluxo antigo) cai sozinho no espaço entre chaves abaixo
+    grupo:3,               // v1.10.234: chaves que entram JUNTAS num mesmo grupo (2 a 3). 1 = chave a chave. Com Node-RED antigo (sem /lote) o grupo é limitado a 2.
+    espacoMs:1000,         // v1.10.234: ms de PAUSA entre um grupo e o próximo (conta depois que o PLC confirmou o grupo anterior). Antes (1.10.232): entre chaves, 500. ASSUMIDO — a confirmar na bancada
     sobrePts:5,            // sobreposição máxima: enquanto as chaves antigas e as novas estão ligadas juntas, a carga pode passar do nível do sub-degrau em no máximo estes pontos % (ASSUMIDO — a confirmar)
     pesoMudanca:5,         // custo de trocar uma chave já ligada nos sub-degraus (alto = mantém o que já está ligado e só acrescenta; o rodízio só desempata). Interno.
     trechos:[{de:30,ate:50,passos:'5'},{de:50,ate:100,passos:'10'},{de:100,ate:107,passos:'3,4'}]   // passos em pontos %; vários separados por vírgula (o último se repete)
@@ -30,7 +33,7 @@
   /** Garante o formato certo mesmo com valor antigo/estranho guardado no navegador. */
   function escNorm(e){const p=ESC_PADRAO();if(!e||typeof e!=='object')return p;
     const n=(v,d)=>{v=+v;return isFinite(v)&&v>=0?v:d};
-    return{ativo:e.ativo!==false,ligaAntes:e.ligaAntes!==false,janelaS:n(e.janelaS,p.janelaS),pausaSubS:n(e.pausaSubS,p.pausaSubS),sobrePts:n(e.sobrePts,p.sobrePts),pesoMudanca:n(e.pesoMudanca,p.pesoMudanca),
+    return{ativo:e.ativo!==false,ligaAntes:e.ligaAntes!==false,janelaS:n(e.janelaS,p.janelaS),pausaSubS:n(e.pausaSubS,p.pausaSubS),lote:e.lote!==false,grupo:Math.max(1,Math.min(8,Math.round(n(e.grupo,p.grupo)))),espacoMs:n(e.espacoMs,p.espacoMs),sobrePts:n(e.sobrePts,p.sobrePts),pesoMudanca:n(e.pesoMudanca,p.pesoMudanca),
       trechos:p.trechos.map((t,i)=>({de:t.de,ate:t.ate,passos:(e.trechos&&e.trechos[i]&&typeof e.trechos[i].passos==='string')?e.trechos[i].passos:t.passos}))}}
   const listaPassos=txt=>String(txt==null?'':txt).split(/[;,\s]+/).map(Number).filter(n=>isFinite(n)&&n>0);
   const G={kw100:'',vFF:'',hz:'',pctLim:110,   // limite 110 % = ASSUMIDO (provisório, único para todos os geradores)
@@ -194,6 +197,8 @@
        Sem sub-degraus (plano comum) vale só o limite de segurança, como sempre. */
     const tetoDe=pct=>{let t=lim==null?Infinity:lim;if(inter.length&&pct!=null)t=Math.min(t,kw100*(pct+(+E.sobrePts||0))/100);return t};
     const passos=[],avisos=[];let tOff=0;prev=atual0;
+    const espS=Math.max(0,+E.espacoMs||0)/1000,tam=tamGrupo(E),tCmdS=loteOn(E)?0.7:1.5,   // v1.10.234: um passo entra em GRUPOS por banco; cada grupo ~0,7 s no lote (~1,5 s clique a clique) mais a pausa
+      gasta=p=>{const c={};p.liga.concat(p.desliga).forEach(x=>{c[x.banco]=(c[x.banco]||0)+1});const g=Math.max(0,...Object.values(c).map(n=>Math.ceil(n/tam)));return Math.max(0,g-1)*(espS+tCmdS)};
     seq.forEach(item=>{
       const ent=Object.assign({},e,{atual:copia(prev),selecao:item.sel});
       const mk=la=>R.planoEntrada(Object.assign({},ent,{escalonamento:Object.assign({},base,{ligaAntes:la,janelaDesligaS:+E.janelaS||0})}));
@@ -203,21 +208,24 @@
         avisos.push((item.rot?'Sub-degrau '+item.rot:'Trecho final')+': ligar antes passaria de '+fmtKw(teto)+' kW (sobreposição); trocou as chaves no mesmo instante.');
         pl=mk(false);
       }
-      pl.passos.forEach(p=>passos.push({t:tOff+p.t,liga:p.liga,desliga:p.desliga,rot:item.rot||(inter.length?'final':null)}));
-      if(pl.passos.length)tOff+=pl.duracaoS+(+E.pausaSubS||0);
+      let extra=0;   // v1.10.232: cada passo empurra os seguintes pelo tempo que suas chaves levam para sair
+      pl.passos.forEach(p=>{passos.push({t:tOff+p.t+extra,liga:p.liga,desliga:p.desliga,rot:item.rot||(inter.length?'final':null)});extra+=gasta(p)});
+      if(pl.passos.length)tOff+=pl.duracaoS+extra+(+E.pausaSubS||0);
       prev=item.sel;
     });
-    G.plano={passos,finalSel:finSel,duracaoS:passos.length?passos[passos.length-1].t:0,avisos,nSub:seq.length,rots:inter.length?inter.map(x=>x+' %').join(' → ')+' → '+pctAlvo()+' %':''};
+    G.plano={passos,finalSel:finSel,duracaoS:passos.length?Math.round((passos[passos.length-1].t+gasta(passos[passos.length-1]))*1000)/1000:0,avisos,nSub:seq.length,rots:inter.length?inter.map(x=>x+' %').join(' → ')+' → '+pctAlvo()+' %':''};
   }
   const guardaAtual=()=>R.guarda(Object.assign(entrada(true),{selecao:selObj()}));
-  let tm=[],escAte=0;   // escAte: até quando os sub-degraus estão em curso (ms); 0 = nenhum
+  const loteOn=E=>!!E&&E.lote!==false&&typeof window.CH_LOTE_USAVEL==='function'&&window.CH_LOTE_USAVEL();   // v1.10.233: lote só com as chaves indo ao Node-RED e com a rota disponível
+  const tamGrupo=E=>{const g=Math.max(1,Math.round(+E.grupo||1)),real=typeof window.CH_PLC_ATIVO==='function'&&window.CH_PLC_ATIVO();return(real&&!loteOn(E))?Math.min(g,2):g};   // v1.10.234: sem lote e com Node-RED real, no máximo 2 por grupo (fila de ~0,6 s por comando x janela de 2 s)
+  let tm=[],escAte=0,escGer=0,escFila={};   // escGer: geração do plano em curso (Aplicar novo/Abrir TODAS invalidam as cadeias de grupos antigas); escFila: cadeia de grupos por banco (um passo só começa quando o anterior do mesmo banco terminou)   // escAte: até quando os sub-degraus estão em curso (ms); 0 = nenhum
   /** Executa o plano: cada passo clica nas chaves (mesmo caminho do operador). Rechecka a guarda antes de CADA passo. */
   function aplica(){
     {const m=semBancoMsg();if(m){G.msg=m;return desenha()}}   // v1.10.108
     if(patIdx()<0){G.msg='Escolha o patamar (%) antes de aplicar.';return desenha()}
     const g=guardaAtual();if(!g.ok){G.msg=g.mensagem;return desenha()}
     if(T.started&&!T.fim)APL_ET=Math.min(T.et,ETAPAS.length-1);   // v1.10.120: marca o patamar como aplicado (Manual: libera a mãe)
-    planoDe();tm.forEach(clearTimeout);tm=[];
+    planoDe();tm.forEach(clearTimeout);tm=[];escGer++;escFila={};
     {const fs=G.plano&&G.plano.finalSel;if(fs&&fs!==selObj()&&Object.keys(fs).every(k=>(G.sel[k]||[]).length===fs[k].length)){bancosAtivos().forEach(({b})=>{G.sel[b.id]=fs[b.id].slice();if(G.sug[b.id])G.sug[b.id]=fs[b.id].slice()});pinta()}}   // v1.10.106: a seleção final do plano (mesmo total) vira a seleção/tracejado
     const pl=G.plano;if(!pl.passos.length){G.msg='Nada a mudar: as chaves já estão como a seleção.';return desenha()}
     escAte=pl.nSub>1?Date.now()+pl.duracaoS*1000+500:0;
@@ -229,8 +237,21 @@
        const lim=R.limiteKw(+G.kw100,+G.pctLim),idx=c=>off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;let tot=somaKw(cmdDe);
        p.desliga.forEach(c=>{if(cmdDe(idx(c)))tot-=kwEf(idx(c))});p.liga.forEach(c=>{if(!cmdDe(idx(c)))tot+=kwEf(idx(c))});
        if(lim!=null&&tot>lim+1e-9){G.msg='Interrompido: o passo '+(n+1)+' levaria a carga a '+fmtKw(tot)+' kW, acima do limite de segurança de '+fmtKw(lim)+' kW.';try{if(window.devObs)window.devObs.log('bco','sistema','Escalonador: passo interrompido pela guarda (transitório acima do limite)','falha',{passo:n+1,kw:tot,limite:lim})}catch(x){ /* ignorado: o log de desenvolvimento é opcional */ }desenha();return}}
-      p.desliga.forEach(c=>{const i=off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;if(cmdDe(i))clica(c.banco,c.idx)});
-      p.liga.forEach(c=>{const i=off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;if(!cmdDe(i))clica(c.banco,c.idx)});
+      {/* v1.10.234: GRUPOS de chaves (pedido do Reginaldo): o passo NÃO entra chave a chave; entra em grupos de 2 a 3 (G.esc.grupo) por banco, com G.esc.espacoMs de pausa DEPOIS que o PLC confirmou o grupo anterior.
+          Com Node-RED real e a rota /lote, cada grupo é UM comando (CH_LOTE: desliga primeiro, depois liga; tudo ou nada). Sem a rota (fluxo antigo) ou se uma guarda do clique falhar, o grupo vai por cliques (máx. 2 juntos
+          com PLC real) e espera as chaves saírem do envio. Os bancos andam em paralelo; dentro de um banco os grupos andam em fila, inclusive entre passos. Abrir TODAS / novo Aplicar cancelam o que falta (escGer). */
+       const esp=Math.max(0,+G.esc.espacoMs||0),idxDe=c=>off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx,ger=escGer,vivo=()=>ger===escGer;
+       const dorme=ms=>new Promise(r=>tm.push(setTimeout(r,ms)));
+       const clicaGrupo=async itens=>{const idxs=[];itens.forEach(([c,q])=>{const i=idxDe(c);if(!!cmdDe(i)===q)return;if(vivo())clica(c.banco,c.idx);idxs.push(i)});
+         if(typeof window.CH_EM_VOO==='function'){const t0=Date.now();while(vivo()&&window.CH_EM_VOO(idxs)&&Date.now()-t0<12000)await dorme(100)}};
+       const lotaGrupo=async(bid,itens)=>{const lig=[],des=[];itens.forEach(([c,q])=>{const i=idxDe(c);if(!!cmdDe(i)===q)return;(q?lig:des).push(i)});if(!lig.length&&!des.length)return;
+         const ok=await Promise.resolve(window.CH_LOTE(bid,lig,des)).catch(()=>false);if(!ok&&vivo())await clicaGrupo(itens)};
+       const rodaBanco=async(bid,itens)=>{const tam=tamGrupo(G.esc);
+         for(let k=0;k<itens.length&&vivo();k+=tam){const g=itens.slice(k,k+tam);
+           if(loteOn(G.esc))await lotaGrupo(bid,g);else await clicaGrupo(g);
+           if(k+tam<itens.length&&vivo())await dorme(esp)}};
+       const por={};p.desliga.map(c=>[c,false]).concat(p.liga.map(c=>[c,true])).forEach(it=>{(por[it[0].banco]=por[it[0].banco]||[]).push(it)});
+       Object.keys(por).forEach(bid=>{escFila[bid]=(escFila[bid]||Promise.resolve()).then(()=>vivo()?rodaBanco(bid,por[bid]):0).catch(()=>{ /* ignorado: um grupo que falha já avisou na tela; o resto do plano segue */ })})}
       if(n===pl.passos.length-1){G.msg='Aplicado: patamar '+pctAlvo()+' % ('+fmtKw(g2.total)+' kW). Aguarde a confirmação física das chaves.';
         if(window.GRAF_PUB)window.GRAF_PUB.marco('Guiado: '+pctAlvo()+' % → '+fmtKw(g2.total)+' kW')}
       desenha()};
@@ -263,7 +284,7 @@
     return '<div class="pd-sec"><h4>Combustível do gerador</h4><div class="gd-row"><select data-gd="f" data-k="comb" aria-label="Combustível do gerador">'+Object.values(P.PERFIS).map(p=>'<option value="'+p.id+'"'+(p.id===cur.id?' selected':'')+'>'+esc(p.nome)+'</option>').join('')+'</select></div><div class="cat-i">'+esc(cur.resumo)+(P.ehDiesel(cur)?'':' Valores assumidos: confirmar com o datasheet do motor.')+'</div></div>'}
   /** Queda PLANEJADA de carga (etapa sem carga) em degraus, no perfil gas/biometano. Emergencia (DSE, limite) segue pela derrubaTudo(): imediata. */
   function descarregaPerfil(motivo,pf){
-    tm.forEach(clearTimeout);tm=[];escAte=Date.now()+36e5;
+    tm.forEach(clearTimeout);tm=[];escGer++;escFila={};escAte=Date.now()+36e5;
     const lig=[];BANCOS.forEach((b,bi)=>b.chaves.forEach((_,j)=>{const i=off(bi)+j;if(cmdDe(i))lig.push({id:i,kw:kwEf(i)})}));
     const pd=window.PERFIL_COMB.planoDescida(pf,+G.kw100,lig);
     if(!pd.grupos.length){escAte=0;G.msg=motivo;desenha();return}
@@ -273,8 +294,17 @@
     G.msg=motivo+' Descida em '+pd.grupos.length+' etapa(s) ('+pf.nome+').';if(typeof msgGer==='function')msgGer(G.msg,12000);desenha();
   }
   function derrubaTudo(motivo){
-    tm.forEach(clearTimeout);tm=[];escAte=0;
-    BANCOS.forEach((b,bi)=>b.chaves.forEach((_,j)=>{const i=off(bi)+j;if(cmdDe(i)){const t=document.querySelector('#bancos .tile[data-i="'+i+'"]');if(t)t.click()}}));
+    tm.forEach(clearTimeout);tm=[];escGer++;escFila={};escAte=0;
+    /* v1.10.235 (BUG-20261201-RH3K): com o PLC real a abertura é URGENTE (CH_ABRE_URGENTE): ignora chave "em envio", cancela ligar que ainda esperava na fila e inclui as chaves LIGADAS (feedback) e as de estado INCERTO (comando deu 504),
+       não só as comandadas. Sem PLC (Demo local), banco sem PLC ou se a rota devolver false, segue o clique de sempre (só as comandadas, porque o clique alterna). */
+    const real=typeof window.CH_ABRE_URGENTE==='function'&&typeof window.CH_PLC_ATIVO==='function'&&window.CH_PLC_ATIVO();
+    BANCOS.forEach((b,bi)=>{
+      const clica=[],urg=[];
+      b.chaves.forEach((_,j)=>{const i=off(bi)+j;if(cmdDe(i))clica.push(i);if(cmdDe(i)||ligDe(i)||incertaCh(i))urg.push(i)});
+      const porClique=lista=>lista.forEach(i=>{const t=document.querySelector('#bancos .tile[data-i="'+i+'"]');if(t)t.click()});
+      if(real&&!b.semPlc&&urg.length)Promise.resolve(window.CH_ABRE_URGENTE(b.id,urg)).then(ok=>{if(!ok)porClique(clica)},()=>porClique(clica));
+      else porClique(clica);
+    });
     G.msg=motivo;if(typeof msgGer==='function')msgGer(motivo,12000);desenha();
   }
   /* ---- Rodar ensaio (v1.9.90): FB mãe virtual. O módulo só decide; AQUI ficam os braços (adaptadores) do medidor. ---- */
@@ -295,7 +325,7 @@
     limpaPrevia:()=>{previaEt=null;sugere()},limpaTracejado:()=>{G.sug=sugVazio();pinta()},
     aplica:()=>{previaEt=null;aplica()},duracaoPlanoS:()=>G.plano?+G.plano.duracaoS||0:0,descarrega:m=>{const pf=perfilAtual();if(pf&&pf.descida)descarregaPerfil(m,pf);else derrubaTudo(m);G.sug=sugVazio();G.sel=Object.fromEntries(BANCOS.map(b=>[b.id,[]]));bancosAtivos().forEach(({b})=>{G.sel[b.id]=b.chaves.map(()=>false)});pinta()},derruba:m=>{derrubaTudo(m);G.sug=sugVazio();G.sel=Object.fromEntries(BANCOS.map(b=>[b.id,[]]));bancosAtivos().forEach(({b})=>{G.sel[b.id]=b.chaves.map(()=>false)});pinta()},
     extra:()=>{const m=window.DADOS_MODELO||{};return{pctLim:+G.pctLim,degrauKw:degrauKw(),pausaS:T.started?0:+G.pausa,tolDseS:+G.tolDseS,
-      escSig:JSON.stringify([G.esc.ativo,G.esc.ligaAntes,G.esc.janelaS,G.esc.pausaSubS,G.esc.sobrePts,G.esc.trechos.map(x=>x.passos),G.comb]),subTxt:(()=>{const p=pctsIntermediarios();return p.length?p.join(' → ')+' → '+pctAlvo()+' %':'sem sub-degraus'})(),
+      escSig:JSON.stringify([G.esc.ativo,G.esc.ligaAntes,G.esc.janelaS,G.esc.pausaSubS,G.esc.lote,G.esc.grupo,G.esc.espacoMs,G.esc.sobrePts,G.esc.trechos.map(x=>x.passos),G.comb]),subTxt:(()=>{const p=pctsIntermediarios();return p.length?p.join(' → ')+' → '+pctAlvo()+' %':'sem sub-degraus'})(),
       menorChaveKw:Math.min(...bancosAtivos().flatMap(({b,bi})=>b.chaves.map((_,j)=>(DIS[off(bi)+j]||!bkLiberado(b.id))?Infinity:kwEf(off(bi)+j)))),
       nHabil:bancosAtivos().reduce((s,{b,bi})=>s+b.chaves.filter((_,j)=>!DIS[off(bi)+j]&&bkLiberado(b.id)).length,0),
       kwMed:MED.kw,vMed:MED.va,hzMed:MED.hz,kva:m.kVA,V:m.V,Hz:m.Hz,acion:Object.fromEntries(BANCOS.map(b=>[b.id,(RD[b.id].acion||[]).reduce((a,x)=>a+(x||0),0)]))}},
@@ -380,6 +410,7 @@
   /* ---- Tabela de potência (v1.9.89): consulta. Regra (260 kVA x 0,8 = 208 kW = 110 % -> 100 % = 189 = kW_xml do catálogo): 110 % = 100 % x 1,1;
          30/50/107 % são frações do 100 %. Dados: catálogo DSE 60 Hz. NÃO comanda nada. ---- */
   const TABPOT=[[9,[9.3,12.5,15.5]],[11,[15.5]],[13,[14]],[15,[15,17]],[16,[22]],[18,[25]],[20,[27,27.5]],[23,[25]],[24,[33]],[25,[27,30]],[26,[29,36]],[27,[30]],[29,[40]],[32,[40]],[35,[48]],[36,[40]],[38,[42,53]],[39,[53]],[40,[40,44,55]],[47,[65]],[50,[55]],[52,[57]],[54,[75]],[55,[75]],[58,[80]],[62,[68,85]],[69,[95]],[73,[100]],[75,[94]],[76,[94]],[80,[100,110]],[84,[92]],[87,[120]],[91,[100,120,125]],[94,[100,130]],[98,[135]],[102,[140]],[104,[143]],[108,[135]],[109,[120,150,225]],[116,[160]],[124,[136,170]],[132,[165]],[138,[190]],[145,[170,200]],[156,[215]],[164,[225]],[172,[215]],[189,[260]],[200,[275]],[221,[305]],[229,[315]],[233,[320]],[247,[340]],[249,[343]],[251,[343]],[254,[350]],[258,[355]],[262,[360]],[280,[350]],[282,[353]],[291,[400]],[318,[438]],[327,[450]],[331,[415]],[332,[415]],[334,[500]],[364,[500]],[366,[504]],[378,[520]],[400,[550]],[404,[504]],[407,[560]],[411,[565]],[454,[625]],[455,[625]],[458,[630]],[473,[650]],[487,[670]],[492,[615]],[494,[680]],[495,[680]],[496,[620]],[524,[720]],[545,[750]],[560,[770]],[582,[800]],[727,[1000]],[800,[1100]],[909,[1250]],[945,[1300]],[1047,[1440]],[1091,[1500]],[1358,[1698]],[1364,[1875]],[1418,[1950]],[1571,[2160]],[1818,[2500]],[2393,[3291]]];   // [kW placa, [kVA dos modelos]]
+  window.TABPOT=TABPOT;   // v1.10.242: o 'Ensaio reduzido' do Teste de chaves usa a MESMA lista de modelos da Tabela de potência (só leitura)
   function abreTabPot(){
     const d=$('dlgTabPot'),c=$('tpCorpo');if(!d||!c)return;
     const m=window.DADOS_MODELO,placa=m&&+m.kW>0?+m.kW:(+G.kw100>0?+G.kw100:0);
@@ -504,6 +535,9 @@
       '<label title="Liga as chaves novas ANTES de tirar as que não servem mais, para a carga nunca cair no meio da subida."><input data-gd="e" data-k="ligaAntes" type="checkbox"'+(E.ligaAntes?' checked':'')+' style="width:auto"> Ligar antes, desligar depois</label>'+
       '<label title="Tempo entre ligar as chaves novas e desligar as antigas.">Janela ligar→desligar (s) <input data-gd="e" data-k="janelaS" type="number" step="0.5" min="0" value="'+E.janelaS+'"></label>'+
       '<label title="Tempo entre um sub-degrau e o próximo.">Pausa entre sub-degraus (s) <input data-gd="e" data-k="pausaSubS" type="number" step="0.5" min="0" value="'+E.pausaSubS+'"></label>'+
+      '<label title="Um comando por banco e por passo (rota /lote do Node-RED: chaves-56 a partir da v3.13, chaves-400 a partir da v3.12). Com Node-RED mais antigo o medidor volta sozinho a comandar chave a chave."><input data-gd="e" data-k="lote" type="checkbox"'+(E.lote?' checked':'')+' style="width:auto"> Comando em lote (1 por banco)</label>'+
+      '<label title="Quantas chaves entram juntas num mesmo grupo (2 a 3 é o recomendado). 1 = chave a chave. Com Node-RED antigo (sem o comando em lote) o medidor usa no máximo 2.">Chaves por grupo <input data-gd="e" data-k="grupo" type="number" step="1" min="1" max="8" value="'+E.grupo+'"></label>'+
+      '<label title="Pausa entre um grupo e o próximo, contada depois que o PLC confirmou o grupo anterior. O Patamar espera esse tempo antes de entrar com as próximas chaves.">Tempo entre grupos (ms) <input data-gd="e" data-k="espacoMs" type="number" step="100" min="0" value="'+E.espacoMs+'"></label>'+
       '<label title="Enquanto as chaves antigas e as novas estão ligadas juntas, a carga pode passar do nível do sub-degrau em no máximo estes pontos percentuais. Passou disso: aquele sub-degrau troca as chaves no mesmo instante.">Sobreposição máx. (pts) <input data-gd="e" data-k="sobrePts" type="number" step="0.5" min="0" value="'+E.sobrePts+'"></label>'+tr+'</div>';
   }
   /** Desenha a sugestão (borda tracejada) nas chaves do card Cargas. */

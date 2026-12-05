@@ -1,0 +1,376 @@
+[
+    {
+        "id": "dpb_ru_tab",
+        "type": "tab",
+        "label": "Diag perda de bit (real, unica) v0.2",
+        "disabled": false,
+        "info": "v0.2 (03/12/2026) - DIAGNOSTICO da perda de ~7 % do 1o envio de um bit. Roda no PC BT2 (bancada) com o banco sem uso e a carga DESACOPLADA; nao rodar durante ensaio. Importe SO esta aba e apague ao terminar (o `s7 in` le o PLC o tempo todo).\n\nAlvo: DB3000 X0.0..X1.7 (CbLigar1..16 REAIS: o programa do PLC esta ativo; carga DESACOPLADA).\nConexao: escrita e leitura na MESMA conexao S7 (como a producao).\n\nFluxo de uso: POST /api/diag/perda-bit/real-unica/iniciar (corpo JSON opcional: n, intervaloMs, jitterMs, janelaMs, padrao um_bit|mesmo_byte|bytes_diferentes, byte, bit, rotulo) -> GET .../status -> GET .../csv?tipo=escritas e ?tipo=leituras -> python3 analisa_perda_bit_v0.2.py.\nRoteiro e leitura dos resultados: docs/bt2/ensaio/diag_perda_bit_roteiro_v0.2.md."
+    },
+    {
+        "id": "dpb_ru_nota",
+        "type": "comment",
+        "z": "dpb_ru_tab",
+        "x": 200,
+        "y": 40,
+        "name": "Diag perda de bit (real, unica) v0.2 - PC BT2, carga DESACOPLADA - leia o info (icone i)",
+        "info": "v0.2 (03/12/2026) - DIAGNOSTICO da perda de ~7 % do 1o envio de um bit. Roda no PC BT2 (bancada) com o banco sem uso e a carga DESACOPLADA; nao rodar durante ensaio. Importe SO esta aba e apague ao terminar (o `s7 in` le o PLC o tempo todo).\n\nAlvo: DB3000 X0.0..X1.7 (CbLigar1..16 REAIS: o programa do PLC esta ativo; carga DESACOPLADA).\nConexao: escrita e leitura na MESMA conexao S7 (como a producao).\n\nFluxo de uso: POST /api/diag/perda-bit/real-unica/iniciar (corpo JSON opcional: n, intervaloMs, jitterMs, janelaMs, padrao um_bit|mesmo_byte|bytes_diferentes, byte, bit, rotulo) -> GET .../status -> GET .../csv?tipo=escritas e ?tipo=leituras -> python3 analisa_perda_bit_v0.2.py.\nRoteiro e leitura dos resultados: docs/bt2/ensaio/diag_perda_bit_roteiro_v0.2.md.",
+        "wires": []
+    },
+    {
+        "id": "dpb_ru_ep_w",
+        "type": "s7 endpoint",
+        "name": "PLC de Ensaio (1515) - escrita",
+        "cycletime": "200",
+        "info": "Conexao S7 de ESCRITA do diagnostico. Endereco vem da variavel PLC_IP.",
+        "transport": "iso-on-tcp",
+        "address": "${PLC_IP}",
+        "port": "102",
+        "rack": "0",
+        "slot": "1",
+        "localtsaphi": "01",
+        "localtsaplo": "00",
+        "remotetsaphi": "01",
+        "remotetsaplo": "00",
+        "connmode": "rack-slot",
+        "adapter": "",
+        "busaddr": "2",
+        "timeout": "2000",
+        "vartable": [
+            {
+                "name": "b0_0",
+                "addr": "DB3000,X0.0"
+            },
+            {
+                "name": "b0_1",
+                "addr": "DB3000,X0.1"
+            },
+            {
+                "name": "b0_2",
+                "addr": "DB3000,X0.2"
+            },
+            {
+                "name": "b0_3",
+                "addr": "DB3000,X0.3"
+            },
+            {
+                "name": "b0_4",
+                "addr": "DB3000,X0.4"
+            },
+            {
+                "name": "b0_5",
+                "addr": "DB3000,X0.5"
+            },
+            {
+                "name": "b0_6",
+                "addr": "DB3000,X0.6"
+            },
+            {
+                "name": "b0_7",
+                "addr": "DB3000,X0.7"
+            },
+            {
+                "name": "b1_0",
+                "addr": "DB3000,X1.0"
+            },
+            {
+                "name": "b1_1",
+                "addr": "DB3000,X1.1"
+            },
+            {
+                "name": "b1_2",
+                "addr": "DB3000,X1.2"
+            },
+            {
+                "name": "b1_3",
+                "addr": "DB3000,X1.3"
+            },
+            {
+                "name": "b1_4",
+                "addr": "DB3000,X1.4"
+            },
+            {
+                "name": "b1_5",
+                "addr": "DB3000,X1.5"
+            },
+            {
+                "name": "b1_6",
+                "addr": "DB3000,X1.6"
+            },
+            {
+                "name": "b1_7",
+                "addr": "DB3000,X1.7"
+            }
+        ]
+    },
+    {
+        "id": "dpb_ru_in_ini",
+        "type": "http in",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 100,
+        "name": "POST /api/diag/perda-bit/real-unica/iniciar",
+        "url": "/api/diag/perda-bit/real-unica/iniciar",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "info": "Inicia a rodada (corpo JSON opcional). Responde 202 na hora; a rodada segue em segundo plano. 409 se ja houver uma rodando.\n\n**Envia para:** roda a rodada",
+        "wires": [
+            [
+                "dpb_ru_in_ini_f"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_ini_f",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 100,
+        "name": "roda a rodada",
+        "func": "// POST iniciar: dispara a rodada em segundo plano e responde 202 na hora. Escreve 1 bit por vez (um pedido S7 por bit, como a producao).\nconst NB = 2;\nconst R0 = flow.get('dpb_run');\nif (R0 && R0.rodando) { msg.statusCode = 409; msg.payload = { erro: 'ja existe uma rodada em andamento (POST .../parar para interromper)' }; return [null, msg]; }\nconst P = (msg.payload && typeof msg.payload === 'object') ? msg.payload : {};\nconst num = (v, d, mn, mx) => { v = Number(v); if (!isFinite(v)) v = d; return Math.min(mx, Math.max(mn, Math.round(v))); };\nconst cfg = {\n  n: num(P.n, 100, 1, 2000), intervaloMs: num(P.intervaloMs, 3000, 200, 20000), jitterMs: num(P.jitterMs, 250, 0, 2000), janelaMs: num(P.janelaMs, 2000, 300, 10000),\n  padrao: ['um_bit', 'mesmo_byte', 'bytes_diferentes'].includes(P.padrao) ? P.padrao : 'um_bit', byte: num(P.byte, 0, 0, NB - 1), bit: num(P.bit, 0, 0, 7),\n  rotulo: String(P.rotulo || '').replace(/[^\\w.\\-]/g, '_').slice(0, 40)\n};\nconst nome = (b, i) => 'b' + b + '_' + i;\nconst vars = []; for (let b = 0; b < NB; b++) for (let i = 0; i < 8; i++) vars.push(nome(b, i));\nlet seq = [];\nif (cfg.padrao === 'um_bit') seq = [nome(cfg.byte, cfg.bit)];\nelse if (cfg.padrao === 'mesmo_byte') for (let i = 0; i < 8; i++) seq.push(nome(cfg.byte, i));\nelse for (let b = 0; b < NB; b++) seq.push(nome(b, cfg.bit));\nconst R = { rodando: true, parar: false, cfg, vars, alvo: 'real', conexao: 'unica', escritas: [], leituras: [], erros: [], t0: null, fim: null, resumo: null };\nflow.set('dpb_run', R);\nmsg.statusCode = 202; msg.payload = { ok: true, cfg, escritasPrevistas: cfg.n, duracaoEstimadaS: Math.round(cfg.n * (cfg.intervaloMs + cfg.jitterMs / 2) / 1000) };\nnode.send([null, msg]);\n\nconst sleep = ms => new Promise(r => setTimeout(r, ms));\nconst pct = (a, p) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };\nconst resumir = () => {\n  const cont = () => ({ n: 0, ok_1a: 0, ok_tarde: 0, perdida: 0, voltou: 0, sem_leitura: 0, erro_escrita: 0 });\n  const tot = cont(), porBit = {}, porAlvo = { ligar: cont(), desligar: cont() }, tOk = [];\n  R.escritas.forEach((w, k) => {\n    const col = vars.indexOf(w.nome); let nx = Infinity;\n    for (let j = k + 1; j < R.escritas.length; j++) if (R.escritas[j].nome === w.nome) { nx = R.escritas[j].t; break; }\n    const tFim = Math.min(w.t + cfg.janelaMs, nx), rs = R.leituras.filter(r => r.t > w.t && r.t <= tFim);\n    const er = R.erros.find(e => e.i === w.i);\n    let c;\n    if (er) { c = 'erro_escrita'; w.erro = er.msg; }\n    else if (!rs.length) c = 'sem_leitura';\n    else {\n      const ok = rs.findIndex(r => r.v[col] === w.alvo);\n      if (ok < 0) c = 'perdida';\n      else { w.tOkMs = rs[ok].t - w.t; tOk.push(w.tOkMs); c = rs.slice(ok).some(r => r.v[col] !== w.alvo) ? 'voltou' : (ok === 0 ? 'ok_1a' : 'ok_tarde'); }\n    }\n    w.classe = c; w.nLeituras = rs.length;\n    const chave = w.nome, A = w.alvo ? 'ligar' : 'desligar';\n    for (const o of [tot, porAlvo[A], (porBit[chave] = porBit[chave] || cont())]) { o.n++; o[c]++; }\n  });\n  return { total: tot, porAlvo, porBit, tOkMs: { p50: pct(tOk, 0.5), p95: pct(tOk, 0.95), max: tOk.length ? Math.max(...tOk) : null }, taxaPerdidaPct: tot.n ? Math.round(1000 * (tot.perdida + tot.voltou) / tot.n) / 10 : null };\n};\n\n// fase 0: zera os bits do padrao e espera assentar (nao conta)\nconst cur = {}; for (const nm of seq) { cur[nm] = false; node.send([{ variable: nm, payload: false, _dpbi: -1 }, null]); await sleep(120); }\nawait sleep(1500); R.leituras = []; R.erros = []; R.t0 = Date.now();\nfor (let i = 0; i < cfg.n && !R.parar; i++) {\n  const nm = seq[i % seq.length], v = !cur[nm]; cur[nm] = v;\n  R.escritas.push({ i, nome: nm, alvo: v ? 1 : 0, t: Date.now() });\n  node.send([{ variable: nm, payload: v, _dpbi: i }, null]);\n  await sleep(cfg.intervaloMs + Math.floor(Math.random() * (cfg.jitterMs + 1)));\n}\nawait sleep(cfg.janelaMs);\nR.rodando = false; R.fim = Date.now(); R.resumo = resumir();\nnode.status({ fill: 'green', shape: 'dot', text: 'fim: perda ' + R.resumo.taxaPerdidaPct + ' % de ' + R.resumo.total.n });\nreturn null;",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Sequencia: zera os bits do padrao -> escreve 1 bit por vez (alternando 1/0), um pedido S7 por bit, intervalo + jitter aleatorio (varia a fase em relacao ao ciclo do PLC) -> fecha a janela -> calcula o resumo.\n**Saida 1:** s7 out. **Saida 2:** resposta HTTP.",
+        "wires": [
+            [
+                "dpb_ru_s7_w"
+            ],
+            [
+                "dpb_ru_r_json"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_s7_w",
+        "type": "s7 out",
+        "z": "dpb_ru_tab",
+        "x": 700,
+        "y": 100,
+        "endpoint": "dpb_ru_ep_w",
+        "variable": "",
+        "name": "escreve 1 bit",
+        "info": "Grava 1 bit (msg.variable, msg.payload). Erros vao para o no catch.",
+        "wires": []
+    },
+    {
+        "id": "dpb_ru_r_json",
+        "type": "http response",
+        "z": "dpb_ru_tab",
+        "x": 900,
+        "y": 160,
+        "name": "resposta JSON",
+        "statusCode": "",
+        "headers": {
+            "Content-Type": "application/json"
+        },
+        "info": "Devolve a resposta HTTP ao chamador.",
+        "wires": []
+    },
+    {
+        "id": "dpb_ru_in_st",
+        "type": "http in",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 220,
+        "name": "GET /api/diag/perda-bit/real-unica/status",
+        "url": "/api/diag/perda-bit/real-unica/status",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "info": "Progresso e resumo da rodada.\n\n**Envia para:** status",
+        "wires": [
+            [
+                "dpb_ru_in_st_f"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_st_f",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 220,
+        "name": "status",
+        "func": "const R = flow.get('dpb_run');\nif (!R) { msg.payload = { rodando: false, mensagem: 'nenhuma rodada ainda' }; return msg; }\nconst ult = flow.get('dpb_ultLeitura');\nmsg.payload = { rodando: R.rodando, feitas: R.escritas.length, previstas: R.cfg.n, alvo: R.alvo, conexao: R.conexao, cfg: R.cfg, leituras: R.leituras.length,\n  ultimaLeituraHaMs: ult ? Date.now() - ult : null, erros: R.erros.length, resumo: R.resumo };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Le o estado da rodada no contexto do fluxo.",
+        "wires": [
+            [
+                "dpb_ru_r_json"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_pa",
+        "type": "http in",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 280,
+        "name": "POST /api/diag/perda-bit/real-unica/parar",
+        "url": "/api/diag/perda-bit/real-unica/parar",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "info": "Interrompe a rodada apos o passo atual.\n\n**Envia para:** parar",
+        "wires": [
+            [
+                "dpb_ru_in_pa_f"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_pa_f",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 280,
+        "name": "parar",
+        "func": "const R = flow.get('dpb_run');\nif (R && R.rodando) { R.parar = true; msg.payload = { ok: true, mensagem: 'parando: termina o passo atual e fecha a janela' }; }\nelse msg.payload = { ok: false, mensagem: 'nao ha rodada em andamento' };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Marca parar=true.",
+        "wires": [
+            [
+                "dpb_ru_r_json"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_csv",
+        "type": "http in",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 340,
+        "name": "GET /api/diag/perda-bit/real-unica/csv",
+        "url": "/api/diag/perda-bit/real-unica/csv",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "info": "CSV da rodada: ?tipo=escritas (uma linha por escrita com a classe) ou ?tipo=leituras (todas as leituras do PLC com o instante).\n\n**Envia para:** csv",
+        "wires": [
+            [
+                "dpb_ru_in_csv_f"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_csv_f",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 340,
+        "name": "monta csv",
+        "func": "// GET .../csv?tipo=escritas|leituras\nconst R = flow.get('dpb_run');\nif (!R || !R.fim) { msg.statusCode = 409; msg.headers = { 'Content-Type': 'application/json' }; msg.payload = { erro: 'rodada ainda nao terminou (GET .../status)' }; return msg; }\nconst tipo = (msg.req && msg.req.query && msg.req.query.tipo) || 'escritas';\nconst iso = t => new Date(t).toISOString();\nlet L = [];\nif (tipo === 'leituras') {\n  L.push(['tMs', 'iso'].concat(R.vars).join(','));\n  for (const r of R.leituras) L.push([r.t - R.t0, iso(r.t)].concat(r.v).join(','));\n} else {\n  L.push('i,nome,byte,bit,alvo,tMs,iso,classe,tOkMs,nLeituras,erro,alvo_banco,conexao,padrao,intervaloMs,rotulo');\n  for (const w of R.escritas) { const m = /^b(\\d+)_(\\d)$/.exec(w.nome);\n    L.push([w.i, w.nome, m[1], m[2], w.alvo, w.t - R.t0, iso(w.t), w.classe || '', w.tOkMs == null ? '' : w.tOkMs, w.nLeituras || 0, (w.erro || '').replace(/,/g, ';'), R.alvo, R.conexao, R.cfg.padrao, R.cfg.intervaloMs, R.cfg.rotulo].join(',')); }\n}\nmsg.headers = { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename=\"diag_perda_bit_' + R.alvo + '_' + R.conexao + '_' + tipo + '.csv\"' };\nmsg.payload = L.join('\\n') + '\\n'; return msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Monta o CSV com o cabecalho e o nome do arquivo.",
+        "wires": [
+            [
+                "dpb_ru_r_csv"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_r_csv",
+        "type": "http response",
+        "z": "dpb_ru_tab",
+        "x": 900,
+        "y": 340,
+        "name": "resposta CSV",
+        "statusCode": "",
+        "headers": {},
+        "info": "Devolve a resposta HTTP ao chamador.",
+        "wires": []
+    },
+    {
+        "id": "dpb_ru_s7_r",
+        "type": "s7 in",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 440,
+        "endpoint": "dpb_ru_ep_w",
+        "mode": "all",
+        "variable": "",
+        "diff": false,
+        "name": "le o DB de teste (todas)",
+        "info": "Le todas as variaveis do diagnostico (modo all) na conexao de escrita (mesma conexao). Cada leitura vai para o no de coleta.",
+        "wires": [
+            [
+                "dpb_ru_coleta"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_coleta",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 440,
+        "name": "guarda a leitura",
+        "func": "// cada leitura do PLC: guarda o instante e o valor de TODOS os bits do DB de teste (so enquanto a rodada esta ativa)\nconst p = msg.payload;\nif (!p || typeof p !== 'object') return null;\nflow.set('dpb_ultLeitura', Date.now());\nconst R = flow.get('dpb_run');\nif (R && R.rodando && R.vars && R.leituras.length < 200000) R.leituras.push({ t: Date.now(), v: R.vars.map(k => (p[k] ? 1 : 0)) });\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Guarda instante + valor de todos os bits enquanto a rodada esta ativa (ate 200 mil linhas).",
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "dpb_ru_catch",
+        "type": "catch",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 520,
+        "name": "erro de escrita",
+        "scope": [
+            "dpb_ru_s7_w"
+        ],
+        "uncaught": false,
+        "info": "Captura erro explicito do no S7 de escrita.",
+        "wires": [
+            [
+                "dpb_ru_erro"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_erro",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 520,
+        "name": "registra o erro",
+        "func": "// erro EXPLICITO de escrita do no S7 (timeout, recusa): fica ligado ao passo pelo _dpbi. Diferente de \"perdida\" (sem erro, bit nao ficou).\nconst R = flow.get('dpb_run');\nif (R && msg._dpbi !== undefined) R.erros.push({ i: msg._dpbi, t: Date.now(), msg: String((msg.error && msg.error.message) || 'erro') });\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Liga o erro ao passo (_dpbi) da rodada.",
+        "wires": [
+            []
+        ]
+    }
+]

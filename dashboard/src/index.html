@@ -557,6 +557,57 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
   <div class="jt livre"><span>🧭 Detalhes do Patamar</span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
   <div class="jb" id="dlgPatDetCp"></div>
 </dialog>
+<dialog id="dlgTesteChv" class="jan livre" data-nofora style="--w:849px">
+  <div class="jt livre"><span><span class="tcicon" aria-hidden="true"><svg viewBox="0 0 26 26" focusable="false"><circle class="tchalo" cx="13" cy="14" r="12" fill="#7fd1ff"/><circle cx="5" cy="14" r="2.4" fill="#fff"/><circle cx="21" cy="14" r="2.4" fill="#fff"/><line class="tcalav" x1="5" y1="14" x2="21" y2="14" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M13 3v4M9 5h8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></span>Teste de acionamento das chaves<span class="tcest" id="tcEstado">■ parado</span></span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
+  <div class="jb">
+    <div class="tcav">⚠ <b>Liga e desliga chaves reais</b> · só DEMO + PLC · carga de potência DESACOPLADA <span class="ibub" tabindex="0" data-tip="Para cada banco escolhido: confere que o banco está ligado (Ligar banco, seletora em Auto) e com todas as chaves abertas; liga um grupo de chaves, mede quanto o fluxo, o PLC do 1515 e o ET200 levam para responder, desliga, pausa e repete com os outros tamanhos. Se uma chave falha (504), espera a quarentena, repete só essa chave e reabre tudo. No fim abre tudo de novo. Parar teste interrompe e abre tudo. O relatório (.md), os dados (.json) e a tabela (.csv) saem em Exportar; cada passo também vai para o log de desenvolvimento (card bco.TST).">i</span></div>
+    <div class="tcrow"><span class="tcl">Bancos</span><div class="tcg" id="tcBancos"></div></div>
+    <div class="tcrow"><span class="tcl">Teste</span>
+      <div class="tcpre" role="radiogroup" aria-label="Tipo de teste">
+        <label class="tcp" title="Rápido: grupos de 1, 2, 4 e 8 chaves, lote e rajada, 2 repetições. Para ver o problema logo."><input type="radio" name="tcp" value="rapido" checked><b>⚡ Rápido</b></label>
+        <label class="tcp" title="Completo: todos os tamanhos (1 a 5, 8 e todas), lote e rajada, 2 repetições. Leva bem mais tempo."><input type="radio" name="tcp" value="completo"><b>🔬 Completo</b></label>
+        <label class="tcp" title="Validação: o que o Patamar usa (lote; grupos de 1, 3 e 8), 10 repetições. Aprovado = nenhum comando perdido e nenhum 504; as reescritas do fluxo são contadas."><input type="radio" name="tcp" value="validacao"><b>✅ Validação</b></label>
+        <label class="tcp" title="Ensaio reduzido: escolhe um MODELO de gerador (lista da Tabela de potência), calcula os patamares 30/50/100/107 % e comuta as chaves de verdade, só que com poucos segundos por patamar. Confere a comutação e o cálculo do degrau. Avanço Automático ou Manual (você clica Aplicar patamar)."><input type="radio" name="tcp" value="red"><b>📐 Ensaio reduzido</b></label>
+        <label class="tcp" title="Personalizado: você escolhe os tamanhos, os modos e os tempos."><input type="radio" name="tcp" value="pers"><b>⚙ Personalizado</b></label>
+      </div>
+    </div>
+    <div class="tcdet" id="tcDet" hidden>
+      <div class="tcrow"><span class="tcl">Grupo</span><div class="tcg" id="tcTam"></div></div>
+      <div class="tcrow"><span class="tcl">Modo</span><div class="tcg" id="tcModos"></div></div>
+      <div class="tcn"><label>Repetições <input id="tcRep" type="number" min="1" max="20" step="1" value="2"></label><label>Tempo ligadas (ms) <input id="tcHold" type="number" min="0" step="100" value="1000"></label><label>Pausa entre passos (ms) <input id="tcPausa" type="number" min="0" step="500" value="1000"></label></div>
+    </div>
+    <div class="tcdet" id="tcRed" hidden>
+      <div class="tcrow"><span class="tcl">Modelo</span><select id="tcModelo" aria-label="Modelo do gerador (lista da Tabela de potência)"></select><button type="button" class="bt s" id="tcPior" title="Escolhe o modelo e o patamar que usam MAIS chaves nos bancos marcados (pior caso de comutação)">⭐ Pior caso</button></div>
+      <div class="tcrow"><span class="tcl">Patamares</span><div class="tcg" id="tcPats"></div></div>
+      <div class="tcrow"><span class="tcl">Avanço</span><div class="tcg" id="tcAvanco"><label><input type="radio" name="tcav" value="A" checked> Automático</label><label><input type="radio" name="tcav" value="M"> Manual (clique em Aplicar patamar)</label></div></div>
+      <div class="tcn"><label>Segundos por patamar <input id="tcRedSeg" type="number" min="1" max="600" step="1" value="5"></label><label>Degrau máx. (% do kW a 100 %) <input id="tcDegPct" type="number" min="5" max="110" step="5" value="30"></label><label>Tolerância ± kW <input id="tcTolKw" type="number" min="0.5" max="50" step="0.5" value="3" title="Quanto o kW ligado pode diferir do alvo do patamar. As chaves tem 3 a 50 kW: com poucas chaves pequenas sobrando o erro minimo possivel passa de 2 kW. Ajuste aqui conforme o teste."></label></div>
+      <div class="tcprev" id="tcPrev" aria-live="polite"></div>
+    </div>
+    <div class="tcplano" id="tcPlano" aria-live="polite"></div>
+    <div class="tcn tcacao"><label class="tcav2"><input type="checkbox" id="tcDesac"> <span>Carga <b>DESACOPLADA</b></span></label><button type="button" class="bt p" id="tcIni">Iniciar teste</button><button type="button" class="bt p" id="tcAplica" hidden title="Manual: aplica o patamar mostrado (liga as chaves do plano)">▶ Aplicar patamar</button><button type="button" class="bt s" id="tcPara" disabled>Parar</button><button type="button" class="bt s" id="tcExp" disabled>Exportar ▾</button></div>
+    <div class="tcst" id="tcStatus" role="status"></div>
+    <div class="tcvis" id="tcVis" aria-label="Acompanhamento visual do teste"></div>
+    <div class="tctw"><table id="tcTab"><thead><tr><th>#</th><th>Banco</th><th>Modo</th><th>Chaves</th><th>Ação</th><th>Rep</th><th>HTTP</th><th>Cmd ms</th><th>PLC cb ms</th><th>ET200 ms</th><th>Reesc.</th><th>Resultado</th></tr></thead><tbody></tbody></table></div>
+    <div id="tcResumo"></div>
+  </div>
+</dialog>
+
+<dialog id="dlgPatPlc" class="jan livre" data-nofora style="--w:780px">
+  <div class="jt livre"><span>🧠 PATAMAR CONDUZIDO PELO PLC <span class="tcest" id="ppEstado">—</span></span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
+  <div class="jb">
+    <div class="tcav">⚠ <b>O PLC liga e desliga chaves reais</b> quando ativo · carga de potência DESACOPLADA nos testes <span class="ibub" tabindex="0" data-tip="O Patamar passa a ser conduzido pelo PLC: você escolhe as chaves e o PLC liga em grupos, com tempo entre eles, confere o retorno do ET200 e mostra o resultado. Manual = só executa quando você clica Aplicar. Auto = executa sozinho. Desabilitar uma chave abre na hora. Com o Patamar ativo, o Node-RED recusa LIGAR chave por fora (409); desligar continua permitido.">ⓘ</span></div>
+    <div class="pprow"><span class="ppl">Banco</span><div class="ppg" id="ppBancos"></div><span class="ppvida" id="ppVida" title="Batimento do PLC (vida)">●</span><span class="ppmut" id="ppLido"></span></div>
+    <div class="pprow"><span class="ppl">PLC</span><label class="ppck"><input type="checkbox" id="ppConf"> Confirmo: carga <b>DESACOPLADA</b></label><label class="ppck"><input type="checkbox" id="ppAtivo" disabled> PLC conduz o Patamar</label>
+      <span class="ppl">Modo</span><div class="ppg"><label class="ppck"><input type="radio" name="ppModo" value="manual" checked> Manual</label><label class="ppck"><input type="radio" name="ppModo" value="auto"> Auto</label></div></div>
+    <div class="ppchv" id="ppChaves" role="group" aria-label="Chaves do banco: clique para escolher"></div>
+    <div class="ppleg">tracejada = no plano · âmbar = comandada (cb) · verde = confirmada (sb) · vermelha = falha · cinza riscada = desabilitada · contorno azul = sua seleção ainda não enviada</div>
+    <div class="ppn"><button type="button" class="bt s" id="ppEnvia">Enviar seleção</button><button type="button" class="bt p" id="ppAplica">Aplicar</button><button type="button" class="bt s" id="ppRearma">Rearmar falha</button><span class="ppkw" id="ppKw"></span></div>
+    <details class="ppdet"><summary>Parâmetros</summary><div class="ppn"><label>Grupo <input id="ppGrupo" type="number" min="1" max="8" value="3"></label><label>Espaço (ms) <input id="ppEspaco" type="number" min="0" step="100" value="1000"></label>
+      <label>kW por passo (0 = sem limite) <input id="ppKwPasso" type="number" min="0" step="1" value="0"></label><label>kW total (0 = sem limite) <input id="ppKwTotal" type="number" min="0" step="1" value="0"></label><button type="button" class="bt s" id="ppParams">Enviar parâmetros</button></div></details>
+    <div class="ppmsg" id="ppMsg" role="status"></div>
+  </div>
+</dialog>
+
 <dialog id="dlgTabPot" class="jan livre" data-nofora style="--w:640px">
   <div class="jt livre"><span>📋 Tabela de potência (60 Hz)</span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
   <div class="jb" id="tpCorpo"></div>
@@ -712,7 +763,7 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
     <div class="col">
       <!-- v1.10.130: PATAMAR virou card próprio, EMPILHADO acima do card Banco de Cargas (ids dos botões inalterados) -->
       <section class="panel" id="patCard">
-        <div class="hrow"><h2>Patamar</h2><button type="button" id="bGuiado" class="cfgbtn inl" title="Assistente que sugere as chaves de cada patamar (sem comandar nada até você confirmar). O liga/desliga do Patamar fica dentro do diálogo.">🧭 Patamar Guiado</button><span class="enschip" id="bGuiadoRun" title="Estado do Patamar Guiado (só mostra; o liga/desliga fica dentro do diálogo)">Patamar: Off</span><button type="button" id="bPatDet" class="cfgbtn inl" title="Resumo por banco, plano de passos, operador, fonte do DSE, mapa, tabela de potência e ajustes">Detalhes ⋯</button><button type="button" id="bAplicaPat" class="cfgbtn inl" hidden title="Patamar Manual: aplica as chaves sugeridas (tracejadas) com os ajustes que você fez">✔ Aplicar</button></div>
+        <div class="hrow"><h2>Patamar</h2><button type="button" id="bGuiado" class="cfgbtn inl" title="Assistente que sugere as chaves de cada patamar (sem comandar nada até você confirmar). O liga/desliga do Patamar fica dentro do diálogo.">🧭 Patamar Guiado</button><span class="enschip" id="bGuiadoRun" title="Estado do Patamar Guiado (só mostra; o liga/desliga fica dentro do diálogo)">Patamar: Off</span><button type="button" id="bPatDet" class="cfgbtn inl" title="Resumo por banco, plano de passos, operador, fonte do DSE, mapa, tabela de potência e ajustes">Detalhes ⋯</button><button type="button" id="bTesteChv" class="cfgbtn inl" disabled title="Só disponível no modo DEMO + PLC (botão Demo, Usar o PLC real).">🧪 Teste de chaves</button><button type="button" id="bPatPlc" class="cfgbtn inl" disabled title="Só disponível no modo DEMO + PLC ou real: o PLC conduz o Patamar (grupos, Manual/Auto) e o HTML só pede e mostra.">🧠 Patamar no PLC</button><button type="button" id="bAplicaPat" class="cfgbtn inl" hidden title="Patamar Manual: aplica as chaves sugeridas (tracejadas) com os ajustes que você fez">✔ Aplicar</button></div>
       
         <!-- v1.10.132: todo o conteúdo do antigo diálogo Patamar Guiado mora aqui. O <dialog> continua existindo (mesmo id, mesmos eventos) mas fica inline e sempre "open". -->
         <dialog id="dlgGuiado" class="jan livre" data-nofora data-jw-ok="1" open>
@@ -787,6 +838,8 @@ js/principal/37_registro_do_ensaio.js                          # Registro do ens
 js/principal/38_modo_de_testes_e_partida.js                    # Modo de testes (senha, Demo, servidor) e partida final da tela
 js/principal/39_dev_observacao.js                              # Observação para desenvolvimento (buffer de eventos DEV.OBS)
 js/principal/40_robo_operador_secreto.js                       # Robô de inspeção (DEV.OPS), roteiros por fase, relatório
+js/principal/41_teste_acionamento_chaves.js                     # Teste de acionamento das chaves (Demo + PLC): grupos, tempos e relatório
+js/principal/42_patamar_plc.js                               # Patamar conduzido pelo PLC: pedido (um só) e estado, chaves, Aplicar
 --></script>
 
 <script><!--@raw

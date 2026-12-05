@@ -47,8 +47,16 @@ module.exports = function (RED) {
       if (!plc) { done(new Error('PLC simulado nao iniciado')); return; }
       if (plc.falhas.escrita) { done(new Error('timeout de escrita no PLC (simulado)')); return; }
       const nome = msg.variable || msg.address;
+      if (Array.isArray(nome)) {   // pedido S7 UNICO com varias variaveis (como o 's7 out' real): aplica em ORDEM; conta 1 pedido
+        if (!Array.isArray(msg.payload) || msg.payload.length !== nome.length) { done(new Error('valmismatch')); return; }
+        const addrs = nome.map(n => ep.nomeVar[n] || (String(n || '').startsWith('DB') ? n : null)); if (addrs.some(x => !x)) { done(new Error('variavel S7 desconhecida em lista')); return; }
+        plc.pedidosS7 = (plc.pedidosS7 || []); plc.pedidosS7.push(nome.length);
+        try { addrs.reduce((p, ad, i) => p.then(() => plc.escreverDoFluxo(ad, msg.payload[i])), Promise.resolve()).then(() => done(), e => done(e)); } catch (e) { done(e); }
+        return;
+      }
       const addr = ep.nomeVar[nome] || (String(nome || '').startsWith('DB') ? nome : null);
       if (!addr) { done(new Error('variavel S7 desconhecida: ' + nome)); return; }
+      plc.pedidosS7 = (plc.pedidosS7 || []); plc.pedidosS7.push(1);
       try { plc.escreverDoFluxo(addr, msg.payload).then(() => done(), e => done(e)); }   // com latencia/queda/serial da instrumentacao; trace em plc.trace
       catch (e) { done(e); }
     });

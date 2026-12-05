@@ -44,8 +44,17 @@ describe('F10 contrato HTML <-> rotas do Node-RED', () => {
     const acoes = new Set([...html.matchAll(/rotaCh\([^,]+,\s*'(\w+)'\)/g)].map(m => m[1]));
     assert.ok(acoes.size >= 5, 'poucas acoes achadas: ' + [...acoes]);
     const doBanco = new Set(rotas.filter(r => /^\/api\/chaves\/\d+\/\w+$/.test(r.url) || /^\/api\/chaves\/\d+\/\w+$/.test(r.url.replace(/\{.*\}/, '56'))).map(r => r.url.split('/').pop()));
-    const faltando = [...acoes].filter(a => !doBanco.has(a));
+    // v1.10.233: 'lote' e OPCIONAL no HTML (404 = fluxo antigo => volta ao comando chave a chave). Os fluxos fixados acima sao os da bancada (sem a rota);
+    // por isso a exigencia vale para os fluxos NOVOS (teste abaixo), nao para estes.
+    const OPCIONAIS = new Set(['lote']);
+    const faltando = [...acoes].filter(a => !doBanco.has(a) && !OPCIONAIS.has(a));
     assert.deepEqual(faltando, [], 'acoes chamadas pelo HTML sem rota no fluxo de chaves');
+  });
+
+  test('a rota opcional "lote" que o HTML usa existe nos fluxos NOVOS (chaves-56 v3.13 e chaves-400 v3.12) e o HTML tem o plano B para o 404', () => {
+    const tem = nome => JSON.parse(fs.readFileSync(path.join(FLUXOS, nome + '.json'), 'utf8')).some(n => n.type === 'http in' && /^\/api\/chaves\/\d+\/lote$/.test(n.url));
+    assert.ok(tem('chaves-56-api-v3.13'), 'chaves-56 v3.13 sem /lote'); assert.ok(tem('chaves-400-api-v3.12'), 'chaves-400 v3.12 sem /lote');
+    assert.ok(/CH_LOTE_INDISP/.test(html) && /status===404/.test(html), 'o HTML precisa tratar o 404 do lote (plano B chave a chave)');
   });
 
   test('o HTML so usa os ids de banco que existem na ficha (56, 400, 595, 550)', () => {
