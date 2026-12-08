@@ -23,3 +23,9 @@ O comentário de **funcionamento** explica a lógica ("por que o banco cai em 2 
 
 ## Status
 Aplicado ao 1200 v0.17 (rascunho, não compilado). ET200: não aplicar agora (pedido do Reginaldo). Se a v0.17 compilar e a equipe aprovar a leitura, replicar no ET200 em versão nova.
+
+## Anexo: arquivos de nomes para watch table (08/12/2026)
+- O `.txt` com a lista de nomes (`wt_...`) que se cola no TIA deve ter fim de linha **CRLF** (Windows). Com LF o TIA junta as linhas. Provado: v0.4 (LF) colou quebrado; v0.5 (CRLF) colou certo.
+- Usar sempre os nomes REAIS dos DBs do projeto TIA (ex.: `db3020_tempoEtapas`), nunca nomes de rascunho; o cabecalho do bloco e as chamadas trazem os mesmos nomes.
+- Nomes de campo: nao usar palavras do SCL (`MIN`, `MAX`).
+
