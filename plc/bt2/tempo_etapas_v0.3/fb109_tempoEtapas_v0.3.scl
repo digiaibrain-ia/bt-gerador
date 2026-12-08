@@ -1,0 +1,166 @@
+FUNCTION_BLOCK "fb109_tempoEtapas"
+TITLE = fb109_tempoEtapas v0.3 (FB109)
+VERSION : 0.3
+////====================================
+//// fb109_tempoEtapas (FB109) - TEMPO DE CADA ETAPA DO COMANDO DE CHAVE, lado do 1515
+//// VERSAO    : 0.1 (08/12/2026) - RASCUNHO, nao compilado no TIA, nao testado no PLC. SOMENTE LEITURA: nunca escreve em CbLigar, SbLigada nem em sinal de comando.
+//// PARA QUE SERVE (leigo): anota quanto tempo o 1515 leva, a partir do instante em que ele VE o comando da chave mudar, ate: (1) montar o pacote que vai ao ET200,
+////             (2) o ET200 receber o pacote (PUT concluido), (3) o retorno da chave voltar (SbLigada). Nao decide nada, nao dispara alarme: so registra para virar regra depois.
+//// COMO FUNCIONA (tecnico): chamado 1x por ciclo no OB1, DEPOIS do fb101_ComEt200 e do FC100 (mesma posicao do "DEPOIS" do fb107_diagCb). Relogio = TIME_TCK (ms do PLC).
+////             Borda de CbLigar[i] abre uma medicao; ReqPut (subida) = trecho 1; PutDone (subida) depois disso = trecho 2; SbLigada[i] = CbLigar[i] = trecho 3 (fecha).
+////             Sem retorno em JanelaMs: fecha como "sem retorno" (nSemRet) e NAO conta no trecho 3. Comando que muda antes de fechar: a medicao aberta e fechada como incompleta.
+////             Estatistica por chave x acao (1 = ligar, 2 = desligar) x trecho (1 montado, 2 PUT ok, 3 retorno): nMed/ultMs/minMs/maxMs/somaMs[chave, acao, trecho].
+//// COMO USAR : 1) backup (TIA e PLC) e OK do Reginaldo; 2) importar este FB (v0.3 NAO usa UDT); 3) DB de instancia db3020i_BC56_Tempo / db3120i_BC400_Tempo (confira se estao livres);
+////             4) chamada no OB1 conforme chamadas_tempoEtapas_v0.3.scl; 5) antes do teste, escrever TRUE em "<instancia>".zera; 6) rodar o registro no HTML; 7) copiar a tabela de
+////             observacao (nomes_tabela_observacao_*.txt) e colar no HTML (v0.3).
+//// LIMITES   : so ve o que dura pelo menos 1 ciclo do OB1; a resolucao e o ciclo (cicloMax mostra o pior). Junto com o fb_tempoEt200 divide o tempo total em "dentro do ET200" e "resto".
+////=====================================
+   VAR_INPUT
+      ReqPut : Bool;   // <db3005i_BC56_ComEt200>.reqPut  (pedido de PUT; sobe quando o pacote com o comando foi montado)
+      PutDone : Bool;   // <db3005i_BC56_ComEt200>.putDone (PUT concluido)
+      JanelaMs : DInt := 15000;   // sem retorno nesse prazo = "sem retorno" (so registro, nao e alarme)
+   END_VAR
+   VAR_OUTPUT
+      CicloMaxMs : DInt;   // maior tempo entre duas chamadas (aprox. ciclo do OB1) desde o ultimo zera
+   END_VAR
+   VAR_IN_OUT
+      CbLigar : Array[1..16] of Bool;   // <db do banco>.cb.ligar - SO LEITURA aqui
+      SbLigada : Array[1..16] of Bool;   // <db do banco>.sb.ligada - so leitura
+   END_VAR
+   VAR
+      zera : Bool;   // escreva TRUE (tabela de observacao) para limpar; volta a FALSE sozinho
+      iniciado : Bool;
+      reqAnt : Bool;
+      putAnt : Bool;
+      cicloMax : DInt;   // maior intervalo entre chamadas (estatica; copiada para a saida CicloMaxMs)
+      tAnt : DInt;   // TIME_TCK da chamada anterior
+      cbAnt : Array[1..16] of Bool;
+      pend : Array[1..16] of Bool;   // medicao aberta
+      completo : Array[1..16] of Bool;   // retorno chegou (fecha no proximo passo)
+      alvo : Array[1..16] of Bool;   // valor do comando que abriu a medicao
+      t0 : Array[1..16] of DInt;
+      seg : Array[1..16, 1..3] of DInt;   // ms desde t0 de cada trecho; -1 = ainda nao ocorreu
+      nSemRet : Array[1..16] of UDInt;   // medicoes fechadas sem retorno (janela vencida ou comando mudou antes)
+      nMed : Array[1..16, 1..2, 1..3] of UDInt;   // medicoes validas [chave, acao (1 ligar, 2 desligar), trecho]
+      ultMs : Array[1..16, 1..2, 1..3] of DInt;   // ultima (ms) [chave, acao (1 ligar, 2 desligar), trecho]
+      minMs : Array[1..16, 1..2, 1..3] of DInt;   // menor (ms) [chave, acao (1 ligar, 2 desligar), trecho]
+      maxMs : Array[1..16, 1..2, 1..3] of DInt;   // maior (ms) [chave, acao (1 ligar, 2 desligar), trecho]
+      somaMs : Array[1..16, 1..2, 1..3] of UDInt;   // soma (ms); media = somaMs / nMed [chave, acao (1 ligar, 2 desligar), trecho]
+   END_VAR
+   VAR_TEMP
+      i : Int;
+      s : Int;
+      a : Int;
+      agora : DInt;
+      v : DInt;
+      borda : Bool;
+      reqSobe : Bool;
+      putSobe : Bool;
+   END_VAR
+
+BEGIN
+   REGION "0) Limpar (escrever TRUE em zera)"
+      IF #zera THEN
+         FOR #i := 1 TO 16 DO
+            #pend[#i] := FALSE;
+            #completo[#i] := FALSE;
+            #nSemRet[#i] := 0;
+            FOR #a := 1 TO 2 DO
+               FOR #s := 1 TO 3 DO
+                  #nMed[#i, #a, #s] := 0;
+                  #ultMs[#i, #a, #s] := 0;
+                  #minMs[#i, #a, #s] := 0;
+                  #maxMs[#i, #a, #s] := 0;
+                  #somaMs[#i, #a, #s] := 0;
+               END_FOR;
+            END_FOR;
+         END_FOR;
+         #cicloMax := 0;
+         #zera := FALSE;
+      END_IF;
+   END_REGION
+
+   REGION "1) Relogio e bordas do pedido de PUT"
+      #agora := TIME_TO_DINT(TIME_TCK());
+      IF #iniciado AND (#agora - #tAnt) > #cicloMax THEN
+         #cicloMax := #agora - #tAnt;
+      END_IF;
+      #reqSobe := #ReqPut AND NOT #reqAnt;
+      #putSobe := #PutDone AND NOT #putAnt;
+   END_REGION
+
+   REGION "2) Uma medicao por chave"
+      FOR #i := 1 TO 16 DO
+         #borda := #iniciado AND (#CbLigar[#i] <> #cbAnt[#i]);
+
+         // 2a) fecha a medicao aberta: retorno chegou, OU comando mudou, OU janela vencida
+         IF #pend[#i] AND (#completo[#i] OR #borda OR ((#agora - #t0[#i]) > #JanelaMs)) THEN
+            IF #alvo[#i] THEN
+               #a := 1;
+            ELSE
+               #a := 2;
+            END_IF;
+            IF #completo[#i] THEN
+               FOR #s := 1 TO 3 DO
+                  #v := #seg[#i, #s];
+                  IF #v >= 0 THEN
+                     IF #nMed[#i, #a, #s] = 0 THEN
+                        #minMs[#i, #a, #s] := #v;
+                        #maxMs[#i, #a, #s] := #v;
+                     ELSE
+                        IF #v < #minMs[#i, #a, #s] THEN
+                           #minMs[#i, #a, #s] := #v;
+                        END_IF;
+                        IF #v > #maxMs[#i, #a, #s] THEN
+                           #maxMs[#i, #a, #s] := #v;
+                        END_IF;
+                     END_IF;
+                     #nMed[#i, #a, #s] := #nMed[#i, #a, #s] + 1;
+                     #ultMs[#i, #a, #s] := #v;
+                     #somaMs[#i, #a, #s] := #somaMs[#i, #a, #s] + DINT_TO_UDINT(#v);
+                  END_IF;
+               END_FOR;
+            ELSE
+               #nSemRet[#i] := #nSemRet[#i] + 1;
+            END_IF;
+            #pend[#i] := FALSE;
+            #completo[#i] := FALSE;
+         END_IF;
+
+         // 2b) comando mudou (visto neste ciclo): abre uma medicao nova
+         IF #borda THEN
+            #pend[#i] := TRUE;
+            #completo[#i] := FALSE;
+            #alvo[#i] := #CbLigar[#i];
+            #t0[#i] := #agora;
+            FOR #s := 1 TO 3 DO
+               #seg[#i, #s] := -1;
+            END_FOR;
+         END_IF;
+
+         // 2c) observa os trechos da medicao aberta
+         IF #pend[#i] AND NOT #completo[#i] THEN
+            IF #reqSobe AND #seg[#i, 1] < 0 THEN
+               #seg[#i, 1] := #agora - #t0[#i];   // trecho 1: pacote com o comando montado
+            END_IF;
+            IF #putSobe AND #seg[#i, 1] >= 0 AND #seg[#i, 2] < 0 THEN
+               #seg[#i, 2] := #agora - #t0[#i];   // trecho 2: PUT concluido (ET200 recebeu)
+            END_IF;
+            IF #SbLigada[#i] = #alvo[#i] THEN
+               #seg[#i, 3] := #agora - #t0[#i];   // trecho 3: retorno acompanhou o comando
+               #completo[#i] := TRUE;
+            END_IF;
+         END_IF;
+         #cbAnt[#i] := #CbLigar[#i];
+      END_FOR;
+   END_REGION
+
+   #CicloMaxMs := #cicloMax;
+
+   REGION "3) Guarda para o proximo ciclo"
+      #reqAnt := #ReqPut;
+      #putAnt := #PutDone;
+      #tAnt := #agora;
+      #iniciado := TRUE;   // so depois do primeiro ciclo completo comeca a comparar (evita medicao falsa apos STOP->RUN)
+   END_REGION
+END_FUNCTION_BLOCK
