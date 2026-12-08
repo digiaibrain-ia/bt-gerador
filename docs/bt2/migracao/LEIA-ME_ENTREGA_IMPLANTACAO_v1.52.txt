@@ -1,11 +1,17 @@
 PACOTE DE IMPLANTACAO BT2 v1.52 (08/12/2026) - SUBSTITUI o v1.51
 ====================================================================
+NOVO v1.52 (08/12/2026) - REGISTRO DE TEMPOS DAS CHAVES (BC56 e BC400): so registra o tempo de cada etapa, sem analisar falha e sem alarme.
+ - HTML: 06_front_desenvolvimento\registro_tempos_chaves_v0.2.html. Copie com os outros da pasta html do Node-RED; ele aparece sozinho no MESMO index.html (grupo Desenvolvimento) porque o catalogo_ferramentas.js do pacote foi gerado com ele.
+ - Mede: comando aceito, 1515 mostra o comando (cbLigar), retorno confirmado (ligada). A "Fonte do retorno" (Ligada provisorio / Contato NA) vai em cada linha: so o contato NA da contatora, depois da reforma, da o tempo REAL da chave. Carga DESACOPLADA. Nao mexe em fluxo nem em PLC.
+ - Tempos de dentro do 1515 e do ET200 (trecho 1515 -> ET200): 18_tempo_etapas\ (blocos RASCUNHO, so leitura, nao compilados; LEIA-ME.md dentro). MUDA PLC: so com backup do TIA e do PLC e OK do Reginaldo. Depois cole as tabelas (wt_tempo_*) na secao 4 do HTML.
+ - Provado so em servidor e modelo simulados (tests/e2e/registro_tempos_chaves.js 5/5; tests/fb/tempo_etapas.test.js 5/5).
+
 O QUE MUDOU (teste de Patamar de 02/12: "Ligar banco" dava 504 depois do clique, com seletora Auto e ComOk TRUE)
  - Causa provavel: o Ligar banco escrevia cbBanco.ligar UMA vez; a 1a escrita perde o bit em ~7 % das vezes (visto nas chaves) e a rota do banco nao reescrevia.
    Resultado: 504 "PLC nao manteve" + quarentena de 10 s (o clique seguinte tomava 503, ~15 s para voltar).
  - Correcao: Os 4 fluxos agora no MESMO numero v3.19 (BC56, BC400, BC550, BC595): Ligar/Desligar banco REESCREVE como as chaves (800 ms, ate 2 vezes) e NAO entra em quarentena. A mensagem do 504 agora aponta SeletoraAuto/ComOk.
  - Capacidade/limite/degrau SAIU do fluxo (decisao do Reginaldo): fica nos FBs do PLC; o fluxo so escreve e confere. 
- - Nomes: TODOS os arquivos do pacote em minusculas (zip entrega_implantacao_bt2_v1.52.zip, leia-me_primeiro.txt, documentos); versao sempre no fim (_vX.Y); watch tables wt_diagCb_BC56_v0.1.txt / wt_diagCb_BC400_v0.1.txt. Os JSON de fluxo tem o nome do repositorio (chaves-56-api-v3.19.json).
+ - Nomes: TODOS os arquivos do pacote em minusculas (zip entrega_implantacao_bt2_v1.51.zip, leia-me_primeiro.txt, documentos); versao sempre no fim (_vX.Y); watch tables wt_diagCb_BC56_v0.1.txt / wt_diagCb_BC400_v0.1.txt. Os JSON de fluxo tem o nome do repositorio (chaves-56-api-v3.19.json).
  - Geradores novos: 17_geradores/gerar_banco_reescreve_v0.1.py e gerar_unifica_versao_v0.1.py.
  - NOVO: kit de diagnostico da perda de ~7 % do 1o envio de um bit, em 07_diagnostico\diag_perda_bit\ . Roda no PC BT2 (a bancada): banco sem uso, carga DESACOPLADA, gerador virtual. UM arquivo: diag-perda-bit-todas-v0.9.json (4 abas; so a 1a ativa. MODO AUTOMATICO: a pagina desativa a aba e ativa a proxima sozinha e inicia; so acompanhar). Pagina com TRACE ao vivo: http://localhost:1880/api/diag/perda-bit/<variante>/pagina . Leia diag_perda_bit_roteiro_v0.9.md. Precisa do db3999_diagBit no 1515 (backup antes). Os fluxos de chaves continuam v3.19.
 
@@ -36,10 +42,3 @@ Regras do projeto: backup antes (TIA e Node-RED exportado), OK explicito do Regi
 
 
 NOVIDADE v1.51: diagnostico v0.9 - histograma da pagina redesenhado (sem texto sobre as barras). Mesma logica da v0.8 (tela compacta; abas real conferem o contator Ligada). Serve para testar com o PLCSIM. Importe SO diag-perda-bit-todas-v0.9.json (07_diagnostico/diag_perda_bit/).
-
-
-NOVIDADE v1.52 (08/12/2026): medicao dos tempos por etapa.
- - HTML: 03_front_operacao\registro_tempos_chaves_v0.4.html (abrir pelo mesmo endereco do Node-RED). Escolha a "Fonte do retorno": hoje "Ligada (provisorio)"; quando houver o contato NA da contatora, "Contato NA".
- - Blocos do PLC: 18_tempos_etapas\ (FB109 do 1515 + 2 blocos do ET200 + chamadas + tabelas de observacao wt_tempos_...). So leitura.
- - Plano de numeracao v7.7 (05_documentos): FB109, DB3020 e DB3120 registrados.
- - NENHUM JSON de fluxo mudou: continuam os mesmos da v1.51 (chaves v3.19 etc.). Nao precisa reimportar nada no Node-RED.
