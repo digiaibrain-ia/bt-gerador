@@ -1,0 +1,10 @@
+﻿DATA_BLOCK "db40i_bc56_bancoEt200_16"
+{ S7_Optimized_Access := 'FALSE' }
+AUTHOR : RegLobo
+VERSION : 0.3
+"fb2_bancoEt200_16"
+
+BEGIN
+
+END_DATA_BLOCK
+
