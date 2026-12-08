@@ -1,9 +1,9 @@
 'use strict';
-/* Prova o registro_tempos_chaves_v0.2.html contra um servidor SIMULADO (nao e o PLC real).
+/* Prova o registro_tempos_chaves_v0.3.html contra um servidor SIMULADO (nao e o PLC real).
    R1 liga/desliga individual e em lote: tempos medidos e CSV/JSON; R2 sem confirmacao de retorno nao para o teste; R3 "Parar" abre tudo; R4 Iniciar so com carga desacoplada. */
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
-const HTML = path.join(__dirname, '../../dashboard/ferramentas/registro_tempos_chaves_v0.2.html');
+const HTML = path.join(__dirname, '../../dashboard/ferramentas/registro_tempos_chaves_v0.3.html');
 function servidor(opc = {}) {
   const N = 6, st = { 56: { cb: Array(N).fill(false), sb: Array(N).fill(false) }, 400: { cb: Array(N).fill(false), sb: Array(N).fill(false) } }, log = [];
   const aplica = (b, k, v) => { const s = st[b]; setTimeout(() => { s.cb[k - 1] = v; }, 60); if (!(opc.semRetorno && k === opc.semRetorno)) setTimeout(() => { s.sb[k - 1] = v; }, 200); };
@@ -42,7 +42,7 @@ function servidor(opc = {}) {
     await pg.click('#par'); await pg.waitForFunction(() => window.REG_TEMPOS.dados().meta.fim === 'interrompido', null, { timeout: 60000 });
     await pg.waitForTimeout(500); ['56', '400'].forEach(b => assert.ok(s.st[b].cb.every(x => !x), 'BC' + b + ' aberto')); s.srv.close(); });
   await t('R5 cola as tabelas dos PLCs e separa o tempo de dentro do ET200', async () => {
-    const { s, pg } = await abre(); const L = (inst, ch, ac, sg, n, ult, mn, mx, soma) => [['n', n], ['ult', ult], ['min', mn], ['max', mx], ['soma', soma]].map(([c, v]) => '"' + inst + '".stat[' + ch + ',' + ac + ',' + sg + '].' + c + '\t%DB3020.DBD' + (100 + sg) + '\tDEC\t' + v + '\t').join('\n');
+    const { s, pg } = await abre(); const L = (inst, ch, ac, sg, n, ult, mn, mx, soma) => [['nMed', n], ['ultMs', ult], ['minMs', mn], ['maxMs', mx], ['somaMs', soma]].map(([c, v]) => '"' + inst + '".stat[' + ch + ',' + ac + ',' + sg + '].' + c + '\t%DB3020.DBD' + (100 + sg) + '\tDEC\t' + v + '\t').join('\n');
     await pg.fill('#p1515', L('db3020i_BC56_Tempo', 3, 1, 3, 4, 330, 300, 360, 1320) + '\n"db3020i_BC56_Tempo".CicloMaxMs\t%DB3020.DBD0\tDEC\t22\n"db3020i_BC56_Tempo".nSemRet[3]\t\tDEC\t1');
     await pg.fill('#pEt', L('itempoEt200".b56', 3, 1, 1, 4, 6, 4, 8, 24).replace(/"itempoEt200"\.b56"/g, '"itempoEt200".b56') + '\n' + L('itempoEt200".b56', 3, 1, 2, 4, 86, 80, 90, 340).replace(/"itempoEt200"\.b56"/g, '"itempoEt200".b56'));
     await pg.click('#bPlc'); const d = await pg.evaluate(() => window.REG_TEMPOS.dados().plc); const r = d.linhas.find(x => x.banco === '56' && x.chave === 3 && x.acao === 'ligar');
