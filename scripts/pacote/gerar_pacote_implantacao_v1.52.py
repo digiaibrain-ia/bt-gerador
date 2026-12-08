@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import subprocess
-"""v1.52 (08/12/2026): + Registro de tempos das chaves v0.2 (06_front_desenvolvimento, aparece no mesmo index/catalogo) e blocos de tempo 1515/ET200 (rascunho) em 18_tempo_etapas. Resto igual a v1.51.
+"""v1.52 (08/12/2026): arquitetura v0.8, infografico v0.8 e padrao de fluxos v0.2 (a v1.51 levava v0.6/v0.7/v0.1); + Registro de tempos das chaves v0.2 (06_front_desenvolvimento, aparece no mesmo index/catalogo) e blocos de tempo 1515/ET200 (rascunho) em 18_tempo_etapas. Resto igual a v1.51.
 v1.51 (03/12/2026): decisao tecnica do Reginaldo aplicada aos 4 bancos (os 4 bancos no mesmo numero v3.19: Ligar banco reescreve, sem quarentena, capacidade fora do fluxo); medidor 1.10.245.
 Gera o pacote de implantacao v1.51 (zip + MANIFESTO.sha256) FORA do Git. Nao contem IP/senha/token: confere isso antes de gravar.
 Uso: python3 scripts/pacote/gerar_pacote_implantacao_v1.52.py <pasta_de_saida>   (nao sobrescreve)"""
@@ -111,7 +111,7 @@ ARQ.append((ET + '/COMO_USAR_et200.txt', 'plc_et200/COMO_USAR_et200.txt'))
 # v1.11: DBs de setup por tensao (o fluxo le o DB3002/DB3102) em cada pasta do 1515; padrao de fluxos e infografico; teste S7 isolado (diagnostico, usa ${PLC_IP})
 for _d in ('plc/PLC_1515', 'plc_et200/PLC_1515'):
     for _n in ('db3002_BC56_SetupPorTensao_v0.2.db', 'db3102_BC400_SetupPorTensao_v0.2.db'): ARQ.append(('plc/bt2/bancos_cargas/' + _n, _d + '/' + _n))
-ARQ += [('docs/bt2/padroes/PADRAO_FLUXOS_NODERED_v0.1.md', '05_documentos/PADRAO_FLUXOS_NODERED_v0.1.md'), ('docs/bt2/plc/INFOGRAFICO_CHAMADAS_BLOCOS_v0.6.html', '05_documentos/INFOGRAFICO_CHAMADAS_BLOCOS_v0.6.html'),
+ARQ += [('docs/bt2/padroes/PADRAO_FLUXOS_NODERED_v0.2.md', '05_documentos/PADRAO_FLUXOS_NODERED_v0.2.md'), ('docs/bt2/plc/INFOGRAFICO_CHAMADAS_BLOCOS_v0.6.html', '05_documentos/INFOGRAFICO_CHAMADAS_BLOCOS_v0.6.html'),
         (FL + 'teste-s7-isolado-v0.1.json', '07_diagnostico/teste-s7-isolado-v0.1.json')]
 ARQ.append((PLC + '/COMO_USAR.txt', 'plc/COMO_USAR_1200.txt'))
 # v1.51 (03/12/2026): kit de diagnostico da perda de ~7 % (v0.4: pagina HTML com botao, trace ao vivo, sem PowerShell; roda no PC BT2 = a bancada). Fica em 07_diagnostico/, fora de 01_fluxos_importar
@@ -123,11 +123,11 @@ ARQ += [('plc/bt2/diagnostico_perda_bit_v0.1/db3999_diagBit_v0.1.db', '07_diagno
         ('nodered/gerador/gerar_diag_perda_bit_v0.9.py', '17_geradores/gerar_diag_perda_bit_v0.9.py'), ('nodered/gerador/diag_perda_bit_pagina_v0.7.html', '17_geradores/diag_perda_bit_pagina_v0.7.html')]
 # ---- v1.32 (17/11/2026): catalogo DSE, todos os .js do projeto, pacote do Alexandre (1200 v0.17), arquitetura v0.6, infografico v0.7, resumo
 ARQ += [('scripts/catalogo/catalogo_dse_v0.1.py', '10_catalogo_dse/catalogo_dse_v0.1.py'),
-        ('docs/bt2/arquitetura/arquitetura_bt2_v0.6_editavel.html', '05_documentos/arquitetura_bt2_v0.6_editavel.html'),
-        ('docs/bt2/plc/INFOGRAFICO_CHAMADAS_BLOCOS_v0.7.html', '05_documentos/INFOGRAFICO_CHAMADAS_BLOCOS_v0.7.html'),
+        ('docs/bt2/arquitetura/arquitetura_bt2_v0.8_editavel.html', '05_documentos/arquitetura_bt2_v0.8_editavel.html'),
+        ('docs/bt2/plc/INFOGRAFICO_CHAMADAS_BLOCOS_v0.8.html', '05_documentos/INFOGRAFICO_CHAMADAS_BLOCOS_v0.8.html'),
         ('docs/bt2/arquitetura/RESUMO_ARQUITETURA_REUNIAO_v0.1.md', '05_documentos/RESUMO_ARQUITETURA_REUNIAO_v0.1.md'),
-        ('docs/bt2/arquitetura/arquitetura_bt2_v0.6_editavel.html', '06_front_desenvolvimento/arquitetura_bt2_v0.6_editavel.html'),
-        ('docs/bt2/plc/INFOGRAFICO_CHAMADAS_BLOCOS_v0.7.html', '06_front_desenvolvimento/INFOGRAFICO_CHAMADAS_BLOCOS_v0.7.html'),
+        ('docs/bt2/arquitetura/arquitetura_bt2_v0.8_editavel.html', '06_front_desenvolvimento/arquitetura_bt2_v0.8_editavel.html'),
+        ('docs/bt2/plc/INFOGRAFICO_CHAMADAS_BLOCOS_v0.8.html', '06_front_desenvolvimento/INFOGRAFICO_CHAMADAS_BLOCOS_v0.8.html'),
         ('docs/bt2/migracao/LEIA-ME_PACOTE_ALEXANDRE_1200_v0.1.txt', '12_para_alexandre/LEIA-ME_PACOTE_ALEXANDRE_1200_v0.1.txt'),
         ('plc/bt2/entrega_1200_v0.17/COMO_USAR.txt', '12_para_alexandre/COMO_USAR.txt'),
         ('plc/bt2/entrega_1200_v0.17/PLC_CARGA_1200/fb_bancosCarga1200_v0.1.scl', '12_para_alexandre/PLC_CARGA_1200/fb_bancosCarga1200_v0.1.scl')]
