@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de tempos das chaves · BC56 e BC400 · v0.5</title>
+<!-- =====================================================================================================================
+   registro_tempos_chaves_v0.5.html — REGISTRO DE TEMPOS DAS CHAVES (BC56 e BC400) · 07/12/2026
+   PARA QUE SERVE (leigo): liga e desliga chaves reais, uma de cada vez e em grupo, e ANOTA quanto tempo cada etapa levou:
+     comando aceito pelo Node-RED  →  1515 mostra o comando (cbLigar)  →  retorno confirmado (ligada)  →  diferença entre os dois.
+   NÃO analisa falha, NÃO dispara alarme e NÃO decide limite: só registra. As regras de trabalho (tempo de espera, reescrita, alarme)
+   saem destes números, depois que os bancos forem reformados.
+   POR QUE (técnico): hoje o retorno ("ligada") vem do programa do PLC/ET200, e NÃO do contato NA da contatora. Só o contato NA prova que a chave
+   realmente entrou. Por isso cada linha leva a FONTE DO RETORNO escolhida na tela; medidas com fontes diferentes nunca devem ser misturadas.
+   COMO: usa as mesmas rotas do medidor (mesma origem do Node-RED): GET /api/chaves/{56|400}, POST /api/chaves/{banco}/ligar e /lote.
+   Lê o GET a cada 100 ms durante cada passo. A resolução do tempo é a do ciclo de leitura (campo "getMs" mostra quanto cada GET demorou).
+   "Sem confirmação" = o retorno não apareceu dentro da JANELA DE OBSERVAÇÃO (padrão 15 s). É só um registro, não é falha nem alarme.
+   SEGURANÇA: exige marcar "carga de potência DESACOPLADA"; começa e termina com TODAS as chaves abertas; "Parar" abre tudo.
+   v0.5 (08/12/2026): reconhece os DBs reais do projeto db3020_tempoEtapas (BC56) e db3120_tempoEtapas (BC400), que nao trazem BC56/BC400 no nome; os nomes antigos continuam valendo.
+   v0.4 (08/12/2026): a seção 4 também lê os nomes dos blocos v0.3 (sem UDT): nMed[chave,acao,trecho], ultMs[...] etc.; os nomes antigos stat[...].campo continuam valendo.
+   v0.3 (08/12/2026): a seção 4 lê os campos novos do UDT (nMed/ultMs/minMs/maxMs/somaMs, blocos v0.2) e também os antigos (n/ult/min/max/soma).
+   v0.2 (08/12/2026): SEÇÃO 4 "Tempos de dentro dos PLCs": o trecho 1515 → ET200 só os PLCs enxergam. Os blocos fb109_tempoEtapas (1515) e fb_tempoEt200 (ET200)
+     (plc/bt2/tempo_etapas_v0.1/) medem cada trecho; aqui você COLA a tabela de observação (Nome + Valor de monitoramento) de cada PLC e a página monta a tabela por chave
+     e põe tudo no .json. Cada PLC mede só a SUA duração (os relógios não são sincronizados). Sem os blocos no PLC, esta seção fica vazia e o resto funciona igual.
+   NÃO FAZ: não mexe em "Ligar banco" nem na seletora, não grava nada no PLC além dos comandos de chave, não guarda nada sozinho (só os downloads).
+   NÃO VAI para o PC de produção sem o OK do Reginaldo. Provado só em servidor simulado (tests/e2e/registro_tempos_chaves.js).
+   ===================================================================================================================== -->
+<style>
+ :root{--bg:#f4f2ee;--card:#fff;--line:#c9d1da;--tx:#17202a;--mut:#5b6877;--az:#1a4a78;--vm:#b42318;--lj:#9a6700}
+ *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif}
+ main{max-width:1100px;margin:0 auto;padding:14px}h1{font-size:19px;margin:0 0 2px}.sub{color:var(--mut);font-size:12px;margin:0 0 10px}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px}
+ .card h2{font-size:13px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.3px;color:var(--mut)}
+ .lin{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:4px 0}label{display:inline-flex;align-items:center;gap:5px;font-size:13px}
+ input[type=number]{width:70px}input[type=text],select{padding:3px 6px;border:1px solid var(--line);border-radius:6px;font:inherit}input[type=text]{width:240px}
+ button{border:1px solid var(--az);background:var(--az);color:#fff;border-radius:8px;padding:6px 14px;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+ button.sec{background:#fff;color:var(--az)}button.pare{background:var(--vm);border-color:var(--vm)}
+ .aviso{border-left:4px solid var(--lj);background:rgba(154,103,0,.09);padding:5px 9px;font-size:12px;margin:6px 0}.aviso.ok{border-color:#1a7f37;background:rgba(26,127,55,.08)}
+ #st{min-height:18px;font-size:13px;margin:6px 0}#st.er{color:var(--vm)}
+ .bar{height:8px;background:#e3e8ee;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--az)}
+ table{width:100%;border-collapse:collapse;font-size:12px}th,td{border-bottom:1px solid #dde3e9;padding:2px 6px;text-align:right;white-space:nowrap}th:first-child,td:first-child,th.l,td.l{text-align:left}
+ th{position:sticky;top:0;background:#fff}.rol{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:6px}td.n{color:var(--lj)}
+</style>
+</head>
+<body>
+<main>
+ <h1>Registro de tempos das chaves <small style="font-weight:400;color:var(--mut)">v0.2 · BC56 e BC400</small></h1>
+ <p class="sub">Só registra o tempo de cada etapa. Não analisa falha e não dispara alarme: as regras de trabalho saem destes números.</p>
+
+ <div class="card">
+  <h2>1 · O que medir</h2>
+  <div class="lin"><span>Servidor Node-RED:</span><input type="text" id="srv" aria-label="Servidor Node-RED"> <small style="color:var(--mut)">(vazio = este mesmo endereço)</small></div>
+  <div class="lin"><span>Bancos:</span><label><input type="checkbox" id="b56" checked> BC56</label><label><input type="checkbox" id="b400" checked> BC400</label></div>
+  <div class="lin"><span>Fonte do retorno:</span>
+   <select id="fonte" aria-label="Fonte do retorno">
+    <option value="ligada">Ligada do programa (PROVISÓRIO: ainda sem contato NA)</option>
+    <option value="contato_na">Contato NA da contatora (banco reformado: tempo REAL)</option>
+   </select></div>
+  <div class="lin"><span>Teste:</span>
+   <label><input type="checkbox" id="mInd" checked> Individual (cada chave sozinha)</label>
+   <label><input type="checkbox" id="mGrp" checked> Grupo de</label><input type="number" id="tGrp" value="3" min="2" max="16" aria-label="Tamanho do grupo"><span>chaves (1 comando em lote)</span>
+   <span>Repetições:</span><input type="number" id="rep" value="3" min="1" max="30" aria-label="Repetições">
+   <span>Pausa (ms):</span><input type="number" id="pausa" value="1000" min="200" step="100" aria-label="Pausa">
+   <span>Janela de observação (s):</span><input type="number" id="janela" value="15" min="3" max="60" aria-label="Janela">
+  </div>
+  <div class="aviso">Se o retorno não aparecer dentro da janela, o passo fica registrado como <b>sem confirmação</b> e o teste segue. Nada disso é alarme.</div>
+  <div class="lin"><label><input type="checkbox" id="desac"> <b>Carga de potência DESACOPLADA</b> (obrigatório)</label>
+   <button id="ini" disabled>▶ Iniciar registro</button><button id="par" class="pare" disabled>■ Parar e abrir tudo</button></div>
+  <div id="st" role="status"></div><div class="bar"><i id="prog"></i></div>
+ </div>
+
+ <div class="card"><h2>2 · Resumo por etapa (ms)</h2><div class="rol"><table id="tRes"><thead><tr>
+  <th>Banco</th><th>Ação</th><th>Teste</th><th>Passos</th><th>Sem conf.</th>
+  <th>Comando aceito (mediana)</th><th>1515 viu (mediana)</th><th>1515 viu (p95)</th><th>Retorno (mediana)</th><th>Retorno (p95)</th><th>Retorno (máx.)</th><th>1515→retorno (mediana)</th></tr></thead><tbody></tbody></table></div></div>
+
+ <div class="card"><h2>3 · Passos registrados</h2><div class="rol"><table id="tPas"><thead><tr>
+  <th>#</th><th>Hora</th><th>Banco</th><th>Ação</th><th>Chaves</th><th>Fonte</th><th>Comando aceito</th><th>1515 viu</th><th>Retorno</th><th>1515→retorno</th><th>HTTP</th><th>Reescritas</th><th>GET (ms)</th></tr></thead><tbody></tbody></table></div>
+  <div class="lin" style="margin-top:8px"><button class="sec" id="bCsv" disabled>⬇ Baixar tabela (.csv)</button><button class="sec" id="bJson" disabled>⬇ Baixar dados (.json) para me mandar</button></div></div>
+
+ <div class="card"><h2>4 · Tempos de dentro dos PLCs (1515 e ET200)</h2>
+  <div class="aviso">Precisa dos blocos <b>fb109_tempoEtapas</b> (1515) e <b>fb_tempoEt200</b> (ET200) instalados (mudança no PLC: backup e OK do Reginaldo). Depois do registro, na tabela de observação ONLINE de cada PLC, selecione as linhas, copie e cole abaixo. Cada PLC mede só a sua duração.</div>
+  <div class="lin"><label style="flex-direction:column;align-items:flex-start">1515 (nomes db3020_tempoEtapas / db3120_tempoEtapas)<textarea id="p1515" rows="4" cols="52" aria-label="Tabela do 1515"></textarea></label>
+   <label style="flex-direction:column;align-items:flex-start">ET200 (nomes itempoEt200)<textarea id="pEt" rows="4" cols="52" aria-label="Tabela do ET200"></textarea></label>
+   <button class="sec" id="bPlc">Montar tabela</button></div>
+  <div id="plcSt" class="sub"></div>
+  <div class="rol"><table id="tPlc"><thead><tr><th>Banco</th><th>Chave</th><th>Ação</th><th>1515: n</th><th>1515 pacote montado (méd.)</th><th>1515 PUT ok (méd.)</th><th>1515 retorno (méd.)</th><th>1515 retorno (mín–máx)</th><th>ET200: n</th><th>ET200 saída (méd.)</th><th>ET200 retorno (méd.)</th><th>ET200 contatora (retorno − saída)</th><th>Fora do ET200 (1515 − ET200)</th><th>Sem retorno 1515 / ET200</th></tr></thead><tbody></tbody></table></div>
+ </div>
+</main>
+<script>
+'use strict';
+(function () {
+  const $ = id => document.getElementById(id);
+  const dorme = ms => new Promise(r => setTimeout(r, ms));
+  const agora = () => performance.now();
+  const BANCOS = [{ id: '56', rota: '56', cb: 'b56' }, { id: '400', rota: '400', cb: 'b400' }];
+  const AMOSTRA_MS = 100;
+  let passos = [], rodando = false, parar = false, meta = {};
+  const base = () => ($('srv').value.trim().replace(/\/+$/, '')) || '';
+
+  $('srv').value = location.protocol === 'file:' ? 'http://localhost:1880' : '';
+  $('desac').addEventListener('change', () => { $('ini').disabled = rodando || !$('desac').checked; });
+  const st = (t, er) => { $('st').textContent = t; $('st').className = er ? 'er' : ''; };
+
+  async function req(m, caminho, corpo, tmo) {
+    const t0 = agora(), ctl = new AbortController(), tt = setTimeout(() => ctl.abort(), tmo || (m === 'GET' ? 6000 : 12000));
+    try {
+      const r = await fetch(base() + caminho, { method: m, cache: 'no-store', signal: ctl.signal, headers: corpo !== undefined ? { 'Content-Type': 'application/json' } : undefined, body: corpo !== undefined ? JSON.stringify(corpo) : undefined });
+      let j = null; try { j = await r.json(); } catch (e) { /* sem corpo JSON */ }
+      return { ok: r.ok, status: r.status, ms: Math.round(agora() - t0), j };
+    } catch (e) { return { ok: false, status: 0, ms: Math.round(agora() - t0), erro: e && e.name === 'AbortError' ? 'timeout' : 'sem conexão', j: null }; }
+    finally { clearTimeout(tt); }
+  }
+  const lerBanco = b => req('GET', '/api/chaves/' + b.rota);
+  const temArr = j => j && Array.isArray(j.cbLigar) && Array.isArray(j.ligada);
+
+  /* abre todas as chaves do banco (lote; sem a rota de lote, uma a uma) e espera o PLC mostrar tudo aberto */
+  async function abreTudo(b, n) {
+    const todas = Array.from({ length: n }, (_, i) => i + 1);
+    const r = await req('POST', '/api/chaves/' + b.rota + '/lote', { ligar: [], desligar: todas });
+    if (r.status === 404 || !r.ok && r.status === 0) await Promise.all(todas.map(k => req('POST', '/api/chaves/' + b.rota + '/ligar', { indice: k, ligar: false })));
+    const t0 = agora();
+    while (agora() - t0 < 15000) {
+      const g = await lerBanco(b);
+      if (temArr(g.j) && g.j.cbLigar.every(x => !x) && g.j.ligada.every(x => !x)) return true;
+      await dorme(AMOSTRA_MS);
+    }
+    return false;
+  }
+
+  /* um passo: manda o comando e anota quando o 1515 mostrou (cbLigar) e quando o retorno (ligada) acompanhou */
+  async function passo(b, n, ks, alvo, modo, rep) {
+    const t0 = agora(), hora = new Date().toISOString(), janela = Math.max(3, +$('janela').value || 15) * 1000;
+    const p = { n: passos.length + 1, hora, banco: b.id, acao: alvo ? 'ligar' : 'desligar', modo, chaves: ks.join(','), rep, fonte: $('fonte').value,
+      cmdMs: null, cbMs: null, sbMs: null, cbSbMs: null, http: null, reesc: 0, getMsMed: null, getMsMax: null, erro: null, bancoLigado: null, seletora: null };
+    const gets = [];
+    let fim = false, cmd = null;
+    const envio = (async () => {
+      if (modo === 'individual') cmd = await req('POST', '/api/chaves/' + b.rota + '/ligar', { indice: ks[0], ligar: alvo });
+      else { cmd = await req('POST', '/api/chaves/' + b.rota + '/lote', alvo ? { ligar: ks, desligar: [] } : { ligar: [], desligar: ks });
+        if (cmd.status === 404) { p.modo = modo = 'rajada (sem rota de lote)'; const rs = await Promise.all(ks.map(k => req('POST', '/api/chaves/' + b.rota + '/ligar', { indice: k, ligar: alvo }))); cmd = { ok: rs.every(r => r.ok), status: Math.max(...rs.map(r => r.status)), ms: Math.max(...rs.map(r => r.ms)), j: { reescritas: rs.reduce((s, r) => s + ((r.j && +r.j.reescritas) || 0), 0) }, erro: (rs.find(r => r.erro) || {}).erro }; } }
+      p.cmdMs = cmd.ok ? cmd.ms : null; p.http = cmd.status || 0; p.erro = cmd.ok ? null : (cmd.erro || ('HTTP ' + cmd.status)); p.reesc = (cmd.j && +cmd.j.reescritas) || 0;
+    })();
+    while (!fim && agora() - t0 < janela) {
+      const g = await lerBanco(b), t = Math.round(agora() - t0);
+      gets.push(g.ms);
+      if (temArr(g.j)) {
+        p.bancoLigado = ('bancoLigado' in g.j) ? !!g.j.bancoLigado : null; p.seletora = g.j.seletora == null ? null : String(g.j.seletora);
+        if (p.cbMs == null && ks.every(k => g.j.cbLigar[k - 1] === alvo)) p.cbMs = t;
+        if (p.sbMs == null && ks.every(k => g.j.ligada[k - 1] === alvo)) p.sbMs = t;
+        if (p.cbMs != null && p.sbMs != null && cmd) fim = true;
+      }
+      if (!fim) await dorme(AMOSTRA_MS);
+    }
+    await envio;
+    if (p.cbMs != null && p.sbMs != null) p.cbSbMs = Math.max(0, p.sbMs - p.cbMs);
+    if (gets.length) { const o = gets.slice().sort((a, c) => a - c); p.getMsMed = o[Math.floor((o.length - 1) / 2)]; p.getMsMax = o[o.length - 1]; }
+    passos.push(p); desenha();
+    return p;
+  }
+
+  async function rodar() {
+    if (rodando) return; rodando = true; parar = false; passos = []; desenha();
+    $('ini').disabled = true; $('par').disabled = false; $('bCsv').disabled = $('bJson').disabled = true;
+    const bs = BANCOS.filter(b => $(b.cb).checked), ind = $('mInd').checked, grp = $('mGrp').checked, tg = Math.max(2, +$('tGrp').value || 3), rep = Math.max(1, +$('rep').value || 1), pausa = Math.max(200, +$('pausa').value || 1000);
+    meta = { versao: 'registro_tempos_chaves_v0.5', inicio: new Date().toISOString(), servidor: base() || location.origin, fonteRetorno: $('fonte').value,
+      aviso: $('fonte').value === 'ligada' ? 'PROVISORIO: retorno = Ligada do programa, ainda sem contato NA da contatora; nao serve como tempo real da chave' : 'retorno = contato NA da contatora (tempo real)',
+      bancos: bs.map(b => b.id), grupo: tg, repeticoes: rep, pausaMs: pausa, janelaS: +$('janela').value, navegador: navigator.userAgent };
+    const nBanco = {};
+    try {
+      if (!bs.length || (!ind && !grp)) throw new Error('Marque pelo menos um banco e um tipo de teste.');
+      for (const b of bs) {   // confere a leitura e deixa tudo aberto
+        const g = await lerBanco(b);
+        if (!temArr(g.j)) throw new Error('BC' + b.id + ': sem leitura do Node-RED (' + (g.erro || 'HTTP ' + g.status) + ').');
+        nBanco[b.id] = g.j.cbLigar.length; st('BC' + b.id + ': abrindo todas as chaves antes de começar…');
+        if (!await abreTudo(b, nBanco[b.id])) throw new Error('BC' + b.id + ': as chaves não ficaram todas abertas em 15 s; teste cancelado.');
+      }
+      const plano = [];
+      bs.forEach(b => { const n = nBanco[b.id];
+        for (let r = 1; r <= rep; r++) {
+          if (ind) for (let k = 1; k <= n; k++) plano.push({ b, ks: [k], modo: 'individual', rep: r });
+          if (grp) for (let k = 1; k + tg - 1 <= n; k += tg) plano.push({ b, ks: Array.from({ length: tg }, (_, i) => k + i), modo: 'lote', rep: r });
+        } });
+      meta.totalPassos = plano.length * 2;
+      for (const s of plano) {
+        for (const alvo of [true, false]) {
+          if (parar) throw new Error('INTERROMPIDO');
+          st('BC' + s.b.id + ' · ' + (alvo ? 'ligando' : 'desligando') + ' chave(s) ' + s.ks.join(',') + ' · repetição ' + s.rep + ' · passo ' + (passos.length + 1) + ' de ' + meta.totalPassos);
+          $('prog').style.width = Math.round(100 * passos.length / meta.totalPassos) + '%';
+          await passo(s.b, nBanco[s.b.id], s.ks, alvo, s.modo, s.rep);
+          await dorme(pausa);
+        }
+      }
+      meta.fim = 'concluido'; st('Concluído: ' + passos.length + ' passos registrados. Baixe o .json e mande.');
+    } catch (e) {
+      meta.fim = e.message === 'INTERROMPIDO' ? 'interrompido' : 'erro: ' + e.message;
+      st(e.message === 'INTERROMPIDO' ? 'Interrompido. Abrindo todas as chaves…' : e.message, e.message !== 'INTERROMPIDO');
+    } finally {
+      for (const b of bs) { try { await abreTudo(b, nBanco[b.id] || 13); } catch (e) { /* tenta o próximo */ } }
+      meta.termino = new Date().toISOString(); rodando = false; $('par').disabled = true; $('ini').disabled = !$('desac').checked;
+      $('prog').style.width = '100%'; $('bCsv').disabled = $('bJson').disabled = !passos.length; desenha();
+      if (meta.fim !== 'concluido') st($('st').textContent + ' (todas as chaves abertas ao final)', meta.fim.startsWith('erro'));
+    }
+  }
+
+  /* ---------- tabelas ---------- */
+  const med = a => { const b = a.filter(x => x != null).sort((x, y) => x - y); return b.length ? b[Math.floor((b.length - 1) / 2)] : null; };
+  const p95 = a => { const b = a.filter(x => x != null).sort((x, y) => x - y); return b.length ? b[Math.min(b.length - 1, Math.ceil(0.95 * b.length) - 1)] : null; };
+  const mx = a => { const b = a.filter(x => x != null); return b.length ? Math.max(...b) : null; };
+  const f = v => v == null ? '—' : String(v);
+  function desenha() {
+    const tb = $('tPas').tBodies[0]; tb.textContent = '';
+    passos.slice().reverse().forEach(p => {
+      const tr = tb.insertRow(); const c = (t, cls) => { const td = tr.insertCell(); td.textContent = t; if (cls) td.className = cls; return td; };
+      c(p.n); c(p.hora.slice(11, 23), 'l'); c('BC' + p.banco, 'l'); c(p.acao, 'l'); c(p.modo === 'individual' ? p.chaves : p.chaves + ' (' + p.modo + ')', 'l'); c(p.fonte === 'ligada' ? 'Ligada (provisório)' : 'Contato NA', 'l');
+      c(f(p.cmdMs)); c(f(p.cbMs)); c(p.sbMs == null ? 'sem confirmação' : p.sbMs, p.sbMs == null ? 'n' : ''); c(f(p.cbSbMs)); c(f(p.http)); c(p.reesc); c(p.getMsMed == null ? '—' : p.getMsMed + ' / ' + p.getMsMax);
+    });
+    const g = {}; passos.forEach(p => { const k = [p.banco, p.acao, p.modo === 'individual' ? 'individual' : 'grupo ' + p.chaves.split(',').length, p.fonte].join('|'); (g[k] = g[k] || []).push(p); });
+    const rb = $('tRes').tBodies[0]; rb.textContent = '';
+    Object.keys(g).sort().forEach(k => { const a = g[k], [bn, ac, te, fo] = k.split('|'), tr = rb.insertRow();
+      [['BC' + bn, 'l'], [ac, 'l'], [te + (fo === 'ligada' ? ' · provisório' : ' · contato NA'), 'l'], [a.length], [a.filter(p => p.sbMs == null).length], [f(med(a.map(p => p.cmdMs)))], [f(med(a.map(p => p.cbMs)))], [f(p95(a.map(p => p.cbMs)))],
+        [f(med(a.map(p => p.sbMs)))], [f(p95(a.map(p => p.sbMs)))], [f(mx(a.map(p => p.sbMs)))], [f(med(a.map(p => p.cbSbMs)))]].forEach(([t, cls]) => { const td = tr.insertCell(); td.textContent = t; if (cls) td.className = cls; }); });
+  }
+
+  /* ---------- downloads ---------- */
+  function baixa(nome, texto, tipo) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([texto], { type: tipo })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+  const stamp = () => new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  window.REG_TEMPOS = { dados: () => ({ meta, passos }), csv() {
+    const cols = ['n', 'hora', 'banco', 'acao', 'modo', 'chaves', 'rep', 'fonte', 'cmdMs', 'cbMs', 'sbMs', 'cbSbMs', 'http', 'reesc', 'getMsMed', 'getMsMax', 'bancoLigado', 'seletora', 'erro'];
+    return cols.join(';') + '\n' + passos.map(p => cols.map(c => p[c] == null ? '' : String(p[c]).replace(/;/g, ',')).join(';')).join('\n') + '\n'; } };
+
+  /* ---------- 4 · tempos de dentro dos PLCs (colados da tabela de observação) ---------- */
+  let plc = null;
+  function lePlc(txt, lado) {
+    const o = { ciclo: null, ch: {} };
+    String(txt || '').split(/\r?\n/).forEach(l => {
+      l = l.replace(/\.(nMed|ultMs|minMs|maxMs|somaMs)\[(\d+),\s*(\d),\s*(\d)\]/, '.stat[$2,$3,$4].$1');   // v0.4: forma sem UDT -> forma antiga
+      const m = /"?(\w+)"?\.(?:(?:(b56|b400)\.)?stat\[(\d+),\s*(\d),\s*(\d)\]\.(nMed|ultMs|minMs|maxMs|somaMs|n|ult|min|max|soma)|(?:(b56|b400)\.)?nSemRet\[(\d+)\]|CicloMaxMs)/.exec(l); if (!m) return;
+      const resto = l.slice(l.indexOf(m[0]) + m[0].length).split(/[\s;,]+/).filter(Boolean), tok = resto.find(t => /^-?\d+$/.test(t)); if (tok == null) return;
+      const v = +tok, inst = m[1], bp = m[2] || m[7] || (/BC400|db3120/i.test(inst) ? 'b400' : /BC56|db3020/i.test(inst) ? 'b56' : null);
+      if (/CicloMaxMs/.test(m[0])) { o.ciclo = Math.max(o.ciclo || 0, v); return; }
+      if (!bp) return;
+      const ch = (o.ch[bp] = o.ch[bp] || {});
+      if (m[8] != null) { (ch[m[8]] = ch[m[8]] || { st: {} }).semRet = v; return; }
+      const c = (ch[m[3]] = ch[m[3]] || { st: {} }); (c.st[m[4] + ',' + m[5]] = c.st[m[4] + ',' + m[5]] || {})[({ nMed: 'n', ultMs: 'ult', minMs: 'min', maxMs: 'max', somaMs: 'soma' })[m[6]] || m[6]] = v;
+    });
+    return o;
+  }
+  const mediaSt = e => e && e.n > 0 ? Math.round(e.soma / e.n) : null;
+  function montaPlc() {
+    const a = lePlc($('p1515').value, '1515'), e = lePlc($('pEt').value, 'et');
+    plc = { cicloMax1515Ms: a.ciclo, cicloMaxEt200Ms: e.ciclo, linhas: [] };
+    ['b56', 'b400'].forEach(bp => { const ca = a.ch[bp] || {}, ce = e.ch[bp] || {};
+      new Set(Object.keys(ca).concat(Object.keys(ce))).forEach(k => ['1', '2'].forEach(ac => {
+        const A = ca[k] && ca[k].st, E = ce[k] && ce[k].st, a3 = A && A[ac + ',3'], a1 = A && A[ac + ',1'], a2 = A && A[ac + ',2'], e1 = E && E[ac + ',1'], e2 = E && E[ac + ',2'];
+        if (!(a3 && a3.n) && !(e2 && e2.n)) return;
+        const m3 = mediaSt(a3), me1 = mediaSt(e1), me2 = mediaSt(e2);
+        plc.linhas.push({ banco: bp === 'b56' ? '56' : '400', chave: +k, acao: ac === '1' ? 'ligar' : 'desligar', n1515: a3 ? a3.n : 0, montadoMs: mediaSt(a1), putMs: mediaSt(a2), retorno1515Ms: m3, min1515: a3 ? a3.min : null, max1515: a3 ? a3.max : null,
+          nEt200: e2 ? e2.n : 0, saidaEt200Ms: me1, retornoEt200Ms: me2, contatoraMs: me1 != null && me2 != null ? Math.max(0, me2 - me1) : null, foraEt200Ms: m3 != null && me2 != null ? m3 - me2 : null,
+          semRet1515: ca[k] ? ca[k].semRet : null, semRetEt200: ce[k] ? ce[k].semRet : null });
+      })); });
+    plc.linhas.sort((x, y) => x.banco.localeCompare(y.banco) || x.chave - y.chave || x.acao.localeCompare(y.acao));
+    const tb = $('tPlc').tBodies[0]; tb.textContent = '';
+    plc.linhas.forEach(r => { const tr = tb.insertRow(), c = (t, cls) => { const td = tr.insertCell(); td.textContent = t == null ? '—' : t; if (cls) td.className = cls; };
+      c('BC' + r.banco, 'l'); c(r.chave); c(r.acao, 'l'); c(r.n1515); c(r.montadoMs); c(r.putMs); c(r.retorno1515Ms); c(r.min1515 == null ? '—' : r.min1515 + '–' + r.max1515); c(r.nEt200); c(r.saidaEt200Ms); c(r.retornoEt200Ms); c(r.contatoraMs); c(r.foraEt200Ms); c((r.semRet1515 == null ? '—' : r.semRet1515) + ' / ' + (r.semRetEt200 == null ? '—' : r.semRetEt200)); });
+    $('plcSt').textContent = plc.linhas.length ? plc.linhas.length + ' linhas · ciclo máx. do 1515: ' + f(a.ciclo) + ' ms · do ET200: ' + f(e.ciclo) + ' ms (é a resolução de cada lado). Entram no .json.' : 'Nenhuma linha reconhecida: confira se colou as linhas com os nomes das tabelas de observação e se há ao menos 1 trecho com n > 0.';
+  }
+  $('bPlc').addEventListener('click', montaPlc);
+  window.REG_TEMPOS.plc = () => plc;
+  { const d0 = window.REG_TEMPOS.dados; window.REG_TEMPOS.dados = () => Object.assign(d0(), { plc }); }
+  window.REG_TEMPOS.lePlc = lePlc;
+  $('bCsv').addEventListener('click', () => baixa('tempos_chaves_' + stamp() + '.csv', '﻿' + window.REG_TEMPOS.csv(), 'text/csv;charset=utf-8'));
+  $('bJson').addEventListener('click', () => baixa('tempos_chaves_' + stamp() + '.json', JSON.stringify(window.REG_TEMPOS.dados(), null, 1), 'application/json'));
+  $('ini').addEventListener('click', rodar);
+  $('par').addEventListener('click', () => { parar = true; st('Parando…'); });
+  desenha();
+})();
+</script>
+</body>
+</html>
