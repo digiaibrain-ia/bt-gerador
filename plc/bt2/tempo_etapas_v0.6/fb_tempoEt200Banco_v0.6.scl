@@ -1,0 +1,115 @@
+FUNCTION_BLOCK "fb_tempoEt200Banco"
+TITLE = fb_tempoEt200Banco v0.6
+VERSION : 0.3
+////====================================
+//// fb_tempoEt200Banco v0.6 (08/12/2026) - v0.6: UDInt trocado por DInt (o TIA do ET200/S7-300 nao tem UDInt: "Data type UDInt is unknown"; sem DINT_TO_UDINT). Importar ESTE bloco ANTES do fb_tempoEt200. Um banco do fb_tempoEt200 (multi-instancia). Somente leitura. Ver o cabecalho do fb_tempoEt200.
+//// Trechos (ms desde a borda de Cmd[i] vista pelo ET200): 1 = Saida[i] = Cmd[i] ; 2 = Aux[i] = Cmd[i] (retorno; hoje provisorio, depois o contato NA). nMed/ultMs/minMs/maxMs/somaMs[chave, acao, trecho].
+////=====================================
+   VAR_INPUT
+      Agora : DInt;
+      Zera : Bool;
+      JanelaMs : DInt;
+   END_VAR
+   VAR_IN_OUT
+      Cmd : Array[1..16] of Bool;
+      Saida : Array[1..16] of Bool;
+      Aux : Array[1..16] of Bool;
+   END_VAR
+   VAR
+      iniciado : Bool;
+      cmdAnt : Array[1..16] of Bool;
+      pend : Array[1..16] of Bool;
+      completo : Array[1..16] of Bool;
+      alvo : Array[1..16] of Bool;
+      t0 : Array[1..16] of DInt;
+      seg : Array[1..16, 1..2] of DInt;
+      nSemRet : Array[1..16] of DInt;
+      nMed : Array[1..16, 1..2, 1..2] of DInt;   // medicoes validas [chave, acao (1 ligar, 2 desligar), trecho]
+      ultMs : Array[1..16, 1..2, 1..2] of DInt;   // ultima (ms) [chave, acao (1 ligar, 2 desligar), trecho]
+      minMs : Array[1..16, 1..2, 1..2] of DInt;   // menor (ms) [chave, acao (1 ligar, 2 desligar), trecho]
+      maxMs : Array[1..16, 1..2, 1..2] of DInt;   // maior (ms) [chave, acao (1 ligar, 2 desligar), trecho]
+      somaMs : Array[1..16, 1..2, 1..2] of DInt;   // soma (ms); media = somaMs / nMed [chave, acao (1 ligar, 2 desligar), trecho]
+   END_VAR
+   VAR_TEMP
+      i : Int;
+      s : Int;
+      a : Int;
+      v : DInt;
+      borda : Bool;
+   END_VAR
+
+BEGIN
+   IF #Zera THEN
+      FOR #i := 1 TO 16 DO
+         #pend[#i] := FALSE;
+         #completo[#i] := FALSE;
+         #nSemRet[#i] := 0;
+         FOR #a := 1 TO 2 DO
+            FOR #s := 1 TO 2 DO
+               #nMed[#i, #a, #s] := 0;
+               #ultMs[#i, #a, #s] := 0;
+               #minMs[#i, #a, #s] := 0;
+               #maxMs[#i, #a, #s] := 0;
+               #somaMs[#i, #a, #s] := 0;
+            END_FOR;
+         END_FOR;
+      END_FOR;
+   END_IF;
+
+   FOR #i := 1 TO 16 DO
+      #borda := #iniciado AND (#Cmd[#i] <> #cmdAnt[#i]);
+      IF #pend[#i] AND (#completo[#i] OR #borda OR ((#Agora - #t0[#i]) > #JanelaMs)) THEN
+         IF #alvo[#i] THEN
+            #a := 1;
+         ELSE
+            #a := 2;
+         END_IF;
+         IF #completo[#i] THEN
+            FOR #s := 1 TO 2 DO
+               #v := #seg[#i, #s];
+               IF #v >= 0 THEN
+                  IF #nMed[#i, #a, #s] = 0 THEN
+                     #minMs[#i, #a, #s] := #v;
+                     #maxMs[#i, #a, #s] := #v;
+                  ELSE
+                     IF #v < #minMs[#i, #a, #s] THEN
+                        #minMs[#i, #a, #s] := #v;
+                     END_IF;
+                     IF #v > #maxMs[#i, #a, #s] THEN
+                        #maxMs[#i, #a, #s] := #v;
+                     END_IF;
+                  END_IF;
+                  #nMed[#i, #a, #s] := #nMed[#i, #a, #s] + 1;
+                  #ultMs[#i, #a, #s] := #v;
+                  #somaMs[#i, #a, #s] := #somaMs[#i, #a, #s] + #v;
+               END_IF;
+            END_FOR;
+         ELSE
+            #nSemRet[#i] := #nSemRet[#i] + 1;
+         END_IF;
+         #pend[#i] := FALSE;
+         #completo[#i] := FALSE;
+      END_IF;
+
+      IF #borda THEN
+         #pend[#i] := TRUE;
+         #completo[#i] := FALSE;
+         #alvo[#i] := #Cmd[#i];
+         #t0[#i] := #Agora;
+         #seg[#i, 1] := -1;
+         #seg[#i, 2] := -1;
+      END_IF;
+
+      IF #pend[#i] AND NOT #completo[#i] THEN
+         IF #Saida[#i] = #alvo[#i] AND #seg[#i, 1] < 0 THEN
+            #seg[#i, 1] := #Agora - #t0[#i];
+         END_IF;
+         IF #Aux[#i] = #alvo[#i] THEN
+            #seg[#i, 2] := #Agora - #t0[#i];
+            #completo[#i] := TRUE;
+         END_IF;
+      END_IF;
+      #cmdAnt[#i] := #Cmd[#i];
+   END_FOR;
+   #iniciado := TRUE;
+END_FUNCTION_BLOCK
