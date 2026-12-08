@@ -9,7 +9,6 @@ RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 FL = 'nodered/flows/bt2/'
 def MIN(caminho):
     """v1.51: nome de arquivo todo em MAIUSCULAS (sem contar a versao e a extensao) passa para minusculas: LEIA-ME_PRIMEIRO.txt -> leia-me_primeiro.txt. Nomes com minusculas (codigo, fluxos, wt_) ficam como estao."""
-    if os.path.basename(caminho).startswith('INFOGRAFICO_CHAMADAS_BLOCOS_') and caminho.endswith('.html'): return caminho   # v1.52: o infografico mantem o nome em MAIUSCULAS (igual ao da pasta html do PC BT2)
     p = caminho.split('/'); m = re.match(r'^(.*?)((?:_v\d[\d._]*)?)(\.[^.]*)?$', p[-1]); base = m.group(1)
     if base and base != base.lower() and base == base.upper(): p[-1] = base.lower() + (m.group(2) or '') + (m.group(3) or '')
     return '/'.join(p)
