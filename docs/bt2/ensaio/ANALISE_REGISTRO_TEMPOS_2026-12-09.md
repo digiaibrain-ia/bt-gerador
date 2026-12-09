@@ -28,3 +28,19 @@ Os valores saem em "degraus" (0, ~115, ~225, ~340 ms): o Node-RED so renova a le
 - Pausa 200 ms e janela 5 s por padrao; comando recusado termina o passo na hora.
 - Novo teste de DEGRAUS de gerador: patamares em % do kW a 100 % do gerador, troca de chaves em lote, os bancos ao mesmo tempo (aproxima o Patamar real).
 - Provado so com servidor simulado (tests/e2e/registro_tempos_chaves.js, R0-R7). Falta provar na bancada.
+
+## Degraus planejados para 8 modelos (simulacao offline com os kW reais: BC56 sem a chave 6 = 52 kW + BC400 = 400 kW)
+Modelos da Tabela de potencia 60 Hz da empresa. Soma = kW das chaves escolhidas (melhor aproximacao do alvo, tolerancia 3 kW).
+
+| Modelo | 30 % alvo/soma (chaves) | 50 % | 100 % | 107 % |
+|---|---|---|---|---|
+| 40 kVA (29.1 kW) | 8.7 / 9 (2 ch) | 14.6 / 15 (2 ch) | 29.1 / 29 (4 ch) | 31.1 / 31 (5 ch) |
+| 75 kVA (54.5 kW) | 16.4 / 16 (4 ch) | 27.3 / 27 (4 ch) | 54.5 / 54 (2 ch) | 58.3 / 58 (3 ch) |
+| 125 kVA (90.9 kW) | 27.3 / 27 (4 ch) | 45.5 / 45 (5 ch) | 90.9 / 91 (7 ch) | 97.3 / 97 (7 ch) |
+| 200 kVA (145.5 kW) | 43.6 / 44 (5 ch) | 72.8 / 73 (4 ch) | 145.5 / 145 (7 ch) | 155.7 / 156 (10 ch) |
+| 315 kVA (229.1 kW) | 68.7 / 69 (4 ch) | 114.5 / 115 (4 ch) | 229.1 / 229 (8 ch) | 245.1 / 245 (9 ch) |
+| 400 kVA (290.9 kW) | 87.3 / 87 (6 ch) | 145.4 / 145 (7 ch) | 290.9 / 291 (11 ch) | 311.3 / 311 (9 ch) |
+| 450 kVA (327.3 kW) | 98.2 / 98 (7 ch) | 163.7 / 164 (5 ch) | 327.3 / 327 (10 ch) | 350.2 / 350 (7 ch) |
+| 500 kVA (363.6 kW) | 109.1 / 109 (4 ch) | 181.8 / 182 (8 ch) | 363.6 / 364 (9 ch) | 389.1 / 389 (12 ch) |
+
+Todos os 32 patamares ficam a menos de 0,5 kW do alvo. O 107 % de 500 kVA (389 kW) usa 12 chaves e cabe nos 452 kW habilitados. Provado so offline e com servidor simulado; falta a bancada.

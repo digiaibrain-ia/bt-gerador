@@ -1,9 +1,9 @@
 'use strict';
-/* Prova o registro_tempos_chaves_v0.7.html contra um servidor SIMULADO (nao e o PLC real).
+/* Prova o registro_tempos_chaves_v0.8.html contra um servidor SIMULADO (nao e o PLC real).
    R1 liga/desliga individual e em lote: tempos medidos e CSV/JSON; R2 sem confirmacao de retorno nao para o teste; R3 "Parar" abre tudo; R4 Iniciar so com carga desacoplada. */
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
-const HTML = path.join(__dirname, '../../dashboard/ferramentas/registro_tempos_chaves_v0.7.html');
+const HTML = path.join(__dirname, '../../dashboard/ferramentas/registro_tempos_chaves_v0.8.html');
 function servidor(opc = {}) {
   const N = 6, st = { 56: { cb: Array(N).fill(false), sb: Array(N).fill(false), banco: !opc.bancoDesligado }, 400: { cb: Array(N).fill(false), sb: Array(N).fill(false), banco: !opc.bancoDesligado } }, log = [];
   const HAB = { 56: [true, true, false, true, true, true], 400: [true, true, true, true, true, true] }, NOM = { 56: [5, 5, 4, 5, 5, 5], 400: [10, 10, 5, 5, 5, 5] };   // chave 3 do BC56 desabilitada (como a chave 6 real)
@@ -26,7 +26,7 @@ function servidor(opc = {}) {
 (async () => {
   const br = await chromium.launch(); let falhas = 0;
   const t = async (nome, fn) => { try { await fn(); console.log('ok   ' + nome); } catch (e) { falhas++; console.log('FALHOU ' + nome + ': ' + e.message); } };
-  const abre = async o => { const s = await servidor(o), pg = await br.newPage(); await pg.goto(s.url); await pg.fill('#rep', '1'); await pg.fill('#pausa', '200'); await pg.fill('#janela', '3'); return { s, pg }; };
+  const abre = async o => { const s = await servidor(o), pg = await br.newPage(); await pg.goto(s.url); await pg.fill('#rep', '1'); await pg.fill('#pausa', '200'); await pg.fill('#janela', '3'); await pg.uncheck('#mDeg'); return { s, pg }; };
   await t('R0 titulo da tela mostra a versao do arquivo', async () => { const { s, pg } = await abre(); const v = /_v([\d.]+)\.html$/.exec(HTML)[1]; const h = await pg.textContent('h1'); assert.ok(h.includes('v' + v), 'titulo: ' + h + ' / arquivo v' + v); s.srv.close(); });
   await t('R4 Iniciar so habilita com carga desacoplada', async () => { const { s, pg } = await abre(); assert.ok(await pg.isDisabled('#ini')); await pg.check('#desac'); assert.ok(!(await pg.isDisabled('#ini'))); s.srv.close(); });
   await t('R1 chave a chave nos dois bancos: pula a desabilitada, tempos, CSV e tudo aberto no fim', async () => {
@@ -44,13 +44,20 @@ function servidor(opc = {}) {
   await t('R6b banco desligado e "Ligar o banco antes" desmarcado: recusa com mensagem clara', async () => {
     const { s, pg } = await abre({ bancoDesligado: true }); await pg.uncheck('#ligBanco'); await pg.check('#desac'); await pg.click('#ini'); await pg.waitForFunction(() => window.REG_TEMPOS.dados().meta.fim, null, { timeout: 60000 });
     const d = await pg.evaluate(() => window.REG_TEMPOS.dados()); assert.match(d.meta.fim, /DESLIGADO/); assert.equal(d.passos.length, 0); s.srv.close(); });
-  await t('R7 degraus de gerador: sobe e desce em lote, todos confirmam, termina aberto', async () => {
-    const { s, pg } = await abre(); await pg.uncheck('#mInd'); await pg.check('#mDeg'); await pg.fill('#kw100', '40'); await pg.fill('#pcts', '25,50,100'); await pg.fill('#tolkw', '2'); await pg.check('#desac'); await pg.click('#ini');
+  await t('R7 degraus por modelo: sobe e desce em lote, todos confirmam, termina aberto', async () => {
+    const { s, pg } = await abre(); await pg.uncheck('#mInd'); await pg.check('#mDeg'); for (const k of [125, 200, 315, 400, 450, 500]) await pg.uncheck('#mod' + k); await pg.fill('#tolkw', '2'); await pg.check('#desac'); await pg.click('#ini');
     await pg.waitForFunction(() => window.REG_TEMPOS.dados().meta.fim, null, { timeout: 120000 }); const d = await pg.evaluate(() => window.REG_TEMPOS.dados()); assert.equal(d.meta.fim, 'concluido', d.meta.fim);
-    assert.equal(d.meta.degraus.length, 3); assert.ok(d.passos.length >= 6 && d.passos.every(p => p.modo === 'degrau' && p.sbMs != null && !p.erro), 'degraus confirmados'); assert.ok(d.passos.some(p => p.acao === 'subir') && d.passos.some(p => p.acao === 'descer'));
-    d.meta.degraus.forEach((g, i) => assert.ok(g.somaKw <= g.alvoKw + 2 + 1e-9, 'degrau ' + i + ' nao passa do alvo+tolerancia'));
-    assert.ok(await pg.evaluate(() => document.getElementById('tDeg').tBodies[0].rows.length) >= 6, 'tabela 2b'); assert.ok(!d.passos.some(p => p.banco === '56' && p.chaves.split(',').includes('3')), 'desabilitada fora dos degraus');
+    assert.deepEqual(d.meta.modelosDegrau, ['40 kVA', '75 kVA']); assert.equal(d.meta.degraus.length, 2); assert.equal(d.meta.degraus[0].patamares.length, 4, 'patamares 30/50/100/107');
+    assert.ok(d.passos.length >= 12 && d.passos.every(p => p.modo === 'degrau' && p.sbMs != null && !p.erro && p.modelo), 'degraus confirmados'); assert.ok(d.passos.some(p => p.acao === 'subir') && d.passos.some(p => p.acao === 'descer'));
+    d.meta.degraus.forEach(m => m.patamares.forEach(g => { assert.ok(g.somaKw <= g.alvoKw + 2 + 1e-9, 'nunca passa do alvo+tolerancia'); if (Math.abs(g.somaKw - g.alvoKw) > 2 + 1e-9) assert.ok(d.meta.avisos.some(a => a.startsWith(m.modelo + ' · ' + g.pct + ' %')), 'fora da tolerancia deve avisar: ' + m.modelo + ' ' + g.pct); }));
+    assert.ok(await pg.evaluate(() => document.getElementById('tDeg').tBodies[0].rows.length) >= 12, 'tabela 2b'); assert.ok(!d.passos.some(p => p.banco === '56' && p.chaves.split(',').includes('3')), 'desabilitada fora dos degraus');
     ['56', '400'].forEach(b => { assert.ok(s.st[b].cb.every(x => !x) && s.st[b].sb.every(x => !x), 'BC' + b + ' deve terminar aberto'); }); s.srv.close(); });
+  await t('R8 relatorio tecnico: chave a chave + Patamar, sem undefined/NaN', async () => {
+    const { s, pg } = await abre(); await pg.check('#mDeg'); for (const k of [125, 200, 315, 400, 450, 500]) await pg.uncheck('#mod' + k); await pg.check('#desac'); await pg.click('#ini');
+    await pg.waitForFunction(() => window.REG_TEMPOS.dados().meta.termino, null, { timeout: 150000 }); assert.ok(!(await pg.isDisabled('#bRel')), 'botao do relatorio habilitado');
+    const h = await pg.evaluate(() => window.REG_TEMPOS.relatorio()); assert.match(h, /Tempo chave a chave/); assert.match(h, /Teste de Patamar/); assert.match(h, /Modelo 40 kVA/); assert.match(h, /BANCO TODO/); assert.match(h, /PROVISÓRIO/);
+    assert.ok(!/undefined|NaN|\[object/.test(h), 'relatorio sem undefined/NaN'); assert.ok(h.length > 3000);
+    const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#bRel')]); assert.match(dl.suggestedFilename(), /^relatorio_tempos_chaves_.*\.html$/); s.srv.close(); });
   await t('R2 retorno que nao vem fica "sem confirmacao" e o teste continua', async () => {
     const { s, pg } = await abre({ semRetorno: 2 }); await pg.uncheck('#b400'); await pg.check('#desac'); await pg.click('#ini');
     await pg.waitForFunction(() => /^Conclu|^BC56: as chaves/.test(document.getElementById('st').textContent), null, { timeout: 120000 });
