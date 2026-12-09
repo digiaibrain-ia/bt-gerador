@@ -26,10 +26,7 @@ function rotasDosFluxos() {
   for (const a of ARQ_FLUXOS) for (const n of JSON.parse(fs.readFileSync(path.join(FLUXOS, a + '.json'), 'utf8'))) {
     if (n.type === 'http in') rotas.push({ metodo: String(n.method).toUpperCase(), url: n.url, arq: a });
   }
-  // A3 (18/11/2026): o medidor mais novo tambem usa as rotas do RNC, que ficam no fluxo rnc-api-v1.2 (nodered/flows, fora de bt2)
-  for (const n of JSON.parse(fs.readFileSync(path.join(RAIZ, 'nodered', 'flows', 'rnc-api-v1.2.json'), 'utf8'))) {
-    if (n.type === 'http in') rotas.push({ metodo: String(n.method).toUpperCase(), url: n.url, arq: 'rnc-api-v1.2' });
-  }
+  // 1.10.248 (09/12/2026): o RNC saiu do medidor; o contrato nao le mais o fluxo rnc-api.
   return rotas;
 }
 const normaliza = u => u.replace(/\/(56|400|550|595)(?=\/|$)/, '/{banco}');

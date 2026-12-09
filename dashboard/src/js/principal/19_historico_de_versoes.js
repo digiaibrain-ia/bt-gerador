@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.248",d:"09/12/2026",i:[
+    'RETIRADO o botao "⚠ Registrar defeito" (RNC) e todo o modulo rnc_defeito (janela, aviso de serie bloqueada, fila de envio) e a fase RNC do robo Dev/Operador oculto (decisao do Reginaldo: enxugar o codigo). Os arquivos ficaram em dashboard/modulos-fonte/arquivo/ e no historico do Git. O fluxo Node-RED rnc-api NAO foi alterado nem removido de producao.'
+  ]},
   {v:"1.10.247",d:"09/12/2026",i:[
     'RETIRADO o menu ☰ (arquivo menu_dev_v0.3.js): nao e mais necessario (decisao do Reginaldo). O medidor deixa de carregar arquivo externo e fica 100 % autocontido. As ferramentas continuam abrindo pelo index.html.',
     'ESCONDIDO o botao "🧠 Patamar no PLC" do card Patamar: ele chama a rota /api/patamar/ (fluxo patamar-plc-api) e o FB108, que ainda nao estao em producao no PC BT2. O codigo continua no medidor: para reabilitar, PATAMAR_PLC_VISIVEL = true em 42_patamar_plc.js.'
