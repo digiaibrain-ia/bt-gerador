@@ -269,3 +269,6 @@ Pendente: FB de capacidade/degrau no 1515 (liga a BK-AUD-10: degrau normativo a 
 Kit de diagnostico pronto (flows `diag-perda-bit-*-v0.1`, `scripts/diagnostico/`, `docs/bt2/ensaio/diag_perda_bit_roteiro_v0.1.md`); falta rodar na bancada e compilar o FB107. Gravidade media (a reescrita mascara, mas a causa segue desconhecida).
 - BK-NUM-04: DB3999 (`db3999_diagBit`) e numero PROVISORIO; conferir na planilha de numeracao antes de importar no 1515 de bancada.
 
+
+## BK-TST-F10-01 (09/12/2026) - teste F10 "caminhos de API que o HTML usa existem em algum fluxo" falha por `/api/patamar/` (todo)
+Falha tambem com o medidor 1.10.245 (nao foi causada pela 1.10.246): o medidor chama `/api/patamar/` (Patamar no PLC, modulo 42) e o teste nao acha essa rota nos fluxos lidos. Existem `nodered/flows/bt2/patamar-plc-api-v0.1.json` e `v0.2.json`: provavel que o teste so leia os fluxos de producao ja liberados ou a rota tenha sufixo. Gravidade: baixa (so contrato estatico). Nao enfraquecido nem apagado: segue como `todo` ate decidir se o fluxo patamar-plc-api entra na lista do teste.
