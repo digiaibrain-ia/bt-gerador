@@ -1,9 +1,9 @@
 'use strict';
-/* Prova o registro_tempos_chaves_v0.5.html contra um servidor SIMULADO (nao e o PLC real).
+/* Prova o registro_tempos_chaves_v0.6.html contra um servidor SIMULADO (nao e o PLC real).
    R1 liga/desliga individual e em lote: tempos medidos e CSV/JSON; R2 sem confirmacao de retorno nao para o teste; R3 "Parar" abre tudo; R4 Iniciar so com carga desacoplada. */
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
-const HTML = path.join(__dirname, '../../dashboard/ferramentas/registro_tempos_chaves_v0.5.html');
+const HTML = path.join(__dirname, '../../dashboard/ferramentas/registro_tempos_chaves_v0.6.html');
 function servidor(opc = {}) {
   const N = 6, st = { 56: { cb: Array(N).fill(false), sb: Array(N).fill(false) }, 400: { cb: Array(N).fill(false), sb: Array(N).fill(false) } }, log = [];
   const aplica = (b, k, v) => { const s = st[b]; setTimeout(() => { s.cb[k - 1] = v; }, 60); if (!(opc.semRetorno && k === opc.semRetorno)) setTimeout(() => { s.sb[k - 1] = v; }, 200); };
@@ -24,6 +24,7 @@ function servidor(opc = {}) {
   const br = await chromium.launch(); let falhas = 0;
   const t = async (nome, fn) => { try { await fn(); console.log('ok   ' + nome); } catch (e) { falhas++; console.log('FALHOU ' + nome + ': ' + e.message); } };
   const abre = async o => { const s = await servidor(o), pg = await br.newPage(); await pg.goto(s.url); await pg.fill('#rep', '1'); await pg.fill('#pausa', '200'); await pg.fill('#janela', '3'); return { s, pg }; };
+  await t('R0 titulo da tela mostra a versao do arquivo', async () => { const { s, pg } = await abre(); const v = /_v([\d.]+)\.html$/.exec(HTML)[1]; const h = await pg.textContent('h1'); assert.ok(h.includes('v' + v), 'titulo: ' + h + ' / arquivo v' + v); s.srv.close(); });
   await t('R4 Iniciar so habilita com carga desacoplada', async () => { const { s, pg } = await abre(); assert.ok(await pg.isDisabled('#ini')); await pg.check('#desac'); assert.ok(!(await pg.isDisabled('#ini'))); s.srv.close(); });
   await t('R1 individual + lote nos dois bancos: tempos, CSV e tudo aberto no fim', async () => {
     const { s, pg } = await abre(); await pg.check('#desac'); await pg.click('#ini'); await pg.waitForFunction(() => !document.getElementById('par').disabled === false && document.getElementById('st').textContent.startsWith('Conclu'), null, { timeout: 120000 });
