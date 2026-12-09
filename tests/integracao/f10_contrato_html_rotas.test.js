@@ -8,7 +8,18 @@ const path = require('path');
 const RAIZ = path.join(__dirname, '..', '..');
 const HTML = require('../versoes.js').caminhoFerramenta(process.env.BT2_FASE4_HTML || require('../versoes.js').medidorAtual());   // A3: padrao = medidor mais novo
 const FLUXOS = path.join(RAIZ, 'nodered', 'flows', 'bt2');
-const ARQ_FLUXOS = ['chaves-56-api-v3.9', 'chaves-400-api-v3.8', 'chaves-550-api-v1.9', 'chaves-595-api-v1.9', 'cliente-156-dse-plc-carga-v3', 'cliente-31-seletor-plc-db2000-v4', 'registro-ensaio-db2100-api-v1.10', 'simulador-dse-demo-v7', 'dev-logs-api-v1.3', 'servidor-deepsea-api-gerador-v3_8', 'gerador-capacidade-api-v1.0'];
+// 09/12/2026: a lista deixou de ser fixa (estava presa em chaves-56 v3.9, chaves-400 v3.8 e chaves-550/595 v1.9, enquanto os atuais sao v3.19): para cada FAMILIA o
+// teste usa a versao MAIS NOVA que existe em nodered/flows/bt2. Familias novas entram aqui (ex.: patamar-plc-api, que o botao "Patamar no PLC" usa).
+const FAMILIAS = ['chaves-56-api', 'chaves-400-api', 'chaves-550-api', 'chaves-595-api', 'cliente-156-dse-plc-carga', 'cliente-31-seletor-plc-db2000', 'registro-ensaio-db2100-api', 'simulador-dse-demo', 'dev-logs-api', 'servidor-deepsea-api-gerador', 'gerador-capacidade-api', 'patamar-plc-api'];
+const verKey = v => v.split(/[._]/).map(Number);
+function maisNovo(familia) {
+  const re = new RegExp('^' + familia.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-v([0-9._]+)\\.json$');
+  const c = fs.readdirSync(FLUXOS).map(f => ({ f, m: re.exec(f) })).filter(x => x.m).map(x => ({ nome: x.f.replace(/\.json$/, ''), v: verKey(x.m[1]) }));
+  assert.ok(c.length, 'nenhum fluxo da familia ' + familia);
+  c.sort((x, y) => { for (let i = 0; i < Math.max(x.v.length, y.v.length); i++) if ((x.v[i] || 0) !== (y.v[i] || 0)) return (y.v[i] || 0) - (x.v[i] || 0); return 0; });
+  return c[0].nome;
+}
+const ARQ_FLUXOS = FAMILIAS.map(maisNovo);
 
 function rotasDosFluxos() {
   const rotas = [];

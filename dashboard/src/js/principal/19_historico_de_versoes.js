@@ -1,4 +1,8 @@
 const HISTORICO=[
+  {v:"1.10.247",d:"09/12/2026",i:[
+    'RETIRADO o menu ☰ (arquivo menu_dev_v0.3.js): nao e mais necessario (decisao do Reginaldo). O medidor deixa de carregar arquivo externo e fica 100 % autocontido. As ferramentas continuam abrindo pelo index.html.',
+    'ESCONDIDO o botao "🧠 Patamar no PLC" do card Patamar: ele chama a rota /api/patamar/ (fluxo patamar-plc-api) e o FB108, que ainda nao estao em producao no PC BT2. O codigo continua no medidor: para reabilitar, PATAMAR_PLC_VISIVEL = true em 42_patamar_plc.js.'
+  ]},
   {v:"1.10.246",d:"09/12/2026",i:[
     'RETIRADO o botão "🧪 Teste de chaves" do card Patamar (janela com Rápido, Completo, Validação, Ensaio reduzido e Personalizado), o módulo 41_teste_acionamento_chaves.js e o gancho CH_TESTE_REQ. Motivo: era uma ferramenta de bancada que manda comando às chaves reais dentro do HTML de produção, e a medição de tempo por etapa agora é feita pelo registro_tempos_chaves (ferramenta do notebook) com os blocos de tempo dos PLCs (FB109, FB4, FB5). O Patamar (Guiado e no PLC), CH_LOTE, CH_PLC_ATIVO, CH_EM_VOO e a abertura urgente NÃO mudaram. O módulo ficou guardado em dashboard/arquivo/.'
   ]},

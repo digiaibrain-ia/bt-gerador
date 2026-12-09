@@ -272,3 +272,5 @@ Kit de diagnostico pronto (flows `diag-perda-bit-*-v0.1`, `scripts/diagnostico/`
 
 ## BK-TST-F10-01 (09/12/2026) - teste F10 "caminhos de API que o HTML usa existem em algum fluxo" falha por `/api/patamar/` (todo)
 Falha tambem com o medidor 1.10.245 (nao foi causada pela 1.10.246): o medidor chama `/api/patamar/` (Patamar no PLC, modulo 42) e o teste nao acha essa rota nos fluxos lidos. Existem `nodered/flows/bt2/patamar-plc-api-v0.1.json` e `v0.2.json`: provavel que o teste so leia os fluxos de producao ja liberados ou a rota tenha sufixo. Gravidade: baixa (so contrato estatico). Nao enfraquecido nem apagado: segue como `todo` ate decidir se o fluxo patamar-plc-api entra na lista do teste.
+
+**RESOLVIDO (09/12/2026):** a causa era a lista fixa de fluxos desatualizada. O F10 agora usa a versao mais nova de cada familia (incluindo patamar-plc-api) e passa 4/4. Teste nao enfraquecido.

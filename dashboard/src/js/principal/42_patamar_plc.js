@@ -94,7 +94,9 @@
   $('ppAtivo').addEventListener('change', async e => { const on = e.target.checked; try { await envia('/pedido', on ? { modo: dlg.querySelector('input[name=ppModo]:checked').value, selecao: editando ? [...selLocal] : (live ? live.selecao : []), ativo: true } : { ativo: false }, on ? 'ativar o Patamar no PLC' : 'desativar o Patamar no PLC'); editando = false; } catch (x) { e.target.checked = !on; } });
   dlg.querySelectorAll('input[name=ppModo]').forEach(r => r.addEventListener('change', async () => { if (!r.checked) return; try { await envia('/pedido', { modo: r.value }, 'modo ' + r.value); } catch (x) { desenha(); } }));
   $('ppParams').onclick = () => envia('/pedido', { grupo: +$('ppGrupo').value, espacoMs: +$('ppEspaco').value, kwPassoMax: +$('ppKwPasso').value, kwTotalMax: +$('ppKwTotal').value }, 'parâmetros').catch(() => {});
+  const PATAMAR_PLC_VISIVEL = false;   // 1.10.247: botao ESCONDIDO ate o fluxo patamar-plc-api e o FB108 estarem em producao no PC BT2 (decisao do Reginaldo, 09/12/2026). Para reabilitar: true.
   const b = $('bPatPlc');
+  if (b) b.hidden = !PATAMAR_PLC_VISIVEL;
   if (b) b.onclick = () => { if (!dlg.open) { const w = Math.min(780, innerWidth - 16); dlg.style.position = 'fixed'; dlg.style.margin = '0'; dlg.style.right = 'auto'; dlg.style.bottom = 'auto'; dlg.style.left = Math.max(4, Math.min(175, innerWidth - w - 8)) + 'px'; dlg.style.top = Math.max(4, Math.min(38, innerHeight - 320)) + 'px'; dlg.style.maxHeight = 'calc(100vh - 16px)'; dlg.style.overflow = 'auto'; dlg.dataset.jwPos = '1'; dlg.show(); } atualiza(); };
   timer = setInterval(() => { try { if (b) b.disabled = !srvOk(); if (dlg.open) atualiza(); } catch (e) { /* ignorado */ } }, 1000);
   window.PATAMAR_PLC = { estado: () => live, banco: () => banco, selecaoLocal: () => [...selLocal], atualiza };
