@@ -778,10 +778,6 @@
      e o clique mostra a mensagem de sempre. Resposta 404 = fluxo antigo sem a rota: lembra por banco (CH_LOTE_INDISP) e devolve false. Atualização otimista como no clique; qualquer erro reverte TODAS as chaves do lote.
      NÃO FAZ: não escreve nada no PLC por conta própria (só chama a rota do Node-RED); não decide quais chaves ligar (isso é do Patamar). */
   const CH_LOTE_INDISP={};
-  /* v1.10.236: gancho do TESTE DE ACIONAMENTO (41_teste_acionamento_chaves.js): mesmo caminho de POST/GET das chaves (fila de POST, quarentena, ocorrências), devolvendo status e tempo em vez de lançar erro. */
-  window.CH_TESTE_REQ=async function(bid,m,suf,corpo){const t0=performance.now();
-    try{const j=await chFetch(m,suf?rotaCh(bid,suf):rotaCh(bid),corpo);return{ok:true,status:200,ms:Math.round(performance.now()-t0),j}}
-    catch(e){return{ok:false,status:(e&&e.status)||0,ms:Math.round(performance.now()-t0),erro:e&&e.message?e.message:String(e)}}};
   window.CH_PLC_ATIVO=()=>chPlcAtivo();                                  // v1.10.234: o Patamar precisa saber se as chaves vão ao Node-RED real
   window.CH_EM_VOO=idxs=>(idxs||[]).some(i=>CH_PEND.has(i));            // v1.10.234: alguma destas chaves (índices globais) ainda tem comando em envio?
   window.CH_LOTE_USAVEL=()=>chPlcAtivo()&&!Object.keys(CH_LOTE_INDISP).some(k=>CH_LOTE_INDISP[k]);

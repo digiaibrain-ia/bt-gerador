@@ -1,4 +1,7 @@
 # Analise do teste de chaves da bancada (1.10.236, 01/12/2026)
+
+> **RETIRADO na 1.10.246 (09/12/2026).** O botão 🧪 Teste de chaves e o módulo `41_teste_acionamento_chaves.js` saíram do medidor (código guardado em `dashboard/arquivo/41_teste_acionamento_chaves_v1.10.245.js`). A medição de tempo por etapa agora é do `registro_tempos_chaves` (notebook) com os blocos FB109/FB4/FB5. Este documento fica como histórico do diagnóstico de 01/12/2026.
+
 Arquivos: `teste_chaves_20261201_194443.json`, `bt2_logs_20261201_164512.json` (DEV.OBS).
 
 ## Resposta curta: erro real, erro do teste ou PLC?

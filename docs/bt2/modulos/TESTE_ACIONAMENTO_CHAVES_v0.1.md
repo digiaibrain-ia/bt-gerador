@@ -1,5 +1,8 @@
 # Teste de acionamento das chaves (medidor 1.10.236) · 01/12/2026
 
+> **RETIRADO na 1.10.246 (09/12/2026).** O botão 🧪 Teste de chaves e o módulo `41_teste_acionamento_chaves.js` saíram do medidor (código guardado em `dashboard/arquivo/41_teste_acionamento_chaves_v1.10.245.js`). A medição de tempo por etapa agora é do `registro_tempos_chaves` (notebook) com os blocos FB109/FB4/FB5. Este documento fica como histórico do diagnóstico de 01/12/2026.
+
+
 Ideia do Reginaldo: um botão no Patamar, ligado às regras do **Demo + PLC**, que liga e desliga as chaves REAIS de forma individual e em grupos de 2, 3, 4, 5, muitas ou todas, para ele mandar o log e "descomplicar o problema das chaves".
 
 ## Como usar (bancada, carga de potência DESACOPLADA)

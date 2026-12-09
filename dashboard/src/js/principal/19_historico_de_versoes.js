@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.246",d:"09/12/2026",i:[
+    'RETIRADO o botão "🧪 Teste de chaves" do card Patamar (janela com Rápido, Completo, Validação, Ensaio reduzido e Personalizado), o módulo 41_teste_acionamento_chaves.js e o gancho CH_TESTE_REQ. Motivo: era uma ferramenta de bancada que manda comando às chaves reais dentro do HTML de produção, e a medição de tempo por etapa agora é feita pelo registro_tempos_chaves (ferramenta do notebook) com os blocos de tempo dos PLCs (FB109, FB4, FB5). O Patamar (Guiado e no PLC), CH_LOTE, CH_PLC_ATIVO, CH_EM_VOO e a abertura urgente NÃO mudaram. O módulo ficou guardado em dashboard/arquivo/.'
+  ]},
   {v:"1.10.245",d:"03/12/2026",i:[
     'Ensaio reduzido: nenhum patamar e mais PULADO. Com modelos pequenos (ex.: 9 kW a 100 %, chaves de 3 a 5 kW) o patamar de 50 % caia no mesmo conjunto de 30 % e nada era comandado. Agora, quando so somar nao resolve (mesmas chaves do patamar anterior ou erro acima da tolerancia), o plano TROCA chaves: primeiro desliga as que saem (lote de desligar, por seguranca) e depois liga as novas. A previa mostra "TROCA: desliga N chave(s)" e avisa se ainda restar um patamar igual ao anterior; o relatorio traz as chaves desligadas por patamar.'
   ]},
