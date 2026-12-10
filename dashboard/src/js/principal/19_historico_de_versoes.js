@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.256",d:"10/12/2026",i:[
+    'REGISTRO DO ENSAIO: o preenchimento enviado ao PLC leva PS/NS, PN e NS; a leitura de volta confere os tres (so quando o fluxo v1.13 estiver no ar; com o fluxo antigo nada muda). Relatorio PDF mostra PN e NS. Fluxo v1.13 + DB2100 v0.5 (todas as String[20] -> [40], PS/NS tambem [40]) preparados, NAO aplicados.'
+  ]},
   {v:"1.10.255",d:"10/12/2026",i:[
     'DADOS DO ENSAIO: nos campos PN e NS separados, sai o "M" antes do 9 do PN e o "S" do NS (ex.: M9SGD40060019SDSWA00903 -> PN 9SGD40060019, NS DSWA00903). O campo PS/NS continua com o texto inteiro.'
   ]},

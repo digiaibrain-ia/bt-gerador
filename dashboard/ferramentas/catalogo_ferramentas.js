@@ -5,10 +5,10 @@
    NAO FAZ: nao le PLC, DSE nem Node-RED; nao grava nada. So descreve arquivos.
    ===================================================================================================================== */
 window.CATALOGO_FERRAMENTAS = {
-  atualizado: '10/12/2026 21:10 (gerado)',
+  atualizado: '10/12/2026 22:47 (gerado)',
   apoio: [],   // 1.10.247: o medidor nao carrega mais .js externo (o index confere esta lista; vazia = nada a conferir)
   itens: [
-    { id: 'medidor', grupo: 'Operação', nome: 'Medidor do Gerador (ensaio)', arquivo: 'medidor_gerador_v1.10.255.html', desc: 'Tela principal: leitura do DSE, ensaio, registro, chaves e Patamar Guiado.' },
+    { id: 'medidor', grupo: 'Operação', nome: 'Medidor do Gerador (ensaio)', arquivo: 'medidor_gerador_v1.10.256.html', desc: 'Tela principal: leitura do DSE, ensaio, registro, chaves e Patamar Guiado.' },
     { id: 'grafico', grupo: 'Operação', nome: 'Gráfico do ensaio', arquivo: 'grafico_ensaio_v0.13.html', desc: 'Ensaio ao vivo em tela cheia (2º monitor) ou ensaio salvo para análise.' },
     { id: 'apivisor', grupo: 'Desenvolvimento', nome: 'Visor da API dos cards', arquivo: 'api_cards_visor_v0.5.html', desc: 'Mostra tudo o que o medidor publica (cards, ensaio, etapas, gerador) — somente leitura.' },
     { id: 'maquete', grupo: 'Desenvolvimento', nome: 'Maquete de layout', arquivo: 'maquete_layout_v0.5.html', desc: 'Blocos arrastáveis dos cards da tela principal (com setinha, travar, presets) para testar arranjos e mandar o print.' },

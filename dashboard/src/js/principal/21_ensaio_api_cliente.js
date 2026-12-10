@@ -221,7 +221,12 @@ async function ensEnviaPreench(){
       const p=j.preenchimento,c=p&&typeof p==='object'?(p.campos&&typeof p.campos==='object'?p.campos:p):null;
       if(!c||c.serie==null||c.serie==='')ENS.prea={estado:'semConf',erro:'a leitura de volta não trouxe o preenchimento',serie:campos.serie};
       else if(String(c.serie).trim()!==String(campos.serie).trim()||(c.versao!=null&&String(c.versao).trim()!==String(campos.versao).trim()))throw new ErroEns('leitura',`a leitura de volta traz série "${c.serie}" / versão "${c.versao}" e foi enviado "${campos.serie}" / "${campos.versao}"`);
-      else ENS.prea={estado:'ok',erro:'',serie:campos.serie};
+      else{
+        /* v1.10.256: PS/NS, PN e NS (flow v1.13): se o Node-RED devolveu os campos, têm de ser iguais ao enviado (mesma limpeza do servidor). Flow antigo não devolve: não confere. */
+        const lim=v=>String(v==null?'':v).replace(/[\s*]/g,'').replace(/[Øø∅]/g,'0').toUpperCase().slice(0,40);
+        for(const [k,env] of [['psns',campos.psns],['pn',campos.pn],['ns',campos.nsTexto]])if(c[k]!==undefined&&lim(c[k])!==lim(env))throw new ErroEns('leitura',`a leitura de volta traz ${k==='psns'?'PS/NS':k.toUpperCase()} "${c[k]}" e foi enviado "${env}"`);
+        ENS.prea={estado:'ok',erro:'',serie:campos.serie};
+      }
     });
     if(ensUsaMock())T.simulado=true;
   }catch(e){ENS.prea={estado:'erro',erro:ensMsgErro(e),serie:campos.serie};msgGer('Preenchimento NÃO gravado no PLC: '+ensMsgErro(e))}
