@@ -1,4 +1,10 @@
 const HISTORICO=[
+  {v:"1.10.250",d:"10/12/2026",i:[
+    'PATAMAR: novo bloco "Conferencia do calculo" no card do Patamar. "Conferir passo a passo (so calcula)" percorre o ciclo REAL do Patamar (mesmo sugere, plano de sub-degraus e passos) degrau a degrau: mostra o que liga/desliga, a carga depois do passo, o alvo, o limite e as chaves de cada banco; o operador marca Confere ou Nao confere (com observacao). Nada e comandado: o estado das chaves e virtual. "Conferir comandando as chaves" faz o mesmo, mas cada passo conferido e executado de verdade (mesmo executaPasso do Aplicar), so com a carga DESACOPLADA e com confirmacao.',
+    'Diferenca de ate 0,05 kW e arredondamento e NAO reprova. Reprova so o que passa do limite de seguranca; fora da faixa do trecho vira aviso.',
+    'Cada conferencia concluida fica guardada no navegador (modelo, kW a 100 %, modo, resultado) e pode ser exportada em JSON e CSV. "Revalidar catalogo" roda o ciclo (so calcula) em todos os modelos do catalogo, com os bancos marcados no momento, e lista os que passam do limite ou saem da faixa.',
+    'Interno: o corpo de cada passo do Aplicar virou a funcao executaPasso (sem mudar o comportamento) para a conferencia usar o mesmo codigo.'
+  ]},
   {v:"1.10.249",d:"10/12/2026",i:[
     'PATAMAR: o "Ajustes avancados" deixou de ser editavel. Virou o card "Parametros do Patamar" (somente leitura, por secao: Seguranca, Entrada das chaves, Sub-degraus) com os mesmos valores de antes (limite 110 %, excesso 2,5 pts, degrau teorico 30 %, pausa 5 s, DSE 5 s, grupo de 3, 1000 ms entre grupos, janela 1 s, passos 5/10/3 e 4 pts, sobreposicao 5 pts). Nada e guardado no navegador: cada operador ve os mesmos valores; para mudar, so por versao nova. Somente o combustivel continua sendo escolha do operador.',
     'CALCULO EXATO: alvo em kW, excesso, teto da sobreposicao, degrau e sub-degraus passaram a usar aritmetica de inteiros (milesimos de kW e centesimos de ponto %) nas funcoes RodizioChaves.alvoKw e subDegraus (modulo v0.7). Teste novo tests/fb/degraus_exatos.test.js compara com conta exata para todas as potencias do catalogo x 30/50/100/107 %.'

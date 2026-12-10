@@ -282,3 +282,12 @@ Falha tambem com o medidor 1.10.245 (nao foi causada pela 1.10.246): o medidor c
 - **BK-NR-01 (media):** `GET /api/gerador` deu 503 158 vezes em 2 h (surtos de ate 11 por minuto) e ~13 % dos passos precisaram de reescrita, sem lentidao dos DBs do PLC. Aponta para Node-RED/medidor; precisa do log do proprio Node-RED.
 - **BK-PAT-05 (media):** com o FB108 v0.4, `grupo/espacoMs/confMs/histMs` do pedido viram so eco; o fluxo `patamar-plc-api` v0.2 e o painel `42_patamar_plc.js` (escondido) ainda deixam digitar esses campos. Ajustar fluxo e painel junto do FB na bancada.
 - **BK-CAT-01 (media):** o kW a 100 % vem do catalogo (`kW_xml`) e o catalogo tem alertas (ex.: kW/kVA = 1,00 fora de 0,7 a 0,9). As contas do Patamar estao exatas, mas partem desse numero; validar o kW a 100 % dos modelos usados na bancada.
+
+## BK-PAT-06 · Consolidar a lógica do Patamar em um lugar só (10/12/2026)
+- Hoje há quatro cópias da lógica: motor `RodizioChaves` (JS), escalonador no medidor (`33_patamar_guiado.js`), FB108 (SCL, rascunho) e modelo JS do FB108 (só teste).
+- Proposta do Reginaldo: o FB como única lógica, com parâmetro de modo (real / simulado / simulado com PLC comandando / passo a passo) e o medidor só mostrando.
+- Depende de: compilar e validar o FB108 em bancada (backup do TIA + OK), fluxo `patamar-plc-api` novo, e BK-PAT-05. Não fazer sem essas etapas.
+- A Conferência passo a passo (1.10.250) usa o mesmo ciclo do medidor e não acrescenta lógica de cálculo; quando o FB virar a fonte única, ela passa a ler o plano do FB.
+
+## BK-PAT-07 · Catálogo: 150 avisos de 107 % na Revalidação (10/12/2026)
+- 29,1 / 16 / 11,3 / 18 kW: nenhuma combinação de chaves cai dentro do excesso de 2,5 pts a 107 %. 436 e 454,5 kW: o alvo passa da capacidade dos bancos marcados (456 kW). Não é erro de conta; decidir com o Reginaldo se o 107 % desses modelos aceita excesso maior ou se fica como limite físico.
