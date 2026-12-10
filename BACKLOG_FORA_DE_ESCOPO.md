@@ -291,3 +291,6 @@ Falha tambem com o medidor 1.10.245 (nao foi causada pela 1.10.246): o medidor c
 
 ## BK-PAT-07 · Catálogo: 150 avisos de 107 % na Revalidação (10/12/2026)
 - 29,1 / 16 / 11,3 / 18 kW: nenhuma combinação de chaves cai dentro do excesso de 2,5 pts a 107 %. 436 e 454,5 kW: o alvo passa da capacidade dos bancos marcados (456 kW). Não é erro de conta; decidir com o Reginaldo se o 107 % desses modelos aceita excesso maior ou se fica como limite físico.
+
+## BK-NS-01 · Teste e2e da barra do modo "Por nº de série (MES)" (10/12/2026)
+- A barra (Gerador · norma · nº, chips NS / catálogo / alterados, painel ⓘ) foi retirada do medidor 1.10.253 a pedido do Reginaldo. O teste `tests/e2e/dados_ensaio_ns.js` ainda confere a barra e vai falhar nessas checagens. Decidir: voltar a barra (`MOSTRA_BARRA = true`) ou reescrever o teste só para o preenchimento pelo NS e as marcas de cor. Perguntar também se o modo MES inteiro deve sair, já que existe o campo PS/NS.

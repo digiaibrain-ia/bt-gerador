@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.253",d:"10/12/2026",i:[
+    'DADOS DO ENSAIO: RETIRADA a barra do modo "Por no de serie (MES)" ("Gerador - ETD 091 rev.05 - no 45", chips "NS 4", "catalogo 5", "2 alterados" e o painel i). Era so um resumo; o preenchimento pelo NS e as barras de cor de origem nos campos continuam. Modulo dados_ensaio_ns v0.3 (MOSTRA_BARRA = false volta a barra).'
+  ]},
   {v:"1.10.252",d:"10/12/2026",i:[
     'DADOS DO ENSAIO: o campo PS/NS agora tambem separa o texto em dois campos abaixo dele: PN (tudo antes do S que abre o numero de serie) e NS (do S em diante). Ex.: M9SGD40060019SDSWA00903 -> PN M9SGD40060019, NS SDSWA00903. Sem esse S, so kVA e Hz sao lidos. PN e NS ficam na tela (nao entram no registro do ensaio nem no relatorio nesta versao).'
   ]},
