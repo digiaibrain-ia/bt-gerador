@@ -1,9 +1,9 @@
 'use strict';
-/* Prova o registro_tempos_chaves_v0.10.html contra um servidor SIMULADO (nao e o PLC real).
+/* Prova o registro_tempos_chaves_v0.11.html contra um servidor SIMULADO (nao e o PLC real).
    R1 liga/desliga individual e em lote: tempos medidos e CSV/JSON; R2 sem confirmacao de retorno nao para o teste; R3 "Parar" abre tudo; R4 Iniciar so com carga desacoplada. */
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
-const HTML = path.join(__dirname, '../../dashboard/ferramentas/registro_tempos_chaves_v0.10.html');
+const HTML = path.join(__dirname, '../../dashboard/ferramentas/registro_tempos_chaves_v0.11.html');
 function servidor(opc = {}) {
   const N = 6, st = { 56: { cb: Array(N).fill(false), sb: Array(N).fill(false), banco: !opc.bancoDesligado }, 400: { cb: Array(N).fill(false), sb: Array(N).fill(false), banco: !opc.bancoDesligado } }, log = [];
   const HAB = { 56: [true, true, false, true, true, true], 400: [true, true, true, true, true, true] }, NOM = { 56: [5, 5, 4, 5, 5, 5], 400: [10, 10, 5, 5, 5, 5] };   // chave 3 do BC56 desabilitada (como a chave 6 real)
@@ -54,10 +54,10 @@ function servidor(opc = {}) {
     ['56', '400'].forEach(b => { assert.ok(s.st[b].cb.every(x => !x) && s.st[b].sb.every(x => !x), 'BC' + b + ' deve terminar aberto'); }); s.srv.close(); });
   await t('R8 relatorio tecnico: chave a chave + Patamar, sem undefined/NaN', async () => {
     const { s, pg } = await abre(); await pg.check('#mDeg'); for (const k of [125, 200, 315, 400, 450, 500]) await pg.uncheck('#mod' + k); await pg.check('#desac'); await pg.click('#ini');
-    await pg.waitForFunction(() => window.REG_TEMPOS.dados().meta.termino, null, { timeout: 150000 }); assert.ok(!(await pg.isDisabled('#bRel')), 'botao do relatorio habilitado');
+    await pg.waitForFunction(() => window.REG_TEMPOS.dados().meta.termino, null, { timeout: 150000 }); assert.ok(!(await pg.isDisabled('#bExp')), 'botao Exportar habilitado');
     const h = await pg.evaluate(() => window.REG_TEMPOS.relatorio()); assert.match(h, /Tempo chave a chave/); assert.match(h, /Teste de Patamar/); assert.match(h, /Modelo 40 kVA/); assert.match(h, /BANCO TODO/); assert.match(h, /PROVISÓRIO/);
     assert.ok(!/undefined|NaN|\[object/.test(h), 'relatorio sem undefined/NaN'); assert.ok(h.length > 3000);
-    const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#bRel')]); assert.match(dl.suggestedFilename(), /^relatorio_tempos_chaves_.*\.html$/); s.srv.close(); });
+    const [dl] = await Promise.all([pg.waitForEvent('download'), (async () => { await pg.click('#bExp'); await pg.click('.expmenu >> text=Relatório (.html)'); })()]); assert.match(dl.suggestedFilename(), /^relatorio_tempos_chaves_REAL_\d{8}_\d{6}\.html$/, 'nome no padrao do projeto'); s.srv.close(); });
   await t('R2 retorno que nao vem fica "sem confirmacao" e o teste continua', async () => {
     const { s, pg } = await abre({ semRetorno: 2 }); await pg.uncheck('#b400'); await pg.check('#desac'); await pg.click('#ini');
     await pg.waitForFunction(() => /^Conclu|^BC56: as chaves/.test(document.getElementById('st').textContent), null, { timeout: 120000 });
@@ -83,12 +83,22 @@ function servidor(opc = {}) {
     await pg.waitForFunction(() => !document.getElementById('prox').disabled, null, { timeout: 30000 }); await pg.waitForTimeout(800); assert.equal(await pg.evaluate(() => window.REG_TEMPOS.dados().passos.length), 0, 'nada antes do clique');
     for (let i = 1; i <= 3; i++) { await pg.click('#prox'); await pg.waitForFunction(n => window.REG_TEMPOS.dados().passos.length === n && !document.getElementById('prox').disabled, i, { timeout: 30000 }); }
     assert.equal(await pg.evaluate(() => window.REG_TEMPOS.dados().passos.length), 3); await pg.click('#par'); await pg.waitForFunction(() => window.REG_TEMPOS.dados().meta.fim === 'interrompido', null, { timeout: 60000 }); s.srv.close(); });
-  await t('R11 chave que perde o retorno: repete 1x e entra em quarentena (some do resto do teste)', async () => {
+  await t('R11 chave sem retorno NAO e repetida nem entra em quarentena: so registra', async () => {
     const { s, pg } = await abre({ semRetorno: 2 }); await pg.uncheck('#b400'); await pg.fill('#rep', '2'); await pg.check('#desac'); await pg.click('#ini');
     await pg.waitForFunction(() => window.REG_TEMPOS.dados().meta.termino, null, { timeout: 150000 }); const d = await pg.evaluate(() => window.REG_TEMPOS.dados());
-    const c2 = d.passos.filter(p => p.chaves === '2'); assert.equal(c2.length, 2, 'ligar + repeticao, depois quarentena'); assert.ok(c2[0].repetido && c2[1].tentativa === 2); assert.deepEqual(d.meta.quarentena, ['56:2']);
-    assert.equal(d.passos.filter(p => p.chaves === '5' && p.acao === 'ligar').length, 2, 'as outras chaves seguem nas 2 repeticoes'); assert.ok(await pg.evaluate(() => document.querySelectorAll('#grade .ch.qua').length) >= 1, 'grade mostra a quarentena');
-    assert.ok(/em quarentena|sem confirm|recusado/.test(await pg.textContent('#ver')), 'veredito'); s.srv.close(); });
+    assert.equal(d.passos.filter(p => p.chaves === '2').length, 4, '2 repeticoes x ligar/desligar, sem repeticao extra'); assert.equal(d.meta.quarentena, undefined); assert.ok(d.passos.every(p => p.repetido === undefined));
+    assert.equal(await pg.evaluate(() => document.querySelectorAll('#grade .ch.qua').length), 0); assert.ok(d.passos.some(p => p.chaves === '2' && p.sbMs == null), 'segue registrado como sem retorno'); s.srv.close(); });
+  await t('R16 Exportar: um botao com 6 formatos e nomes no padrao nome_REAL_AAAAMMDD_HHMMSS', async () => {
+    const { s, pg } = await abre(); await pg.uncheck('#b400'); await pg.fill('#rep', '1'); await pg.check('#desac'); await pg.click('#ini'); await pg.waitForFunction(() => window.REG_TEMPOS.dados().meta.termino, null, { timeout: 150000 });
+    await pg.click('#bExp'); assert.equal(await pg.locator('.expmenu button').count(), 6); await pg.click('#bExp');
+    for (const [rot, re] of [['Passos (.csv)', /^registro_tempos_chaves_REAL_\d{8}_\d{6}\.csv$/], ['Dados completos (.json)', /^registro_tempos_chaves_REAL_\d{8}_\d{6}\.json$/], ['Resumo (.txt)', /^resumo_tempos_chaves_REAL_\d{8}_\d{6}\.txt$/], ['Resumo (.md)', /^resumo_tempos_chaves_REAL_\d{8}_\d{6}\.md$/]]) {
+      const [dl] = await Promise.all([pg.waitForEvent('download'), (async () => { await pg.click('#bExp'); await pg.click('.expmenu >> text=' + rot); })()]); assert.match(dl.suggestedFilename(), re, rot); }
+    s.srv.close(); });
+  await t('R17 grade mostra a chave ligada agora e a pagina nao rola; versao e historico visiveis', async () => {
+    const { s, pg } = await abre(); await pg.setViewportSize({ width: 1366, height: 768 }); s.st['56'].sb[0] = true; s.st['56'].cb[0] = true;
+    await pg.waitForFunction(() => document.querySelectorAll('#grade .ch.lig').length >= 1, null, { timeout: 8000 });
+    assert.ok(await pg.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 2), 'a pagina nao deve rolar');
+    await pg.click('#bVer'); assert.ok(await pg.evaluate(() => document.getElementById('dlgVer').open)); assert.match(await pg.textContent('#histVer'), /v0\.11/); assert.match(await pg.textContent('#histVer'), /v0\.10/); s.srv.close(); });
   await t('R12 pior caso: degrau 0 -> maior patamar de uma vez, marcado', async () => {
     const { s, pg } = await abre(); await pg.uncheck('#mInd'); await pg.check('#mDeg'); for (const k of [75, 125, 200, 315, 400, 450, 500]) await pg.uncheck('#mod' + k); await pg.fill('#tolkw', '2'); await pg.check('#piorCaso'); await pg.check('#desac'); await pg.click('#ini');
     await pg.waitForFunction(() => window.REG_TEMPOS.dados().meta.fim, null, { timeout: 120000 }); const d = await pg.evaluate(() => window.REG_TEMPOS.dados()); assert.equal(d.meta.fim, 'concluido', d.meta.fim);
@@ -98,12 +108,10 @@ function servidor(opc = {}) {
     const d = await pg.evaluate(() => window.REG_TEMPOS.dados()); assert.ok(d.passos.length && d.passos.every(p => p.lenta === true), 'todos lentos'); const v = await pg.evaluate(() => window.REG_TEMPOS.veredito()); assert.equal(v.lentos, d.passos.length);
     assert.equal(await pg.evaluate(() => +document.querySelector('#tRes tbody tr').cells[12].textContent), await pg.evaluate(() => +document.querySelector('#tRes tbody tr').cells[3].textContent), 'coluna Leitura lenta (n) = passos');
     assert.equal(await pg.evaluate(() => document.querySelector('#tRes tbody tr').cells[13].textContent), '—', 'mediana sem lentas vazia quando todos sao lentos'); s.srv.close(); });
-  await t('R14 graficos e relatorio com veredito, sem undefined/NaN', async () => {
+  await t('R14 mapa de calor e relatorio com veredito, sem undefined/NaN', async () => {
     const { s, pg } = await abre(); await pg.uncheck('#b400'); await pg.check('#desac'); await pg.click('#ini'); await pg.waitForFunction(() => window.REG_TEMPOS.dados().meta.termino, null, { timeout: 150000 });
-    const g = await pg.evaluate(() => window.REG_TEMPOS.graficos()); assert.ok((g.match(/<svg/g) || []).length >= 3, 'svgs'); assert.ok(!/undefined|NaN|\[object/.test(g), 'grafico limpo'); assert.match(g, /Mapa de calor/);
-    const h = await pg.evaluate(() => window.REG_TEMPOS.relatorio()); assert.match(h, /Veredito/); assert.match(h, /Gráficos \(navegador\)/); assert.match(h, /medido pelo navegador/); assert.ok(!/undefined|NaN|\[object/.test(h), 'relatorio limpo');
-    assert.ok(await pg.evaluate(() => document.getElementById('graficos').querySelectorAll('svg').length) >= 3, 'graficos na tela');
-    const ant = JSON.stringify({ passos: (await pg.evaluate(() => window.REG_TEMPOS.dados().passos)).map(p => Object.assign({}, p, { sbMs: p.sbMs + 100 })) }); await pg.setInputFiles('#arqAnt', { name: 'ant.json', mimeType: 'application/json', buffer: Buffer.from(ant) });
-    await pg.waitForFunction(() => /Comparação/.test(document.getElementById('graficos').textContent), null, { timeout: 10000 }); s.srv.close(); });
+    const g = await pg.evaluate(() => window.REG_TEMPOS.graficos()); assert.ok((g.match(/<table/g) || []).length >= 1, 'mapa de calor'); assert.ok(!/undefined|NaN|\[object/.test(g), 'mapa limpo');
+    const h = await pg.evaluate(() => window.REG_TEMPOS.relatorio()); assert.match(h, /Veredito/); assert.match(h, /Mapa de calor \(navegador\)/); assert.match(h, /medido pelo navegador/); assert.ok(!/undefined|NaN|\[object|quarentena/.test(h), 'relatorio limpo');
+    assert.equal(await pg.evaluate(() => document.getElementById('graficos').querySelectorAll('svg').length), 0, 'sem graficos extras'); assert.ok(await pg.evaluate(() => document.getElementById('graficos').querySelectorAll('table').length) >= 1, 'mapa na tela'); s.srv.close(); });
   await br.close(); console.log(falhas ? falhas + ' FALHA(S)' : 'todos passaram'); process.exit(falhas ? 1 : 0);
 })();
