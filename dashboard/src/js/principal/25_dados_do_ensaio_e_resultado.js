@@ -186,7 +186,11 @@ window.psnsLer=function(txt){
   if(!c.length)return{erro:'não achei kVA (2 a 4 dígitos) seguido de 50 ou 60 Hz'};
   let r=c;if(r.length>1){const t=window.TAB60||{};const n=c.filter(x=>t[x.kva]);if(n.length)r=n}
   if(r.length>1)return{erro:'leitura ambígua ('+r.map(x=>x.kva+' kVA / '+x.hz+' Hz').join(' ou ')+'): digite a potência e a frequência à mão'};
-  return{kva:r[0].kva,hz:r[0].hz};
+  /* PN e NS: o "S" que vem logo depois dos dígitos da potência abre o número de série. NS = do S em diante; PN = o que vem antes. Sem esse S, só kVA e Hz são lidos. */
+  const pos=5+d.length,sp=s.charAt(pos)==='S'?pos:s.indexOf('S',pos);
+  const out={kva:r[0].kva,hz:r[0].hz};
+  if(sp>0){out.pn=s.slice(0,sp);out.ns=s.slice(sp)}
+  return out;
 };
 (function(){
   const el=$('dPsNs'),info=$('dPsNsInfo');if(!el||!info)return;
@@ -196,11 +200,13 @@ window.psnsLer=function(txt){
     const r=window.psnsLer(t);
     if(r.erro){info.textContent='⚠ '+r.erro+'. Nada foi alterado.';return}
     set('dFreq',String(r.hz));
+    {const pn=$('dPn'),ns=$('dNs');if(pn)pn.value=r.pn||'';if(ns)ns.value=r.ns||''}
     const pm=window.potModelo?window.potModelo({kVA_nome:r.kva,Hz_xml:r.hz}):null;
-    if(pm&&pm.kw>0){set('dPot',String(pm.kw).replace(',','.'));info.textContent='✓ '+r.kva+' kVA · '+r.hz+' Hz → Potência '+String(pm.kw).replace('.',',')+' kW (tabela 60 Hz)'}
-    else info.textContent='✓ '+r.kva+' kVA · '+r.hz+' Hz: Frequência preenchida. A Potência (kW) não está na tabela ('+(r.hz===60?'kVA fora da tabela':'tabela é só 60 Hz')+'): digite à mão.';
+    const pnns=r.pn?' · PN '+r.pn+' · NS '+r.ns:' · (não achei o S do número de série: PN e NS ficaram vazios)';
+    if(pm&&pm.kw>0){set('dPot',String(pm.kw).replace(',','.'));info.textContent='✓ '+r.kva+' kVA · '+r.hz+' Hz → Potência '+String(pm.kw).replace('.',',')+' kW (tabela 60 Hz)'+pnns}
+    else info.textContent='✓ '+r.kva+' kVA · '+r.hz+' Hz: Frequência preenchida. A Potência (kW) não está na tabela ('+(r.hz===60?'kVA fora da tabela':'tabela é só 60 Hz')+'): digite à mão.'+pnns;
   }
   el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplica()}});   // Enter não pode enviar o formulário (Iniciar ensaio)
   el.addEventListener('change',aplica);
-  const lim=$('dLimpa');if(lim)lim.addEventListener('click',()=>{el.value='';info.textContent=''});
+  const lim=$('dLimpa');if(lim)lim.addEventListener('click',()=>{el.value='';info.textContent='';['dPn','dNs'].forEach(i=>{const e=$(i);if(e)e.value=''})});
 })();

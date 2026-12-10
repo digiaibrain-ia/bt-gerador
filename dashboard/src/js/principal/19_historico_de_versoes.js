@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.252",d:"10/12/2026",i:[
+    'DADOS DO ENSAIO: o campo PS/NS agora tambem separa o texto em dois campos abaixo dele: PN (tudo antes do S que abre o numero de serie) e NS (do S em diante). Ex.: M9SGD40060019SDSWA00903 -> PN M9SGD40060019, NS SDSWA00903. Sem esse S, so kVA e Hz sao lidos. PN e NS ficam na tela (nao entram no registro do ensaio nem no relatorio nesta versao).'
+  ]},
   {v:"1.10.251",d:"10/12/2026",i:[
     'DADOS DO ENSAIO: novo campo "PS/NS" (digite ou cole o texto do 4E, ex.: M9SGD40060019SDSWA00903, e de Enter ou saia do campo). Le SO duas coisas: depois do 5o caractere, a potencia em kVA (2 a 4 digitos) e a frequencia (50 ou 60); preenche Frequencia e, em 60 Hz, a Potencia (kW) pela Tabela de potencia 60 Hz. Todo o resto continua digitado a mao. Texto que nao se encaixa nao altera nada e mostra o motivo.'
   ]},
