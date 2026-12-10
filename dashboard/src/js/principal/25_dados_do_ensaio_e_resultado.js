@@ -171,3 +171,36 @@ $('bFim').onclick=()=>{ // todas as etapas salvas: finaliza direto; senão pede 
   if(!T.started||T.fim||!T.aguardaFim)return; // bloqueado até o final do teste
   if(ETAPAS.every((e,i)=>SNAP[i]))finalizaManual();else $('dlgFim').showModal();
 };
+
+
+/* ===== v1.10.251: campo PS/NS — lê SÓ a potência em kVA e a frequência do texto do 4E (ex.: M9SGD40060019SDSWA00903) =====
+   REGRA: depois do 5º caractere vem a potência em kVA (2 a 4 dígitos) e logo depois a frequência (50 ou 60). O resto do texto é ignorado;
+   todos os outros campos continuam digitados à mão. Atualiza ao dar Enter ou ao sair do campo (não a cada letra, para não ler um texto pela metade).
+   kW: a Potência (kW) vem da Tabela de potência 60 Hz (a mesma do catálogo). Em 50 Hz, ou kVA fora da tabela, só a frequência é preenchida e a Potência (kW) fica para digitar. */
+window.psnsLer=function(txt){
+  const s=String(txt==null?'':txt).toUpperCase().replace(/\s+/g,'');
+  if(s.length<9)return{erro:'texto curto demais para ler'};
+  const m=/^\d+/.exec(s.slice(5));if(!m)return{erro:'depois do 5º caractere não há dígitos da potência'};
+  const d=m[0],c=[];
+  for(let k=2;k<=4;k++)if(d.length>=k+2){const f=d.substr(k,2);if(f==='50'||f==='60')c.push({kva:+d.substr(0,k),hz:+f})}
+  if(!c.length)return{erro:'não achei kVA (2 a 4 dígitos) seguido de 50 ou 60 Hz'};
+  let r=c;if(r.length>1){const t=window.TAB60||{};const n=c.filter(x=>t[x.kva]);if(n.length)r=n}
+  if(r.length>1)return{erro:'leitura ambígua ('+r.map(x=>x.kva+' kVA / '+x.hz+' Hz').join(' ou ')+'): digite a potência e a frequência à mão'};
+  return{kva:r[0].kva,hz:r[0].hz};
+};
+(function(){
+  const el=$('dPsNs'),info=$('dPsNsInfo');if(!el||!info)return;
+  const set=(id,v)=>{const e=$(id);if(!e)return;e.value=v;e.classList.remove('duv');e.dispatchEvent(new Event('input',{bubbles:true}))};
+  function aplica(){
+    const t=el.value.trim();if(!t){info.textContent='';return}
+    const r=window.psnsLer(t);
+    if(r.erro){info.textContent='⚠ '+r.erro+'. Nada foi alterado.';return}
+    set('dFreq',String(r.hz));
+    const pm=window.potModelo?window.potModelo({kVA_nome:r.kva,Hz_xml:r.hz}):null;
+    if(pm&&pm.kw>0){set('dPot',String(pm.kw).replace(',','.'));info.textContent='✓ '+r.kva+' kVA · '+r.hz+' Hz → Potência '+String(pm.kw).replace('.',',')+' kW (tabela 60 Hz)'}
+    else info.textContent='✓ '+r.kva+' kVA · '+r.hz+' Hz: Frequência preenchida. A Potência (kW) não está na tabela ('+(r.hz===60?'kVA fora da tabela':'tabela é só 60 Hz')+'): digite à mão.';
+  }
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplica()}});   // Enter não pode enviar o formulário (Iniciar ensaio)
+  el.addEventListener('change',aplica);
+  const lim=$('dLimpa');if(lim)lim.addEventListener('click',()=>{el.value='';info.textContent=''});
+})();

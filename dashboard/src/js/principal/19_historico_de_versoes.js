@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.251",d:"10/12/2026",i:[
+    'DADOS DO ENSAIO: novo campo "PS/NS" (digite ou cole o texto do 4E, ex.: M9SGD40060019SDSWA00903, e de Enter ou saia do campo). Le SO duas coisas: depois do 5o caractere, a potencia em kVA (2 a 4 digitos) e a frequencia (50 ou 60); preenche Frequencia e, em 60 Hz, a Potencia (kW) pela Tabela de potencia 60 Hz. Todo o resto continua digitado a mao. Texto que nao se encaixa nao altera nada e mostra o motivo.'
+  ]},
   {v:"1.10.250",d:"10/12/2026",i:[
     'PATAMAR: novo bloco "Conferencia do calculo" no card do Patamar. "Conferir passo a passo (so calcula)" percorre o ciclo REAL do Patamar (mesmo sugere, plano de sub-degraus e passos) degrau a degrau: mostra o que liga/desliga, a carga depois do passo, o alvo, o limite e as chaves de cada banco; o operador marca Confere ou Nao confere (com observacao). Nada e comandado: o estado das chaves e virtual. "Conferir comandando as chaves" faz o mesmo, mas cada passo conferido e executado de verdade (mesmo executaPasso do Aplicar), so com a carga DESACOPLADA e com confirmacao.',
     'Diferenca de ate 0,05 kW e arredondamento e NAO reprova. Reprova so o que passa do limite de seguranca; fora da faixa do trecho vira aviso.',
