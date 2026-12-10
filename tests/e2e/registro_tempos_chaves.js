@@ -1,9 +1,9 @@
 'use strict';
-/* Prova o registro_tempos_chaves_v0.11.html contra um servidor SIMULADO (nao e o PLC real).
+/* Prova o registro_tempos_chaves_v0.12.html contra um servidor SIMULADO (nao e o PLC real).
    R1 liga/desliga individual e em lote: tempos medidos e CSV/JSON; R2 sem confirmacao de retorno nao para o teste; R3 "Parar" abre tudo; R4 Iniciar so com carga desacoplada. */
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
-const HTML = path.join(__dirname, '../../dashboard/ferramentas/registro_tempos_chaves_v0.11.html');
+const HTML = path.join(__dirname, '../../dashboard/ferramentas/registro_tempos_chaves_v0.12.html');
 function servidor(opc = {}) {
   const N = 6, st = { 56: { cb: Array(N).fill(false), sb: Array(N).fill(false), banco: !opc.bancoDesligado }, 400: { cb: Array(N).fill(false), sb: Array(N).fill(false), banco: !opc.bancoDesligado } }, log = [];
   const HAB = { 56: [true, true, false, true, true, true], 400: [true, true, true, true, true, true] }, NOM = { 56: [5, 5, 4, 5, 5, 5], 400: [10, 10, 5, 5, 5, 5] };   // chave 3 do BC56 desabilitada (como a chave 6 real)
@@ -26,7 +26,7 @@ function servidor(opc = {}) {
 (async () => {
   const br = await chromium.launch(); let falhas = 0;
   const t = async (nome, fn) => { try { await fn(); console.log('ok   ' + nome); } catch (e) { falhas++; console.log('FALHOU ' + nome + ': ' + e.message); } };
-  const abre = async o => { const s = await servidor(o), pg = await br.newPage(); await pg.goto(s.url); await pg.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); await pg.fill('#rep', '1'); await pg.fill('#pausa', '200'); await pg.fill('#janela', '3'); await pg.uncheck('#mDeg'); return { s, pg }; };
+  const abre = async o => { const s = await servidor(o), pg = await br.newPage(); await pg.goto(s.url); await pg.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; })); await pg.uncheck('#mRot'); await pg.fill('#rep', '1'); await pg.fill('#pausa', '200'); await pg.fill('#janela', '3'); await pg.uncheck('#mDeg'); return { s, pg }; };
   await t('R0 titulo da tela mostra a versao do arquivo', async () => { const { s, pg } = await abre(); const v = /_v([\d.]+)\.html$/.exec(HTML)[1]; const h = await pg.textContent('h1'); assert.ok(h.includes('v' + v), 'titulo: ' + h + ' / arquivo v' + v); s.srv.close(); });
   await t('R4 Iniciar so habilita com carga desacoplada', async () => { const { s, pg } = await abre(); assert.ok(await pg.isDisabled('#ini')); await pg.check('#desac'); assert.ok(!(await pg.isDisabled('#ini'))); s.srv.close(); });
   await t('R1 chave a chave nos dois bancos: pula a desabilitada, tempos, CSV e tudo aberto no fim', async () => {
@@ -113,5 +113,26 @@ function servidor(opc = {}) {
     const g = await pg.evaluate(() => window.REG_TEMPOS.graficos()); assert.ok((g.match(/<table/g) || []).length >= 1, 'mapa de calor'); assert.ok(!/undefined|NaN|\[object/.test(g), 'mapa limpo');
     const h = await pg.evaluate(() => window.REG_TEMPOS.relatorio()); assert.match(h, /Veredito/); assert.match(h, /Mapa de calor \(navegador\)/); assert.match(h, /medido pelo navegador/); assert.ok(!/undefined|NaN|\[object|quarentena/.test(h), 'relatorio limpo');
     assert.equal(await pg.evaluate(() => document.getElementById('graficos').querySelectorAll('svg').length), 0, 'sem graficos extras'); assert.ok(await pg.evaluate(() => document.getElementById('graficos').querySelectorAll('table').length) >= 1, 'mapa na tela'); s.srv.close(); });
+  await t('R18 roteiros: grupo x sequencia x pausa; ordens corretas, sobe e desce, relatorio e CSV com roteiro', async () => {
+    const { s, pg } = await abre(); await pg.uncheck('#mInd'); await pg.uncheck('#mDeg'); await pg.check('#mRot'); await pg.fill('#gruposR', '2'); await pg.fill('#pausasR', '200'); await pg.fill('#repR', '1'); await pg.fill('#semR', '7');
+    await pg.check('#desac'); await pg.click('#ini'); await pg.waitForFunction(() => /^Conclu/.test(document.getElementById('st').textContent), null, { timeout: 150000 });
+    const d = await pg.evaluate(() => window.REG_TEMPOS.dados()); assert.equal(d.meta.fim, 'concluido'); assert.deepEqual(d.meta.roteiros.grupos, [2]); assert.equal(d.meta.roteiros.semente, 7);
+    // BC56: 5 chaves habilitadas (1,2,4,5,6) -> 3 grupos de ate 2; BC400: 6 chaves -> 3 grupos. Sobe + desce = 6 passos por banco e sequencia; 5 sequencias x 2 bancos
+    assert.equal(d.passos.length, 60, 'passos'); assert.equal(d.meta.totalPassos, 60, 'estimativa = passos'); assert.ok(d.passos.every(p => p.modo === 'grupo' && /^g2·.+·p200$/.test(p.roteiro) && p.grupo === 2 && p.pausaCfg === 200), 'campos do roteiro');
+    assert.ok(!d.passos.some(p => p.erro) && !d.passos.some(p => p.banco === '56' && p.chaves.split(',').includes('3')), 'nenhum erro e a desabilitada nao e comandada');
+    const ordemDe = (b, seq) => { const a = d.passos.filter(p => p.banco === b && p.seq === seq), sobe = [].concat(...a.filter(p => p.fase === 'sobe').map(p => p.chaves.split(',').map(Number))), desce = [].concat(...a.filter(p => p.fase === 'desce').map(p => p.chaves.split(',').map(Number)));
+      assert.equal(a.length, 6, b + ' ' + seq); assert.deepEqual(desce, sobe.slice().reverse(), b + ' ' + seq + ': desce = ordem inversa'); assert.equal(a[0].ordem, sobe.join(','), 'ordem gravada'); assert.ok(a.filter(p => p.fase === 'sobe').every(p => p.acao === 'ligar') && a.filter(p => p.fase === 'desce').every(p => p.acao === 'desligar')); return sobe; };
+    assert.deepEqual(ordemDe('56', 'crescente'), [1, 2, 4, 5, 6]); assert.deepEqual(ordemDe('400', 'decrescente'), [6, 5, 4, 3, 2, 1]); assert.deepEqual(ordemDe('400', 'alternada'), [1, 6, 2, 5, 3, 4]); assert.deepEqual(ordemDe('56', 'alternada'), [1, 6, 2, 5, 4]);
+    assert.deepEqual(ordemDe('400', 'maior kW primeiro'), [1, 2, 3, 4, 5, 6]);   // kW 10,10,5,5,5,5: maiores primeiro, empate pela chave
+    assert.deepEqual(ordemDe('56', 'embaralhada').slice().sort((x, y) => x - y), [1, 2, 4, 5, 6]); assert.deepEqual(ordemDe('400', 'embaralhada').slice().sort((x, y) => x - y), [1, 2, 3, 4, 5, 6]);
+    const csv = await pg.evaluate(() => window.REG_TEMPOS.csv()); assert.match(csv.split('\n')[0], /roteiro;grupo;seq;pausaCfg;fase;ordem/); assert.ok(csv.includes('g2·crescente·p200'));
+    const h = await pg.evaluate(() => window.REG_TEMPOS.relatorio()); assert.match(h, /2b · Roteiros/); assert.match(h, /g2·alternada·p200/); assert.ok(!/undefined|NaN|\[object/.test(h), 'relatorio limpo');
+    const linhas = await pg.evaluate(() => [...document.querySelectorAll('#tRes tbody tr')].map(r => r.cells[2].textContent)); assert.ok(linhas.some(x => /roteiro g2·embaralhada·p200/.test(x)), 'resumo separa por roteiro');
+    ['56', '400'].forEach(b => assert.ok(s.st[b].cb.every(x => !x) && s.st[b].sb.every(x => !x), 'BC' + b + ' termina aberto')); s.srv.close(); });
+  await t('R19 roteiro embaralhado: mesma semente = mesma ordem; semente diferente = outra ordem (BC400, 6 chaves)', async () => {
+    const roda = async sem => { const { s, pg } = await abre(); await pg.uncheck('#b56'); await pg.uncheck('#mInd'); await pg.uncheck('#mDeg'); await pg.check('#mRot'); await pg.fill('#gruposR', '6'); await pg.fill('#pausasR', '200'); await pg.fill('#semR', String(sem));
+      for (const id of ['sqCre', 'sqDec', 'sqAlt', 'sqKw']) await pg.uncheck('#' + id);
+      await pg.check('#desac'); await pg.click('#ini'); await pg.waitForFunction(() => /^Conclu/.test(document.getElementById('st').textContent), null, { timeout: 60000 }); const d = await pg.evaluate(() => window.REG_TEMPOS.dados()); s.srv.close(); return d.passos[0].ordem; };
+    const a = await roda(7), b = await roda(7); assert.equal(a, b, 'mesma semente'); const outras = []; for (const sem of [8, 9, 10]) outras.push(await roda(sem)); assert.ok(outras.some(o => o !== a), 'alguma semente diferente muda a ordem'); });
   await br.close(); console.log(falhas ? falhas + ' FALHA(S)' : 'todos passaram'); process.exit(falhas ? 1 : 0);
 })();
