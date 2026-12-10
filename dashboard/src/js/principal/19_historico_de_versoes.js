@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.257",d:"10/12/2026",i:[
+    'PATAMAR: o bloco "Conferencia do calculo" (botoes, lista de conferencias, Exportar) SAIU do card do Patamar e nao mexe mais no layout. Fica somente no dialogo aberto pelo chip "Conferir".'
+  ]},
   {v:"1.10.256",d:"10/12/2026",i:[
     'REGISTRO DO ENSAIO: o preenchimento enviado ao PLC leva PS/NS, PN e NS; a leitura de volta confere os tres (so quando o fluxo v1.13 estiver no ar; com o fluxo antigo nada muda). Relatorio PDF mostra PN e NS. Fluxo v1.13 + DB2100 v0.5 (todas as String[20] -> [40], PS/NS tambem [40]) preparados, NAO aplicados.'
   ]},
