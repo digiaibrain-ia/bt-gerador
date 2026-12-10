@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.255",d:"10/12/2026",i:[
+    'DADOS DO ENSAIO: nos campos PN e NS separados, sai o "M" antes do 9 do PN e o "S" do NS (ex.: M9SGD40060019SDSWA00903 -> PN 9SGD40060019, NS DSWA00903). O campo PS/NS continua com o texto inteiro.'
+  ]},
   {v:"1.10.254",d:"10/12/2026",i:[
     'CONFERENCIA (Patamar): agora abre num DIALOGO proprio pelo chip "Conferir" (ao lado de Detalhes); o card do Patamar so avisa que ela esta aberta. Retirado o modo "comandando as chaves" (so calcula, nada e comandado). Sempre ha Fechar (e o X): fechar no meio guarda o que ja foi conferido como INTERROMPIDA. Um unico botao "Exportar" (JSON ou CSV); arquivo conferencia_patamar_AAAAMMDD_HHMMSS (hora local, com o _). Textos longos viraram icone i. Revalidar catalogo guarda ate 500 problemas e rola na tela. So roda com Demo/SIDSE (nunca com DSE real) e com o ensaio parado.',
     'DEV: caixa "liberar chaves sem Ligar banco" em Detalhes > Ajustes (so Demo/SIDSE; com DSE real o bloqueio volta). Serve para testar o Patamar sem gerador real. Nao muda o PLC: o intertravamento dele pode continuar recusando comandos.',

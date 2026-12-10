@@ -193,7 +193,7 @@ window.psnsLer=function(txt){
   /* PN e NS: o "S" que vem logo depois dos dígitos da potência abre o número de série. NS = do S em diante; PN = o que vem antes. Sem esse S, só kVA e Hz são lidos. */
   const pos=5+d.length,sp=s.charAt(pos)==='S'?pos:s.indexOf('S',pos);
   const out={kva:r[0].kva,hz:r[0].hz};
-  if(sp>0){out.pn=s.slice(0,sp);out.ns=s.slice(sp)}
+  if(sp>0){out.pn=s.slice(0,sp).replace(/^M/,'');out.ns=s.slice(sp+1)}   /* v1.10.255: nos campos PN e NS separados sai o "M" antes do 9 do PN e o "S" do NS (o PS/NS completo fica inteiro) */
   return out;
 };
 (function(){
