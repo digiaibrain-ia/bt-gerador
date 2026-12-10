@@ -30,11 +30,6 @@
     pesoMudanca:5,         // custo de trocar uma chave já ligada nos sub-degraus (alto = mantém o que já está ligado e só acrescenta; o rodízio só desempata). Interno.
     trechos:[{de:30,ate:50,passos:'5'},{de:50,ate:100,passos:'10'},{de:100,ate:107,passos:'3,4'}]   // passos em pontos %; vários separados por vírgula (o último se repete)
   }}
-  /** Garante o formato certo mesmo com valor antigo/estranho guardado no navegador. */
-  function escNorm(e){const p=ESC_PADRAO();if(!e||typeof e!=='object')return p;
-    const n=(v,d)=>{v=+v;return isFinite(v)&&v>=0?v:d};
-    return{ativo:e.ativo!==false,ligaAntes:e.ligaAntes!==false,janelaS:n(e.janelaS,p.janelaS),pausaSubS:n(e.pausaSubS,p.pausaSubS),lote:e.lote!==false,grupo:Math.max(1,Math.min(8,Math.round(n(e.grupo,p.grupo)))),espacoMs:n(e.espacoMs,p.espacoMs),sobrePts:n(e.sobrePts,p.sobrePts),pesoMudanca:n(e.pesoMudanca,p.pesoMudanca),
-      trechos:p.trechos.map((t,i)=>({de:t.de,ate:t.ate,passos:(e.trechos&&e.trechos[i]&&typeof e.trechos[i].passos==='string')?e.trechos[i].passos:t.passos}))}}
   const listaPassos=txt=>String(txt==null?'':txt).split(/[;,\s]+/).map(Number).filter(n=>isFinite(n)&&n>0);
   const G={kw100:'',vFF:'',hz:'',pctLim:110,   // limite 110 % = ASSUMIDO (provisório, único para todos os geradores)
     exc:2.5,                                                    // pontos % aceitos acima de 100 % no modo "atingir o mínimo" (107 %): 107+2,5 = 109,5 % (< limite 110 %). Decisão do operador 28/10
@@ -43,9 +38,8 @@
     modelo:'',
     guiadoOn:false,fonteDse:'SIDSE',tolDseS:5,                                                  // segundos sem DSE antes de abrir as chaves. ASSUMIDO — a confirmar
     sel:Object.fromEntries(BANCOS.map(b=>[b.id,[]])),sug:Object.fromEntries(BANCOS.map(b=>[b.id,null])),selCons:{},msg:'',plano:null};   // v1.10.134: selCons = seleção sugerida para os bancos só-consulta (BC59,5/BC550) — nunca persistida, nunca comandada
-  try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)['kw100','pctLim','exc','deg','pausa','desl','tolDseS','modelo','fonteDse','esc','comb'].forEach   /* v1.10.1: guiadoOn NÃO é restaurado: o guiado automático sempre nasce desligado */(k=>{if(j[k]!==undefined)G[k]=j[k]});if(G.exc===2)G.exc=2.5 /* v1.9.88: o valor antigo (2) vira o novo padrão (2,5) */;if(j&&j.usa&&typeof j.usa==='object')BANCOS.forEach(b=>{if(typeof j.usa[b.id]==='boolean')G.usa[b.id]=j.usa[b.id]})}catch(e){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }   // v1.10.153: a seleção dos bancos também é lembrada
-  G.esc=escNorm(G.esc);
-  const salva=()=>{try{localStorage.setItem(LS,JSON.stringify(G))}catch(e){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }};
+  try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)['kw100','modelo','fonteDse','comb']   /* v1.10.249: limite, excesso, degrau, pausas, DSE e escalonador são FIXOS (valores de G e ESC_PADRAO): não voltam mais do navegador */.forEach   /* v1.10.1: guiadoOn NÃO é restaurado: o guiado automático sempre nasce desligado */(k=>{if(j[k]!==undefined)G[k]=j[k]});if(j&&j.usa&&typeof j.usa==='object')BANCOS.forEach(b=>{if(typeof j.usa[b.id]==='boolean')G.usa[b.id]=j.usa[b.id]})}catch(e){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }   // v1.10.153: a seleção dos bancos também é lembrada
+    const salva=()=>{try{localStorage.setItem(LS,JSON.stringify(G))}catch(e){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }};
   const sugVazio=()=>Object.fromEntries(BANCOS.map(b=>[b.id,null]));
   const RD=Object.fromEntries(BANCOS.map(b=>[b.id,{acion:[],horas:[]}]));   // desgaste por chave (rodízio)
   try{const j=JSON.parse(localStorage.getItem(LSR)||'null');if(j)for(const k in RD)if(j[k])RD[k]=j[k]}catch(e){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }
@@ -130,7 +124,7 @@
   const emCurso=()=>T.started&&!(T.fim&&T.gravado);   // v1.10.196: ensaio gravado = NAO esta mais em curso (T.started continua true ate o proximo START)
   const patIdx=()=>previaEt!=null?previaEt:emCurso()?Math.min(T.et,ETAPAS.length-1):G.pat;   // v1.9.88: ensaio iniciado = acompanha a etapa (sem opção); parado = à mão
   const pctAlvo=()=>{const i=patIdx();return i>=0&&ETAPAS[i]?ETAPAS[i].alvo:0};
-  const alvoKw=()=>(+G.kw100)*pctAlvo()/100;
+  const alvoKw=()=>R.alvoKw(+G.kw100,pctAlvo())||0;   // v1.10.249: conta em inteiros (milésimos de kW)
   const selObj=()=>Object.fromEntries(bancosAtivos().map(({b})=>[b.id,G.sel[b.id]]));
 
   /* ---- ações ---- */
@@ -142,7 +136,7 @@
     /* v1.10.136: UM cálculo com todos os bancos marcados (PLC e só-consulta). R.sugere escolhe o FB pelo número de bancos
        (2, 3, 4 ou 5+). Bancos só-consulta entram no cálculo, mas o comando de PLC continua só nos bancos com rota. */
     const e=entrada(true);if(!soReais)e.bancos=e.bancos.concat(entradaCons().bancos);e.alvoKw=alvoKw();
-    if(pctAlvo()>100){e.modoAlvo='minimo';e.excessoMaxKw=(+G.exc)/100*(+G.kw100)}else e.modoAlvo='abaixo';
+    if(pctAlvo()>100){e.modoAlvo='minimo';e.excessoMaxKw=R.alvoKw(+G.kw100,+G.exc)}else e.modoAlvo='abaixo';
     const r=R.sugere(e);
     bancosAtivos().forEach(({b})=>{G.sel[b.id]=r.selecao[b.id].slice();G.sug[b.id]=r.selecao[b.id].slice()});
     bancosConsAtivos().forEach(b=>{G.selCons[b.id]=soReais?b.chaves.map(()=>false):(r.selecao[b.id]||b.chaves.map(()=>false)).slice()});
@@ -157,8 +151,7 @@
     const i=patIdx();if(!(i>0)||!ETAPAS[i]||!ETAPAS[i-1])return[];
     const de=+ETAPAS[i-1].alvo,ate=+ETAPAS[i].alvo,tr=(E.trechos||[]).find(x=>+x.de===de&&+x.ate===ate);if(!tr)return[];
     const ps=listaPassos(tr.passos);if(!ps.length)return[];
-    const out=[];let p=de;for(let k=0;k<200;k++){p+=ps[Math.min(k,ps.length-1)];if(p>=ate-1e-9)break;out.push(Math.round(p*100)/100)}
-    return out;
+    return R.subDegraus(de,ate,ps);   // v1.10.249: inteiros (centésimos de ponto %), sem acumular erro de decimal
   }
   /** PLANO = sequência de seleções (sub-degraus + a seleção final) transformada em passos no tempo.
    *  1) Para cada percentual intermediário, o motor de sugestão escolhe as chaves PARTINDO da seleção anterior (por isso aproveita as que já estão ligadas).
@@ -178,8 +171,8 @@
     let prev=atual0,prevKw=kwSel(e,prev);const totFin=kwSel(e,fin);
     inter.forEach(p=>{
       const ei=entrada(true);ei.bancos.forEach(b=>{b.atual=(prev[b.id]||[]).slice()});
-      ei.alvoKw=kw100*p/100;ei.pesoMudanca=+E.pesoMudanca;
-      if(p>100){ei.modoAlvo='minimo';ei.excessoMaxKw=(+G.exc)/100*kw100}else ei.modoAlvo='abaixo';
+      ei.alvoKw=R.alvoKw(kw100,p);ei.pesoMudanca=+E.pesoMudanca;
+      if(p>100){ei.modoAlvo='minimo';ei.excessoMaxKw=R.alvoKw(kw100,+G.exc)}else ei.modoAlvo='abaixo';
       let r;try{r=R.sugere(ei)}catch(x){return}
       const tot=kwSel(ei,r.selecao);
       if(tot>prevKw+1e-9&&tot<=totFin+1e-9){seq.push({rot:p+' %',pct:p,sel:r.selecao});prev=r.selecao;prevKw=tot}
@@ -189,13 +182,13 @@
     let finSel=fin;
     if(inter.length){
       const ef=entrada(true);ef.bancos.forEach(b=>{b.atual=(prev[b.id]||[]).slice()});ef.alvoKw=alvoKw();ef.pesoMudanca=+E.pesoMudanca;
-      if(pctAlvo()>100){ef.modoAlvo='minimo';ef.excessoMaxKw=(+G.exc)/100*kw100}else ef.modoAlvo='abaixo';
+      if(pctAlvo()>100){ef.modoAlvo='minimo';ef.excessoMaxKw=R.alvoKw(kw100,+G.exc)}else ef.modoAlvo='abaixo';
       try{const r=R.sugere(ef);if(Math.abs(kwSel(ef,r.selecao)-totFin)<1e-6)finSel=r.selecao}catch(x){ /* ignorado: atualização de tela opcional: o próximo ciclo refaz */ }
     }
     seq.push({rot:null,pct:null,sel:finSel});
     /* TETO da sobreposição (antigas + novas ligadas juntas) de CADA trecho: nível do sub-degrau + sobrePts pontos %, e nunca acima do limite de segurança.
        Sem sub-degraus (plano comum) vale só o limite de segurança, como sempre. */
-    const tetoDe=pct=>{let t=lim==null?Infinity:lim;if(inter.length&&pct!=null)t=Math.min(t,kw100*(pct+(+E.sobrePts||0))/100);return t};
+    const tetoDe=pct=>{let t=lim==null?Infinity:lim;if(inter.length&&pct!=null)t=Math.min(t,R.alvoKw(kw100,pct+(+E.sobrePts||0)));return t};
     const passos=[],avisos=[];let tOff=0;prev=atual0;
     const espS=Math.max(0,+E.espacoMs||0)/1000,tam=tamGrupo(E),tCmdS=loteOn(E)?0.7:1.5,   // v1.10.234: um passo entra em GRUPOS por banco; cada grupo ~0,7 s no lote (~1,5 s clique a clique) mais a pausa
       gasta=p=>{const c={};p.liga.concat(p.desliga).forEach(x=>{c[x.banco]=(c[x.banco]||0)+1});const g=Math.max(0,...Object.values(c).map(n=>Math.ceil(n/tam)));return Math.max(0,g-1)*(espS+tCmdS)};
@@ -366,8 +359,8 @@
   window.PATAMAR_BANDA_PP=()=>{try{
     const i=Math.min(T.et,ETAPAS.length-1),al=+ETAPAS[i].alvo,kw100=+G.kw100;if(!(kw100>0)||!(al>0))return 3;
     const e=entrada(true),sig=[i,kw100,G.pctLim,G.exc,e.bancos.map(b=>b.id+':'+(b.habil||[]).map(x=>x?1:0).join('')).join(',')].join('|');
-    if(sig!==_bandaK){_bandaK=sig;const e2=Object.assign({},e,{alvoKw:kw100*al/100});
-      if(al>100){e2.modoAlvo='minimo';e2.excessoMaxKw=(+G.exc)/100*kw100}else e2.modoAlvo='abaixo';
+    if(sig!==_bandaK){_bandaK=sig;const e2=Object.assign({},e,{alvoKw:R.alvoKw(kw100,al)});
+      if(al>100){e2.modoAlvo='minimo';e2.excessoMaxKw=R.alvoKw(kw100,+G.exc)}else e2.modoAlvo='abaixo';
       let er=0;try{er=Math.abs(R.sugere(e2).erro)/kw100*100}catch(x){er=0}
       _bandaV=Math.max(3,er+1.5)}
     return _bandaV}catch(x){return 3}};
@@ -406,7 +399,7 @@
   /** v1.9.89: degrau máximo por CÁLCULO TEÓRICO. Campo vazio = 30 % de kW a 100 % (ASSUMIDO — a engenharia confirma); número digitado vence.
       POR QUÊ: o degrau não pode ser maior que o gerador aguenta de uma vez (segurança). Para 'tudo junto' digite um valor alto. */
   const DEGRAU_TEORICO_PCT=30;
-  const degrauKw=()=>{const kw=+G.kw100;if(G.deg!==''&&G.deg!=null&&!isNaN(+G.deg))return +G.deg;const pf=perfilAtual();return kw>0?Math.round(kw*(pf?pf.passoMaxPct:DEGRAU_TEORICO_PCT))/100:null};
+  const degrauKw=()=>{const kw=+G.kw100;if(G.deg!==''&&G.deg!=null&&!isNaN(+G.deg))return +G.deg;   /* gancho dos testes: G.deg só é preenchido pelo robô/teste, nunca pela tela */const pf=perfilAtual();return kw>0?R.alvoKw(kw,pf?pf.passoMaxPct:DEGRAU_TEORICO_PCT):null};
   /* ---- Tabela de potência (v1.9.89): consulta. Regra (260 kVA x 0,8 = 208 kW = 110 % -> 100 % = 189 = kW_xml do catálogo): 110 % = 100 % x 1,1;
          30/50/107 % são frações do 100 %. Dados: catálogo DSE 60 Hz. NÃO comanda nada. ---- */
   const TABPOT=[[9,[9.3,12.5,15.5]],[11,[15.5]],[13,[14]],[15,[15,17]],[16,[22]],[18,[25]],[20,[27,27.5]],[23,[25]],[24,[33]],[25,[27,30]],[26,[29,36]],[27,[30]],[29,[40]],[32,[40]],[35,[48]],[36,[40]],[38,[42,53]],[39,[53]],[40,[40,44,55]],[47,[65]],[50,[55]],[52,[57]],[54,[75]],[55,[75]],[58,[80]],[62,[68,85]],[69,[95]],[73,[100]],[75,[94]],[76,[94]],[80,[100,110]],[84,[92]],[87,[120]],[91,[100,120,125]],[94,[100,130]],[98,[135]],[102,[140]],[104,[143]],[108,[135]],[109,[120,150,225]],[116,[160]],[124,[136,170]],[132,[165]],[138,[190]],[145,[170,200]],[156,[215]],[164,[225]],[172,[215]],[189,[260]],[200,[275]],[221,[305]],[229,[315]],[233,[320]],[247,[340]],[249,[343]],[251,[343]],[254,[350]],[258,[355]],[262,[360]],[280,[350]],[282,[353]],[291,[400]],[318,[438]],[327,[450]],[331,[415]],[332,[415]],[334,[500]],[364,[500]],[366,[504]],[378,[520]],[400,[550]],[404,[504]],[407,[560]],[411,[565]],[454,[625]],[455,[625]],[458,[630]],[473,[650]],[487,[670]],[492,[615]],[494,[680]],[495,[680]],[496,[620]],[524,[720]],[545,[750]],[560,[770]],[582,[800]],[727,[1000]],[800,[1100]],[909,[1250]],[945,[1300]],[1047,[1440]],[1091,[1500]],[1358,[1698]],[1364,[1875]],[1418,[1950]],[1571,[2160]],[1818,[2500]],[2393,[3291]]];   // [kW placa, [kVA dos modelos]]
@@ -477,13 +470,7 @@
      '<div class="gd-row" style="align-items:center"><button type="button" data-gd="sug" class="'+(T.run?'':'on')+'"'+(T.run?' disabled title="Desligado: o cronômetro (INICIAR) está ativo. Sugerir chaves só funciona com ele parado ou pausado."':'')+'>Sugerir chaves</button><button type="button" data-gd="zera">Limpar seleção</button><button type="button" data-gd="ap" class="on" title="Comanda as chaves sugeridas, uma a uma, pelos mesmos botões do card Cargas (valem todas as travas)">Aplicar</button><span class="gd-estado" title="Estado do Patamar Guiado. Para ligar ou desligar: ⚙ Modo › Salvamento › Por patamar.">'+(mae.armada?'Patamar: On':'Patamar: Off')+'</span><span class="ibub" tabindex="0" data-tip="Cada cartão: o % do degrau e como as chaves entram nele. Manual = o sistema sugere e você clica Aplicar. Auto = entram sozinhas. Só vale com o salvamento Por patamar (⚙ Modo).'+(T.started?' Ensaio iniciado: o patamar acompanha a etapa; a cada etapa nova clique em Sugerir e Aplicar.':'')+'">i</span></div>'+
      '<div class="gd-res '+cl+'">'+(g.ok?'':'<p class="gd-res-msg">'+esc(g.mensagem)+'</p>')+'<div class="gd-res-stats"><span>Seleção <b>'+fmtKw(sel)+' kW</b></span><span>Alvo <b>'+pt(al,1)+' kW</b> ('+pctAlvo()+' %)</span><span>Diferença <b>'+(dif>0?'+':'')+pt(dif,1)+' kW</b></span><span>Limite <b>'+(g.limiteKw==null?'—':fmtKw(g.limiteKw)+' kW')+'</b></span></div></div>'+
      '<div style="font-size:12.5px">'+esc(G.msg||'')+'</div>';
-    const HA2=
-     '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px">Ajustes avançados (valores provisórios — a engenharia confirma)</summary><div class="gd-g" style="margin-top:6px">'+
-      '<label title="Percentual provisório e único para todos os geradores">Limite de segurança (%) <input data-gd="f" data-k="pctLim" type="number" step="1" value="'+G.pctLim+'"></label>'+
-      '<label>Excesso no 107 % (pontos %) <input data-gd="f" data-k="exc" type="number" step="0.5" value="'+G.exc+'"></label>'+
-      '<label title="Vazio = cálculo teórico: '+DEGRAU_TEORICO_PCT+' % de kW a 100 % (provisório)">Degrau máx. (kW) <input data-gd="f" data-k="deg" type="number" step="5" placeholder="teórico: '+(degrauKw()==null?'—':fmtKw(degrauKw()))+'" value="'+esc(String(G.deg))+'"></label>'+
-      '<label title="Só vale com o ensaio PARADO; com o ensaio iniciado os degraus entram sem pausa">Pausa entre degraus (s) <input data-gd="f" data-k="pausa" type="number" step="1" value="'+G.pausa+'"></label>'+
-      '</div>'+escHtml()+'<div class="cat-i">Se o DSE parar de responder, as chaves abrem sozinhas (obrigatório, vale para qualquer controlador; fora do modo Demo).</div></details>'+
+    const HA2=parametrosFixosHtml()+
      '<p style="font-size:11.5px;opacity:.75;margin:6px 0 0">Só comanda ao clicar em “Aplicar”. O rodízio das chaves é automático; para informar troca de resistência use o botão “🔧 Troca de resistência” do card Cargas.</p>';
     const PLANOHTML='<pre style="font-size:11.5px;max-height:110px;overflow:auto;margin:6px 0 0">'+(G.plano&&G.plano.passos.length?(G.plano.nSub>1?'Sub-degraus: '+G.plano.rots+'\n':'')+(G.plano.avisos||[]).map(a=>'⚠ '+a+'\n').join('')+G.plano.passos.map(p=>'t='+p.t+' s  '+(p.rot?'['+p.rot+'] ':'')+(p.desliga.length?'ABRE '+p.desliga.map(c=>'BC'+c.banco+'#'+(c.idx+1)).join(', ')+'  ':'')+(p.liga.length?'FECHA '+p.liga.map(c=>'BC'+c.banco+'#'+(c.idx+1)).join(', '):'')).join('\n'):'(sem passos)')+'</pre>';
     const DET=combHtml()+'<div class="pd-sec"><h4>Bancos</h4><div class="gd-row">'+BANCOS.map(b=>chkBanco(b.id)).join(' ')+'</div></div>'+
@@ -528,17 +515,34 @@
       trMsg='Registrado: '+n+' chave(s) com desgaste zerado em '+dataBr(hoje)+'.';trSel.clear();ultA=''}
     trH='';desenhaTroca()});
   /** Campos do escalonador (v1.10.106). 'e' = valor simples, 'et' = texto dos passos de cada transição. */
-  function escHtml(){
-    const E=G.esc,tr=E.trechos.map((t,i)=>'<label title="Passos, em pontos percentuais, para subir de '+t.de+' % até '+t.ate+' %. Vários valores separados por vírgula (o último se repete). Vazio = sem sub-degraus nesta transição.">'+t.de+' → '+t.ate+' % · passos (pts) <input data-gd="et" data-i="'+i+'" type="text" value="'+esc(t.passos)+'" style="width:86px"></label>').join('');
-    return'<div class="gd-p" style="margin-top:8px">Escalonador de entrada <span style="font-weight:400;opacity:.75">— FB filho 10 (valores assumidos)</span></div><div class="gd-g">'+
-      '<label title="A carga sobe em sub-degraus entre as etapas (só com o ensaio iniciado)."><input data-gd="e" data-k="ativo" type="checkbox"'+(E.ativo?' checked':'')+' style="width:auto"> Sub-degraus ligados</label>'+
-      '<label title="Liga as chaves novas ANTES de tirar as que não servem mais, para a carga nunca cair no meio da subida."><input data-gd="e" data-k="ligaAntes" type="checkbox"'+(E.ligaAntes?' checked':'')+' style="width:auto"> Ligar antes, desligar depois</label>'+
-      '<label title="Tempo entre ligar as chaves novas e desligar as antigas.">Janela ligar→desligar (s) <input data-gd="e" data-k="janelaS" type="number" step="0.5" min="0" value="'+E.janelaS+'"></label>'+
-      '<label title="Tempo entre um sub-degrau e o próximo.">Pausa entre sub-degraus (s) <input data-gd="e" data-k="pausaSubS" type="number" step="0.5" min="0" value="'+E.pausaSubS+'"></label>'+
-      '<label title="Um comando por banco e por passo (rota /lote do Node-RED: chaves-56 a partir da v3.13, chaves-400 a partir da v3.12). Com Node-RED mais antigo o medidor volta sozinho a comandar chave a chave."><input data-gd="e" data-k="lote" type="checkbox"'+(E.lote?' checked':'')+' style="width:auto"> Comando em lote (1 por banco)</label>'+
-      '<label title="Quantas chaves entram juntas num mesmo grupo (2 a 3 é o recomendado). 1 = chave a chave. Com Node-RED antigo (sem o comando em lote) o medidor usa no máximo 2.">Chaves por grupo <input data-gd="e" data-k="grupo" type="number" step="1" min="1" max="8" value="'+E.grupo+'"></label>'+
-      '<label title="Pausa entre um grupo e o próximo, contada depois que o PLC confirmou o grupo anterior. O Patamar espera esse tempo antes de entrar com as próximas chaves.">Tempo entre grupos (ms) <input data-gd="e" data-k="espacoMs" type="number" step="100" min="0" value="'+E.espacoMs+'"></label>'+
-      '<label title="Enquanto as chaves antigas e as novas estão ligadas juntas, a carga pode passar do nível do sub-degrau em no máximo estes pontos percentuais. Passou disso: aquele sub-degrau troca as chaves no mesmo instante.">Sobreposição máx. (pts) <input data-gd="e" data-k="sobrePts" type="number" step="0.5" min="0" value="'+E.sobrePts+'"></label>'+tr+'</div>';
+  /** v1.10.249: PARÂMETROS DO PATAMAR — SOMENTE LEITURA. Antes eram campos editáveis (e guardados no navegador de cada operador); agora são fixos,
+   *  definidos em ESC_PADRAO/G (valores da engenharia, ainda provisórios) e só mudam com versão nova do medidor. Nenhum campo aqui altera nada. */
+  function parametrosFixosHtml(){
+    const E=G.esc,n1=v=>String(v).replace('.',','),dg=degrauKw();
+    const lin=(r,v,t)=>'<tr'+(t?' title="'+esc(t)+'"':'')+'><th scope="row">'+r+'</th><td>'+v+'</td></tr>';
+    const trechos=E.trechos.map(t=>lin('Subida '+t.de+' → '+t.ate+' %',listaPassos(t.passos).map(n1).join(' e ')+' pts','Passos em pontos percentuais; o último se repete.')).join('');
+    return'<details class="gd-fix" open><summary>Parâmetros do Patamar <span class="gd-fix-tag">fixos · só leitura</span></summary>'+
+      '<div class="gd-fix-g">'+
+       '<section><h5>Segurança</h5><table>'+
+        lin('Limite de carga',n1(G.pctLim)+' % da potência a 100 %','Acima disso o medidor bloqueia o comando.')+
+        lin('Excesso aceito no 107 %',n1(G.exc)+' pontos (até '+n1(107+G.exc)+' %)')+
+        lin('Degrau máximo',dg==null?'escolha o gerador':fmtKw(dg)+' kW ('+DEGRAU_TEORICO_PCT+' % da potência)','Cálculo teórico, provisório.')+
+        lin('Pausa entre degraus',G.pausa+' s (ensaio parado)')+
+        lin('DSE sem resposta','abre as chaves após '+G.tolDseS+' s','Proteção obrigatória fora do modo Demo.')+
+       '</table></section>'+
+       '<section><h5>Entrada das chaves</h5><table>'+
+        lin('Chaves por grupo',E.grupo)+
+        lin('Tempo entre grupos',E.espacoMs+' ms','Conta depois que o PLC confirmou o grupo anterior.')+
+        lin('Comando',E.lote?'em lote (1 por banco)':'chave a chave')+
+        lin('Ligar antes, desligar depois',E.ligaAntes?'sim, janela de '+E.janelaS+' s':'não')+
+       '</table></section>'+
+       '<section><h5>Sub-degraus</h5><table>'+
+        lin('Sub-degraus',E.ativo?'ligados':'desligados')+
+        trechos+
+        lin('Pausa entre sub-degraus',E.pausaSubS+' s')+
+        lin('Sobreposição máxima',E.sobrePts+' pts','Acima disso o sub-degrau troca as chaves no mesmo instante.')+
+       '</table></section></div>'+
+      '<div class="cat-i">Valores da engenharia (provisórios). Para mudar: versão nova do medidor.</div></details>';
   }
   /** Desenha a sugestão (borda tracejada) nas chaves do card Cargas. */
   let bkNasceu=false;
@@ -595,9 +599,7 @@
   const detDlg=$('dlgPatDet');
   dlg.addEventListener('click',onClickGd);detDlg.addEventListener('click',onClickGd);   // v1.10.151: a janela Detalhes usa os mesmos botões
   const onChangeGd=e=>{const t=e.target,a=t.dataset.gd;if(!a)return;
-    if(a==='f'){G[t.dataset.k]=t.type==='number'&&t.value!==''?+t.value:t.value}
-    else if(a==='e'){const k=t.dataset.k;G.esc[k]=t.type==='checkbox'?t.checked:Math.max(0,+t.value||0)}   // v1.10.106
-    else if(a==='et'){G.esc.trechos[+t.dataset.i].passos=t.value}
+    if(a==='f'&&t.dataset.k==='comb'){G.comb=t.value}   // v1.10.249: só o combustível é escolha do operador; os demais parâmetros são fixos
     else if(a==='u'){G.usa[t.dataset.b]=t.checked;bancoNasce(t.dataset.b,t.checked)}
     else if(a==='p'){G.pat=+t.value}
     salva();planoDe();desenha();pinta()};

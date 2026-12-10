@@ -1,4 +1,8 @@
 const HISTORICO=[
+  {v:"1.10.249",d:"10/12/2026",i:[
+    'PATAMAR: o "Ajustes avancados" deixou de ser editavel. Virou o card "Parametros do Patamar" (somente leitura, por secao: Seguranca, Entrada das chaves, Sub-degraus) com os mesmos valores de antes (limite 110 %, excesso 2,5 pts, degrau teorico 30 %, pausa 5 s, DSE 5 s, grupo de 3, 1000 ms entre grupos, janela 1 s, passos 5/10/3 e 4 pts, sobreposicao 5 pts). Nada e guardado no navegador: cada operador ve os mesmos valores; para mudar, so por versao nova. Somente o combustivel continua sendo escolha do operador.',
+    'CALCULO EXATO: alvo em kW, excesso, teto da sobreposicao, degrau e sub-degraus passaram a usar aritmetica de inteiros (milesimos de kW e centesimos de ponto %) nas funcoes RodizioChaves.alvoKw e subDegraus (modulo v0.7). Teste novo tests/fb/degraus_exatos.test.js compara com conta exata para todas as potencias do catalogo x 30/50/100/107 %.'
+  ]},
   {v:"1.10.248",d:"09/12/2026",i:[
     'RETIRADO o botao "⚠ Registrar defeito" (RNC) e todo o modulo rnc_defeito (janela, aviso de serie bloqueada, fila de envio) e a fase RNC do robo Dev/Operador oculto (decisao do Reginaldo: enxugar o codigo). Os arquivos ficaram em dashboard/modulos-fonte/arquivo/ e no historico do Git. O fluxo Node-RED rnc-api NAO foi alterado nem removido de producao.'
   ]},
