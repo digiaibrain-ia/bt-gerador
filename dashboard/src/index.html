@@ -128,12 +128,12 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
             <details id="sapBruto" hidden><summary>Texto reconhecido (bruto)</summary><pre id="sapTxt"></pre></details>
           </div>
           <div class="jlin">
-            <label>PS/NS (digite ou cole e dê Enter)<input id="dPsNs" autocomplete="off" placeholder="ex.: M9SGD40060019SDSWA00903" spellcheck="false"></label>
+            <label>PS/NS <span class="ibub" tabindex="0" data-tip="Digite ou cole o texto do 4E e dê Enter. Lê só kVA e Hz (preenche Frequência e Potência) e separa PN e NS. Limpa os outros campos e guarda um rascunho.">i</span><input id="dPsNs" autocomplete="off" placeholder="M9SGD40060019SDSWA00903" spellcheck="false"></label>
             <span id="dPsNsInfo" class="cat-i" aria-live="polite"></span>
           </div>
           <div class="jlin jl3">
-            <label>PN (antes do S do serial)<input id="dPn" autocomplete="off" spellcheck="false"></label>
-            <label>NS (do S em diante)<input id="dNs" autocomplete="off" spellcheck="false"></label>
+            <label>PN<input id="dPn" autocomplete="off" spellcheck="false"></label>
+            <label>NS<input id="dNs" autocomplete="off" spellcheck="false"></label>
             <span></span>
           </div>
           <div class="jlin jl3">
@@ -567,6 +567,11 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
   <div class="jb" id="dlgPatDetCp"></div>
 </dialog>
 
+<dialog id="dlgConfPat" class="jan livre" data-nofora style="--w:520px">
+  <div class="jt livre"><span>🔍 Conferência do cálculo</span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
+  <div class="jb" id="dlgConfPatCp"></div>
+</dialog>
+
 <dialog id="dlgPatPlc" class="jan livre" data-nofora style="--w:780px">
   <div class="jt livre"><span>🧠 PATAMAR CONDUZIDO PELO PLC <span class="tcest" id="ppEstado">—</span></span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
   <div class="jb">
@@ -738,7 +743,7 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
     <div class="col">
       <!-- v1.10.130: PATAMAR virou card próprio, EMPILHADO acima do card Banco de Cargas (ids dos botões inalterados) -->
       <section class="panel" id="patCard">
-        <div class="hrow"><h2>Patamar</h2><button type="button" id="bGuiado" class="cfgbtn inl" title="Assistente que sugere as chaves de cada patamar (sem comandar nada até você confirmar). O liga/desliga do Patamar fica dentro do diálogo.">🧭 Patamar Guiado</button><span class="enschip" id="bGuiadoRun" title="Estado do Patamar Guiado (só mostra; o liga/desliga fica dentro do diálogo)">Patamar: Off</span><button type="button" id="bPatDet" class="cfgbtn inl" title="Resumo por banco, plano de passos, operador, fonte do DSE, mapa, tabela de potência e ajustes">Detalhes ⋯</button><button type="button" id="bPatPlc" class="cfgbtn inl" disabled title="Só disponível no modo DEMO + PLC ou real: o PLC conduz o Patamar (grupos, Manual/Auto) e o HTML só pede e mostra.">🧠 Patamar no PLC</button><button type="button" id="bAplicaPat" class="cfgbtn inl" hidden title="Patamar Manual: aplica as chaves sugeridas (tracejadas) com os ajustes que você fez">✔ Aplicar</button></div>
+        <div class="hrow"><h2>Patamar</h2><button type="button" id="bGuiado" class="cfgbtn inl" title="Assistente que sugere as chaves de cada patamar (sem comandar nada até você confirmar). O liga/desliga do Patamar fica dentro do diálogo.">🧭 Patamar Guiado</button><span class="enschip" id="bGuiadoRun" title="Estado do Patamar Guiado (só mostra; o liga/desliga fica dentro do diálogo)">Patamar: Off</span><button type="button" id="bConfPat" class="cfgbtn inl" title="Conferência do cálculo: percorre o Patamar degrau a degrau com o operador, sem comandar chave nenhuma (só Demo/SIDSE).">🔍 Conferir</button><button type="button" id="bPatDet" class="cfgbtn inl" title="Resumo por banco, plano de passos, operador, fonte do DSE, mapa, tabela de potência e ajustes">Detalhes ⋯</button><button type="button" id="bPatPlc" class="cfgbtn inl" disabled title="Só disponível no modo DEMO + PLC ou real: o PLC conduz o Patamar (grupos, Manual/Auto) e o HTML só pede e mostra.">🧠 Patamar no PLC</button><button type="button" id="bAplicaPat" class="cfgbtn inl" hidden title="Patamar Manual: aplica as chaves sugeridas (tracejadas) com os ajustes que você fez">✔ Aplicar</button></div>
       
         <!-- v1.10.132: todo o conteúdo do antigo diálogo Patamar Guiado mora aqui. O <dialog> continua existindo (mesmo id, mesmos eventos) mas fica inline e sempre "open". -->
         <dialog id="dlgGuiado" class="jan livre" data-nofora data-jw-ok="1" open>

@@ -9,6 +9,7 @@ function preencheDados(o){ // coloca os dados de "o" nos campos da janela
   // Modelo do Controlador: não vem mais automático da API/gerador — só por print (OCR) ou digitado à mão.
   $('dlgDados').querySelectorAll('input[name=dFase]').forEach(r=>{r.checked=r.value===(o.fase||DADOS.fase)});
   $('dFreq').value=o.freq==null?'':o.freq;$('dTens').value=o.tensao==null?'':o.tensao;$('dTamb').value=o.tamb==null?'':o.tamb;$('dPot').value=o.pot==null?'':o.pot;
+  {const a=$('dPsNs'),b=$('dPn'),c=$('dNs');if(a)a.value=o.psns||'';if(b)b.value=o.pn||'';if(c)c.value=o.ns||''}   // v1.10.254: PS/NS, PN e NS
   $('dErr').textContent='';
   $('dlgDados').querySelectorAll('.duv').forEach(e=>e.classList.remove('duv'));
 }
@@ -72,6 +73,8 @@ function iniciaComDadosSalvos(){ // mesmo caminho do botão "Iniciar ensaio" do 
 }
 $('bIni').onclick=clickIniciar; // v1.9.24: INICIAR assume a função completa (antes só chamava iniciaEnsaio(), sem ligar o gerador simulado no demo)
 $('fDados').onsubmit=e=>{e.preventDefault();if(ENS.subm)return;ENS.subm=true;fDadosSubmit().catch(x=>{$('dErr').textContent='Erro: '+ensMsgErro(x)}).finally(()=>{ENS.subm=false})};
+/** v1.10.254: grava os Dados do ensaio no navegador (mesma chave de sempre). Usada pelo SALVAR e pelo rascunho automático do PS/NS. */
+function dadosPersiste(){try{localStorage.setItem('medidor.dados.'+DADOS_MODO,JSON.stringify({serie:DADOS.serie,versao:DADOS.versao,data:DADOS.data,equip:DADOS.equip,fase:DADOS.fase,freq:DADOS.freq,tensao:DADOS.tensao,tamb:DADOS.tamb,pot:DADOS.pot,psns:DADOS.psns||'',pn:DADOS.pn||'',ns:DADOS.ns||''}))}catch(x){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }}
 async function fDadosSubmit(){
   const serie=$('dServ').value.trim(),versao=$('dVer').value.trim(),data=$('dData').value.trim();
   const freq=NUM($('dFreq').value),tens=NUM($('dTens').value),tamb=NUM($('dTamb').value),pot=NUM($('dPot').value);
@@ -91,9 +94,10 @@ async function fDadosSubmit(){
   const equip=DADOS.equip.map((r,i)=>[r[0],...[1,2,3].map(c=>$('dEquip').querySelector(`input[data-r="${i}"][data-c="${c}"]`).value.trim()||'-')]);
   const fase=($('fDados').querySelector('input[name=dFase]:checked')||{}).value||DADOS.fase;
   const dataNorm=dataOk&&data?(data.replace(/\//g,'.')===hojeTxt()?'':data.replace(/\//g,'.')):'';
-  Object.assign(DADOS,{serie,versao,data:dataNorm,equip,fase,freq,tensao:tens,tamb,pot});
-  try{localStorage.setItem('medidor.dados.'+DADOS_MODO,JSON.stringify({serie:DADOS.serie,versao:DADOS.versao,data:DADOS.data,equip:DADOS.equip,fase:DADOS.fase,freq,tensao:tens,tamb,pot}))}catch(x){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }
-  ULTIMO={serie:DADOS.serie,versao:DADOS.versao,equip:DADOS.equip,fase:DADOS.fase,freq,tensao:tens,tamb,pot};
+  const psns=($('dPsNs')||{value:''}).value.trim(),pn=($('dPn')||{value:''}).value.trim(),ns=($('dNs')||{value:''}).value.trim();   // v1.10.254
+  Object.assign(DADOS,{serie,versao,data:dataNorm,equip,fase,freq,tensao:tens,tamb,pot,psns,pn,ns});
+  dadosPersiste();
+  ULTIMO={serie:DADOS.serie,versao:DADOS.versao,equip:DADOS.equip,fase:DADOS.fase,freq,tensao:tens,tamb,pot,psns,pn,ns};
   try{localStorage.setItem('medidor.dadosUltimo.'+DADOS_MODO,JSON.stringify(ULTIMO))}catch(x){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }
   dadosConfMarca(true);
   $('dlgDados').close();
@@ -195,18 +199,31 @@ window.psnsLer=function(txt){
 (function(){
   const el=$('dPsNs'),info=$('dPsNsInfo');if(!el||!info)return;
   const set=(id,v)=>{const e=$(id);if(!e)return;e.value=v;e.classList.remove('duv');e.dispatchEvent(new Event('input',{bubbles:true}))};
+  let feito='';   // último texto aplicado: o "change" que vem depois do Enter não pode limpar de novo o que o operador já digitou
+  /** Rascunho automático (sem janela, sem PLC, sem "confirmar dados"): guarda o que está na tela para o caso de o operador esquecer de Salvar. */
+  function rascunho(){
+    const g=id=>$(id).value.trim(),dt=g('dData'),dataOk=!dt||/^\d{2}[./]\d{2}[./]\d{4}$/.test(dt);
+    const equip=DADOS.equip.map((r,i)=>[r[0],...[1,2,3].map(c=>{const e=$('dEquip').querySelector(`input[data-r="${i}"][data-c="${c}"]`);return (e&&e.value.trim())||'-'})]);
+    Object.assign(DADOS,{serie:g('dServ'),versao:g('dVer'),data:dataOk&&dt?(dt.replace(/\//g,'.')===hojeTxt()?'':dt.replace(/\//g,'.')):'',equip,
+      fase:($('fDados').querySelector('input[name=dFase]:checked')||{}).value||DADOS.fase,freq:NUM(g('dFreq')),tensao:NUM(g('dTens')),tamb:NUM(g('dTamb')),pot:NUM(g('dPot')),psns:g('dPsNs'),pn:g('dPn'),ns:g('dNs')});
+    dadosPersiste();
+  }
   function aplica(){
-    const t=el.value.trim();if(!t){info.textContent='';return}
+    const t=el.value.trim();if(!t){info.textContent='';feito='';return}
+    if(t===feito)return;
     const r=window.psnsLer(t);
-    if(r.erro){info.textContent='⚠ '+r.erro+'. Nada foi alterado.';return}
-    set('dFreq',String(r.hz));
+    if(r.erro){info.textContent='⚠ '+r.erro;return}
+    feito=t;
+    $('dLimpa').onclick();   // limpa o restante (série, versão, tensão, temperatura, equipamentos…): o que não vem do PS/NS é digitado à mão
+    el.value=t;set('dFreq',String(r.hz));
     {const pn=$('dPn'),ns=$('dNs');if(pn)pn.value=r.pn||'';if(ns)ns.value=r.ns||''}
     const pm=window.potModelo?window.potModelo({kVA_nome:r.kva,Hz_xml:r.hz}):null;
-    const pnns=r.pn?' · PN '+r.pn+' · NS '+r.ns:' · (não achei o S do número de série: PN e NS ficaram vazios)';
-    if(pm&&pm.kw>0){set('dPot',String(pm.kw).replace(',','.'));info.textContent='✓ '+r.kva+' kVA · '+r.hz+' Hz → Potência '+String(pm.kw).replace('.',',')+' kW (tabela 60 Hz)'+pnns}
-    else info.textContent='✓ '+r.kva+' kVA · '+r.hz+' Hz: Frequência preenchida. A Potência (kW) não está na tabela ('+(r.hz===60?'kVA fora da tabela':'tabela é só 60 Hz')+'): digite à mão.'+pnns;
+    if(pm&&pm.kw>0){set('dPot',String(pm.kw).replace(',','.'));info.textContent='✓ '+r.kva+' kVA · '+r.hz+' Hz → '+String(pm.kw).replace('.',',')+' kW'}
+    else info.textContent='✓ '+r.kva+' kVA · '+r.hz+' Hz · digite a Potência (kW)';
+    rascunho();
+    const sv=$('dServ');if(sv)sv.focus();
   }
   el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplica()}});   // Enter não pode enviar o formulário (Iniciar ensaio)
   el.addEventListener('change',aplica);
-  const lim=$('dLimpa');if(lim)lim.addEventListener('click',()=>{el.value='';info.textContent='';['dPn','dNs'].forEach(i=>{const e=$(i);if(e)e.value=''})});
+  const lim=$('dLimpa');if(lim)lim.addEventListener('click',()=>{feito='';info.textContent=''});
 })();

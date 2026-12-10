@@ -1,4 +1,9 @@
 const HISTORICO=[
+  {v:"1.10.254",d:"10/12/2026",i:[
+    'CONFERENCIA (Patamar): agora abre num DIALOGO proprio pelo chip "Conferir" (ao lado de Detalhes); o card do Patamar so avisa que ela esta aberta. Retirado o modo "comandando as chaves" (so calcula, nada e comandado). Sempre ha Fechar (e o X): fechar no meio guarda o que ja foi conferido como INTERROMPIDA. Um unico botao "Exportar" (JSON ou CSV); arquivo conferencia_patamar_AAAAMMDD_HHMMSS (hora local, com o _). Textos longos viraram icone i. Revalidar catalogo guarda ate 500 problemas e rola na tela. So roda com Demo/SIDSE (nunca com DSE real) e com o ensaio parado.',
+    'DEV: caixa "liberar chaves sem Ligar banco" em Detalhes > Ajustes (so Demo/SIDSE; com DSE real o bloqueio volta). Serve para testar o Patamar sem gerador real. Nao muda o PLC: o intertravamento dele pode continuar recusando comandos.',
+    'DADOS DO ENSAIO: PS/NS + Enter limpa o restante dos campos e preenche kVA/Hz, PN, NS e Potencia; guarda um rascunho escondido (nao envia ao PLC nem fecha a janela). PS/NS, PN e NS passam a ir ao registro do ensaio (flow v1.11 / DB2100 v0.3, campos novos no fim do DB; sem o DB novo no PLC o registro fica como na v1.10).'
+  ]},
   {v:"1.10.253",d:"10/12/2026",i:[
     'DADOS DO ENSAIO: RETIRADA a barra do modo "Por no de serie (MES)" ("Gerador - ETD 091 rev.05 - no 45", chips "NS 4", "catalogo 5", "2 alterados" e o painel i). Era so um resumo; o preenchimento pelo NS e as barras de cor de origem nos campos continuam. Modulo dados_ensaio_ns v0.3 (MOSTRA_BARRA = false volta a barra).'
   ]},

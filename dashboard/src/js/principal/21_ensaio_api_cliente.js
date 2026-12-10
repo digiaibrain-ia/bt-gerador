@@ -208,7 +208,7 @@ const podeSalvar=i=>faixaCarga(i)&&liberadoTempo(i);
 function ensCamposPreench(){
   const eq={},v=x=>(x==null||x==='-')?'':String(x);
   DADOS.equip.forEach(r=>{eq[String(r[0]).toLowerCase()]={fabricante:v(r[1]),modelo:v(r[2]),serie:v(r[3])}});
-  return Object.assign({serie:DADOS.serie,versao:DADOS.versao,data:DADOS.data||hojeTxt(),fase:DADOS.fase,frequenciaHz:DADOS.freq,tensaoV:DADOS.tensao,tempAmbienteC:DADOS.tamb,potenciaKw:DADOS.pot,equipamentos:eq},window.__DADOS_ORIGEM||{}); // v1.10.203: + origemDados/ns (opcionais)
+  return Object.assign({serie:DADOS.serie,versao:DADOS.versao,data:DADOS.data||hojeTxt(),fase:DADOS.fase,frequenciaHz:DADOS.freq,tensaoV:DADOS.tensao,tempAmbienteC:DADOS.tamb,potenciaKw:DADOS.pot,equipamentos:eq,psns:DADOS.psns||'',pn:DADOS.pn||'',nsTexto:DADOS.ns||''},window.__DADOS_ORIGEM||{});   // v1.10.254: PS/NS, PN e NS vão ao DB2100 (flow v1.11) // v1.10.203: + origemDados/ns (opcionais)
 }
 async function ensEnviaPreench(){
   const campos=ensCamposPreench();

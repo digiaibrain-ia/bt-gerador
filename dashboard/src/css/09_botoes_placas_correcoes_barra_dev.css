@@ -183,3 +183,6 @@ dialog.modo-cons .jb.chpk>*:not(.consp){display:none!important}
 .gd-cf-tb td{padding:2px 6px;border-top:1px solid var(--bd,#d0d7de)}
 .gd-cf-bar{height:8px;background:var(--bd,#d0d7de);border-radius:4px;overflow:hidden}
 .gd-cf-bar i{display:block;height:100%;background:#1a7f37}
+/* v1.10.254: Conferência no diálogo próprio */
+#dlgConfPatCp .gd-cf-id{margin-top:0;border:0;padding:0}
+.gd-cf-sc{max-height:240px;overflow:auto;margin-top:6px}

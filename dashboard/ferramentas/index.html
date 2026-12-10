@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR">
-<!-- index.html (v0.5) · 07/11/2026 — botão "Tornar definitivo…" (grava a escolha no catálogo). | index.html (v0.4) · 07/11/2026 — botão "Escolher arquivo…" em cada ferramenta (sem editar o catálogo). | index.html (v0.3) · 07/11/2026 — REVISÃO UNIVERSAL: Ajuda v0.2 (arrasta e fica inteira na tela) e alvos de toque no celular. | index.html (v0.2) · 29/10/2026 — corrige a procura dos arquivos (3 pastas, mostra onde procurou), confere os .js de apoio e traz AJUDA. Nome fixo de propósito. --><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="0.5"><title>Ferramentas · Bancos de teste</title>
+<!-- index_v0.8 · 10/12/2026 — lista SEM as ferramentas RNC (retiradas do projeto): vem do catalogo_ferramentas.js novo. Resto igual a v0.7. | index_v0.7 · 10/11/2026 — carrega catalogo_ferramentas.js (nome sem versão, gerado pela pasta). Resto igual a v0.6. | index_v0.6 · 10/11/2026 — SO DESENVOLVIMENTO (nao vai para o PC de operacao); usa o catalogo v0.8. Resto igual a v0.5. | index.html (v0.5) · 07/11/2026 — botão "Tornar definitivo…" (grava a escolha no catálogo). | index.html (v0.4) · 07/11/2026 — botão "Escolher arquivo…" em cada ferramenta (sem editar o catálogo). | index.html (v0.3) · 07/11/2026 — REVISÃO UNIVERSAL: Ajuda v0.2 (arrasta e fica inteira na tela) e alvos de toque no celular. | index.html (v0.2) · 29/10/2026 — corrige a procura dos arquivos (3 pastas, mostra onde procurou), confere os .js de apoio e traz AJUDA. Nome fixo de propósito. --><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="app-version" content="0.8"><title>Ferramentas · Bancos de teste</title>
 <!-- index.html (v0.1) · 29/10/2026 — PÁGINA DE ENTRADA. Nome fixo de propósito (é o endereço que você guarda nos favoritos); a versão fica neste comentário.
   PARA QUE SERVE (leigo): uma lista com todas as ferramentas do projeto. Abra UMA vez  http://IP:1880/index.html  (o IP do PC do banco), guarde nos favoritos e clique na ferramenta.
   POR QUE: abrir o HTML com duplo clique usa file:///C:/Users/… e o navegador bloqueia as chamadas ao Node-RED; por http tudo funciona (inclusive módulos .js separados).
-  DE ONDE VEM A LISTA: catalogo_ferramentas_v0.7.js (mesma pasta). Para trocar a versão de uma ferramenta edita-se SÓ lá. Os dois arquivos .js ficam na mesma pasta public.
+  DE ONDE VEM A LISTA: catalogo_ferramentas.js (mesma pasta). Para trocar a versão de uma ferramenta edita-se SÓ lá. Os dois arquivos .js ficam na mesma pasta public.
   O QUE FAZ AUTOMATICAMENTE: pergunta ao servidor (HEAD, sem baixar) se cada arquivo existe e marca ✓ (achou) ou ✗ (falta copiar para a pasta public).
   NÃO FAZ: não lê PLC/DSE/Node-RED, não grava nada. Em file:// avisa e não oferece links que não funcionam. -->
 <style>
@@ -25,7 +25,7 @@ code{background:var(--sf);border:1px solid var(--ln);border-radius:5px;padding:0
   @media (pointer:coarse){button,summary,select,.bt{min-height:40px}input[type=checkbox],input[type=radio]{width:22px;height:22px}}
 </style></head><body>
 <h1>Ferramentas · Bancos de teste</h1><div class="sub" id="sub">—</div><div id="aviso"></div><div id="lista"></div>
-<script src="catalogo_ferramentas_v0.7.js"></script>
+<script src="catalogo_ferramentas.js"></script>
 <script>
 (function(){
   'use strict';
@@ -33,14 +33,14 @@ code{background:var(--sf);border:1px solid var(--ln);border-radius:5px;padding:0
      Agora procura em 3 lugares (a pasta deste index, a raiz do servidor e /html/), abre o arquivo no lugar onde o achou e,
      se não achar, diz exatamente QUAIS endereços tentou. Também confere os arquivos de apoio (.js) que o medidor carrega. */
   const CAT=window.CATALOGO_FERRAMENTAS,$=i=>document.getElementById(i),emFile=location.protocol==='file:';
-  if(!CAT){$('aviso').innerHTML='<div class="w"><b>catalogo_ferramentas_v0.7.js não foi encontrado.</b> Copie o arquivo para a MESMA pasta deste index.html (pasta public do Node-RED). Veja o botão Ajuda.</div>';return}
+  if(!CAT){$('aviso').innerHTML='<div class="w"><b>catalogo_ferramentas.js não foi encontrado.</b> Copie o arquivo para a MESMA pasta deste index.html (pasta public do Node-RED). Veja o botão Ajuda.</div>';return}
   const pasta=emFile?'':new URL('.',location.href).href,cands=emFile?[]:[...new Set([pasta,location.origin+'/',location.origin+'/html/'])];
   $('sub').textContent='Catálogo de '+CAT.atualizado+(emFile?'':' · pasta deste index: '+pasta);
   if(emFile)$('aviso').innerHTML='<div class="w"><b>Página aberta como arquivo (file://).</b> As ferramentas só funcionam abertas pelo Node-RED. Abra <code>http://IP:1880/index.html</code> (IP do PC do banco) e guarde nos favoritos.</div>';
   let g='',h='';
   CAT.itens.forEach(i=>{
     if(i.grupo!==g){g=i.grupo;h+='<h2>'+g+'</h2>'}
-    h+='<div class="lin"><a class="c'+(i.legado?' leg':'')+'" id="a-'+i.id+'" href="'+(emFile?'#':pasta+i.arquivo)+'"'+(emFile?'':' target="bt2_'+i.id+'"')+' rel="noopener"><span><b>'+i.nome+'</b><small>'+i.arquivo+' — '+i.desc+(i.aviso?' ('+i.aviso+')':'')+'</small><small class="onde" id="o-'+i.id+'"></small></span><span class="st" id="s-'+i.id+'"></span></a><span class="ac"><button type="button" data-esc="'+i.id+'" title="Escolher o arquivo HTML desta ferramenta (ele precisa estar na pasta do servidor)">Escolher arquivo…</button>'+(i.escolhido?'<button type="button" data-def="'+i.id+'" title="Grava este nome no catálogo (catalogo_ferramentas_v0.7.js) para valer em todos os navegadores">Tornar definitivo…</button><button type="button" data-pad="'+i.id+'" title="Volta ao nome do catálogo: '+i.padrao+'">Voltar ao padrão</button>':'')+'<input type="file" accept=".html,.htm" hidden data-fi="'+i.id+'"></span></div>';
+    h+='<div class="lin"><a class="c'+(i.legado?' leg':'')+'" id="a-'+i.id+'" href="'+(emFile?'#':pasta+i.arquivo)+'"'+(emFile?'':' target="bt2_'+i.id+'"')+' rel="noopener"><span><b>'+i.nome+'</b><small>'+i.arquivo+' — '+i.desc+(i.aviso?' ('+i.aviso+')':'')+'</small><small class="onde" id="o-'+i.id+'"></small></span><span class="st" id="s-'+i.id+'"></span></a><span class="ac"><button type="button" data-esc="'+i.id+'" title="Escolher o arquivo HTML desta ferramenta (ele precisa estar na pasta do servidor)">Escolher arquivo…</button>'+(i.escolhido?'<button type="button" data-def="'+i.id+'" title="Grava este nome no catálogo (catalogo_ferramentas.js) para valer em todos os navegadores">Tornar definitivo…</button><button type="button" data-pad="'+i.id+'" title="Volta ao nome do catálogo: '+i.padrao+'">Voltar ao padrão</button>':'')+'<input type="file" accept=".html,.htm" hidden data-fi="'+i.id+'"></span></div>';
   });
   $('lista').innerHTML=h;
   /* v0.4: escolher o arquivo de cada ferramenta sem editar o catálogo (guardado neste navegador) */
@@ -48,25 +48,25 @@ code{background:var(--sf);border:1px solid var(--ln);border-radius:5px;padding:0
   document.querySelectorAll('[data-esc]').forEach(b=>b.addEventListener('click',()=>document.querySelector('[data-fi="'+b.dataset.esc+'"]').click()));
   document.querySelectorAll('[data-fi]').forEach(f=>f.addEventListener('change',()=>{const n=f.files[0]&&f.files[0].name;if(!n)return;if(!/^[\w.\-]+\.html?$/i.test(n)){alert('Nome de arquivo não aceito: '+n+' (use letras, números, ponto, hífen e _).');return}const m=lerM();m[f.dataset.fi]=n;gravaM(m);location.reload()}));
   document.querySelectorAll('[data-pad]').forEach(b=>b.addEventListener('click',()=>{const m=lerM();delete m[b.dataset.pad];gravaM(m);location.reload()}));
-  /* Tornar definitivo: reescreve a linha do catálogo. Chrome/Edge: abre o catalogo_ferramentas_v0.7.js, altera e salva no próprio arquivo (você escolhe o arquivo na pasta public\html). Sem essa função: baixa o .js já alterado para você copiar por cima. */
+  /* Tornar definitivo: reescreve a linha do catálogo. Chrome/Edge: abre o catalogo_ferramentas.js, altera e salva no próprio arquivo (você escolhe o arquivo na pasta public\html). Sem essa função: baixa o .js já alterado para você copiar por cima. */
   document.querySelectorAll('[data-def]').forEach(b=>b.addEventListener('click',async()=>{
     const id=b.dataset.def,it=CAT.itens.find(x=>x.id===id);if(!it)return;
     const troca=txt=>{const re=new RegExp("(id:\\s*'"+id+"'[^}]*?arquivo:\\s*')[^']+(')");if(!re.test(txt))return null;return txt.replace(re,"$1"+it.arquivo+"$2")};
     const limpa=()=>{const m=lerM();delete m[id];gravaM(m);location.reload()};
     try{
       if(window.showOpenFilePicker){
-        const [h]=await showOpenFilePicker({multiple:false,types:[{description:'catalogo_ferramentas_v0.7.js',accept:{'text/javascript':['.js']}}]});
-        const f=await h.getFile();if(!/^catalogo_ferramentas.*\.js$/i.test(f.name)){alert('Escolha o arquivo catalogo_ferramentas_v0.7.js (na pasta public\\html).');return}
+        const [h]=await showOpenFilePicker({multiple:false,types:[{description:'catalogo_ferramentas.js',accept:{'text/javascript':['.js']}}]});
+        const f=await h.getFile();if(!/^catalogo_ferramentas.*\.js$/i.test(f.name)){alert('Escolha o arquivo catalogo_ferramentas.js (na pasta public\\html).');return}
         const novo=troca(await f.text());if(novo===null){alert('Não achei a linha de "'+id+'" nesse arquivo. Nada foi alterado.');return}
         if(!confirm('Gravar no catálogo:\n'+it.padrao+'  →  '+it.arquivo+'\n\nO arquivo antigo do catálogo será substituído. Continuar?'))return;
         const w=await h.createWritable();await w.write(novo);await w.close();alert('Catálogo salvo. Esta página será recarregada.');limpa();return;
       }
     }catch(e){if(e&&e.name==='AbortError')return}
     /* sem a função de gravar no arquivo: baixa o .js alterado */
-    const r=await fetch('catalogo_ferramentas_v0.7.js',{cache:'no-store'}).then(x=>x.text()).catch(()=>null);
+    const r=await fetch('catalogo_ferramentas.js',{cache:'no-store'}).then(x=>x.text()).catch(()=>null);
     const novo=r&&troca(r);if(!novo){alert('Não consegui ler o catálogo do servidor. Nada foi alterado.');return}
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([novo],{type:'text/javascript'}));a.download='catalogo_ferramentas_v0.7.js';a.click();
-    alert('Baixei o catalogo_ferramentas_v0.7.js já alterado. Copie por cima do arquivo da pasta public\\html e recarregue.');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([novo],{type:'text/javascript'}));a.download='catalogo_ferramentas.js';a.click();
+    alert('Baixei o catalogo_ferramentas.js já alterado. Copie por cima do arquivo da pasta public\\html e recarregue.');
   }));
   CAT.itens.forEach(i=>{if(i.escolhido){const o=$('o-'+i.id);if(o)o.textContent='escolhido neste navegador (padrão do catálogo: '+i.padrao+')'}});
   if(emFile){document.querySelectorAll('a.c').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));return}
@@ -330,6 +330,6 @@ code{background:var(--sf);border:1px solid var(--ln);border-radius:5px;padding:0
   const fecha = () => { if (dlg && dlg.open) dlg.close(); };
   global.AJUDA = { inicia, abre, fecha };
 })(window);
-AJUDA.inicia({"titulo": "Ferramentas · Bancos de teste", "resumo": "Lista com todas as ferramentas do projeto. Clique numa para abri-la em outra aba. O símbolo à direita mostra se o arquivo foi encontrado no servidor: ✓ encontrado, ✗ não encontrado (o texto abaixo diz onde procurei), ? o servidor não respondeu.", "secoes": [{"t": "Como usar", "l": ["Abra <code>http://IP:1880/…/index.html</code> (IP do PC do banco), pela pasta onde o index está, e guarde nos favoritos.", "Todos os arquivos da lista (e os <b>.js de apoio</b>: catalogo_ferramentas_v0.7.js, menu_dev_v0.1.js) ficam na <b>mesma pasta</b>. No PC do banco, a pasta public do Node-RED é <code>C:\\Users\\b02raf\\.node-red\\public</code> (settings.js, httpStatic); a pasta <code>html</code> dentro dela aparece no endereço como <code>/html/</code>.", "Este index procura cada arquivo na pasta dele, na raiz do servidor e em <code>/html/</code>, e abre onde achar."]}, {"t": "Se aparecer ✗", "l": ["Copie o arquivo indicado para a pasta do index (ou para a raiz public) e recarregue a página (F5).", "Teste direto no navegador: <code>http://IP:1880/html/nome_do_arquivo.html</code>. Se der \"Cannot GET\", o arquivo não está nessa pasta.", "Depois de trocar uma versão, atualize o nome na linha correspondente do <code>catalogo_ferramentas_v0.7.js</code>."]}], "glossario": [["public / httpStatic", "pasta que o Node-RED publica como site; tudo que está nela abre por http://IP:1880/"], ["Catálogo", "o arquivo catalogo_ferramentas_v0.7.js: a agenda com nome e versão de cada ferramenta"]]});
+AJUDA.inicia({"titulo": "Ferramentas · Bancos de teste", "resumo": "Lista com todas as ferramentas do projeto. Clique numa para abri-la em outra aba. O símbolo à direita mostra se o arquivo foi encontrado no servidor: ✓ encontrado, ✗ não encontrado (o texto abaixo diz onde procurei), ? o servidor não respondeu.", "secoes": [{"t": "Como usar", "l": ["Abra <code>http://IP:1880/…/index.html</code> (IP do PC do banco), pela pasta onde o index está, e guarde nos favoritos.", "Todos os arquivos da lista (e os <b>.js de apoio</b>: catalogo_ferramentas.js, menu_dev_v0.1.js) ficam na <b>mesma pasta</b>. No PC do banco, a pasta public do Node-RED é <code>C:\\Users\\b02raf\\.node-red\\public</code> (settings.js, httpStatic); a pasta <code>html</code> dentro dela aparece no endereço como <code>/html/</code>.", "Este index procura cada arquivo na pasta dele, na raiz do servidor e em <code>/html/</code>, e abre onde achar."]}, {"t": "Se aparecer ✗", "l": ["Copie o arquivo indicado para a pasta do index (ou para a raiz public) e recarregue a página (F5).", "Teste direto no navegador: <code>http://IP:1880/html/nome_do_arquivo.html</code>. Se der \"Cannot GET\", o arquivo não está nessa pasta.", "Depois de trocar uma versão, atualize o nome na linha correspondente do <code>catalogo_ferramentas.js</code>."]}], "glossario": [["public / httpStatic", "pasta que o Node-RED publica como site; tudo que está nela abre por http://IP:1880/"], ["Catálogo", "o arquivo catalogo_ferramentas.js: a agenda com nome e versão de cada ferramenta"]]});
 </script>
 </body></html>
