@@ -2,7 +2,7 @@
 /* Testes do MODELO do fb108_patamarPlc v0.1 (regras decididas com o Reginaldo em 02/12/2026): um dono por chave; Manual so executa no Aplicar; desabilitar abre na hora e em Manual nao repoe;
    reentrada gradual (grupo/espaco/limite de kW); Auto adota o estado atual ao voltar de Manual; falha de retorno para a sequencia; ativo=FALSE nao escreve nada. */
 const { test } = require('node:test'); const assert = require('node:assert/strict');
-const { novoFb, novaIf, novoEt200, novoBanco, bit, tem, mascara, EST, MOT } = require('./patamar_plc.js');
+const { novoFb, novaIf, novoEt200, novoBanco, bit, tem, mascara, EST, MOT } = require(process.env.PATAMAR_MODELO ? require('path').resolve(process.env.PATAMAR_MODELO) : './patamar_plc_v0.4.js');   // padrao: modelo do fb108 v0.4; PATAMAR_MODELO=tests/fb/patamar_plc.js roda os mesmos cenarios no v0.3
 const sel = (...ks) => ks.reduce((m, k) => m | bit(k), 0);
 function roda(fb, et, E, If, ms, dt = 10, log) { for (let t = 0; t < ms; t += dt) { fb.passo(dt, E, If); et.passo(dt, E); if (log) log(t, E, If); } }
 const cena = (n = 13, kw = 5) => { const fb = novoFb(), et = novoEt200(200), E = novoBanco(n, kw), If = novaIf(); If.ativo = true; return { fb, et, E, If }; };
