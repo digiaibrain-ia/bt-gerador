@@ -621,8 +621,7 @@
     const DET=combHtml()+'<div class="pd-sec"><h4>Bancos</h4><div class="gd-row">'+BANCOS.map(b=>chkBanco(b.id)).join(' ')+'</div></div>'+
      '<div class="pd-sec"><h4>Resumo por banco</h4>'+resumo()+'</div>'+
      '<div class="pd-sec"><h4>Plano de passos</h4>'+PLANOHTML+'</div>'+
-     '<div class="pd-sec"><h4>Operador e salvamento</h4><div class="gd-row"><span class="enschip '+(auto===true?'ok':'err')+'" title="Card Simulação › Operador. Só existe no Demo.">'+(auto===true?'✓':'✗')+' Operador: Auto</span><span class="enschip '+(salvarManual===true||sidse()?'ok':'err')+'" title="Cabeçalho › ⚙ Modo › Salvamento. Manual vale sempre; automático só com a fonte SIDSE (simulador ideal do DSE).">'+(salvarManual===true||sidse()?'✓':'✗')+' Salvamento: '+(salvarManual===true?'manual':(sidse()?'automático (SIDSE)':'automático (exige SIDSE)'))+'</span></div></div>'+
-     '<div class="pd-sec"><h4>Fonte do DSE</h4><div class="gd-row"><button type="button" data-gd="fSidse" class="'+(sidse()?'on':'')+'" title="SIDSE = Simulador Ideal DSE: valores teóricos, nunca gera falha de DSE. Padrão.">SIDSE (simulador ideal)</button><button type="button" data-gd="fReal" class="'+(!sidse()?'on':'')+'"'+((demoOn()||!dseConectado())&&sidse()?' disabled':'')+' title="'+(demoOn()?'No Demo o DSE é sempre o SIDSE':!dseConectado()?'DSE real não conectado agora':'Usa o DSE real: se ele parar de responder, as chaves abrem por segurança')+'">DSE real</button></div></div>'+
+     '<div class="pd-sec"><h4>Operador · salvamento · fonte do DSE</h4><div class="gd-row pd-chips"><span class="enschip '+(auto===true?'ok':'err')+'" title="Card Simulação › Operador. Só existe no Demo.">'+(auto===true?'✓':'✗')+' Operador: Auto</span><span class="enschip '+(salvarManual===true||sidse()?'ok':'err')+'" title="Cabeçalho › ⚙ Modo › Salvamento. Manual vale sempre; automático só com a fonte SIDSE (simulador ideal do DSE).">'+(salvarManual===true||sidse()?'✓':'✗')+' Salvamento: '+(salvarManual===true?'manual':(sidse()?'automático (SIDSE)':'automático (exige SIDSE)'))+'</span><span class="enschip pd-fonte '+(sidse()?'ok':'mock')+'" data-gd="fToggle" role="button" tabindex="0" title="'+(sidse()?'Fonte do DSE: SIDSE (simulador ideal, valores teóricos, nunca gera falha de DSE). Toque para trocar para o DSE real.':'Fonte do DSE: DSE real (se parar de responder, as chaves abrem por segurança). Toque para voltar ao SIDSE.')+'">Fonte: '+(sidse()?'SIDSE':'DSE real')+'</span></div></div>'+
      '<div class="pd-sec"><h4>Ferramentas</h4><div class="gd-row"><button type="button" data-gd="mapa" title="Abre o mapa dos FBs com o estado ao vivo">🗺 Mapa dos FBs</button><button type="button" data-gd="mapaJan" title="Abre o mapa numa janela separada, para arrastar à segunda tela (como o gráfico)">↗ Mapa em outra janela</button><button type="button" data-gd="tabpot" title="Consulta: kW de cada patamar por potência de gerador">📋 Tabela de potência</button></div></div>'+
      '<div class="pd-sec"><h4>Ajustes</h4>'+HA2+'<label class="gd-chk" style="display:flex;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" id="chkPlcNovos"'+(PLC_NOVOS?' checked':'')+'> BC59,5 e BC550 já estão no PLC (recarrega a página)</label>'+
        '<label class="gd-chk" style="display:flex;gap:6px;margin-top:6px;font-size:12.5px"><input type="checkbox" id="chkDevSb"'+(DEV_SB?' checked':'')+(sidse()?'':' disabled')+'> DEV: liberar chaves sem “Ligar banco” '+IBUB('Só para teste sem gerador real. Vale apenas com Demo/SIDSE; com o DSE real o bloqueio continua. Não muda o PLC: o intertravamento dele pode seguir recusando comandos.')+'</label></div>';
@@ -729,7 +728,7 @@
   if(PORPAT&&!G.guiadoOn)G.guiadoOn=true;
   if(G.guiadoOn)mae.arma();   // religa o guiado guardado (depois de tudo definido: a mãe já usa degrauKw/RD)
   /* ---- eventos ---- */
-  const onClickGd=e=>{const t=e.target.closest('[data-gd]');if(!t)return;const a=t.dataset.gd;
+  const onClickGd=e=>{const t=e.target.closest('[data-gd]');if(!t)return;let a=t.dataset.gd;
     if(a==='cfAbre'){abreConf();return}
     if(a.slice(0,2)==='cf'){cfClique(a,t);return}   // v1.10.250: conferência passo a passo
     if(a==='pat'){if(!emCurso()){const k=+t.dataset.k;G.pat=G.pat===k?-1:k;if(G.pat<0){G.sug=sugVazio();G.selCons={}}planoDe();ultA='';desenha();pinta()}return}
@@ -741,7 +740,7 @@
     else if(a==='det')abreDetalhes();
     else if(a==='dados')abreDados();
     else if(a==='tabpot')abreTabPot();
-    else if(a==='fSidse'||a==='fReal'){if(a==='fReal'&&(demoOn()||!dseConectado())){G.msg='DSE real indisponível agora (Demo ligado ou DSE sem leitura).'}else{G.fonteDse=a==='fReal'?'REAL':'SIDSE';salva();G.msg='Fonte do DSE: '+(G.fonteDse==='REAL'?'DSE real (proteção de DSE ativa)':'SIDSE (simulador ideal)')}atualizaBtnRodar();desenha()}
+    else if(a==='fSidse'||a==='fReal'||a==='fToggle'){if(a==='fToggle')a=sidse()?'fReal':'fSidse';if(a==='fReal'&&(demoOn()||!dseConectado())){G.msg='DSE real indisponível agora (Demo ligado ou DSE sem leitura).'}else{G.fonteDse=a==='fReal'?'REAL':'SIDSE';salva();G.msg='Fonte do DSE: '+(G.fonteDse==='REAL'?'DSE real (proteção de DSE ativa)':'SIDSE (simulador ideal)')}atualizaBtnRodar();desenha()}
     else if(a==='uc'){if(window.bancosUsoToggle)window.bancosUsoToggle(t.dataset.b,t.checked);desenha()}   // v1.10.135: toggle dos bancos manuais (BC59,5/BC550) direto na linha "Bancos" do Patamar
     else if(a==='rodar')alternaRodar();
     else if(a==='mapaJan')abreMapaJanela();

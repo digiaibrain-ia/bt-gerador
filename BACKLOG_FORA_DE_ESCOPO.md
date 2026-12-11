@@ -299,3 +299,8 @@ Falha tambem com o medidor 1.10.245 (nao foi causada pela 1.10.246): o medidor c
 - **Estado:** arquivos prontos e testados em PLC simulado (`docs/bt2/modulos/REGISTRO_ENSAIO_V1.13_PSNS.md`). Nada aplicado.
 - **Falta:** compilar o DB2100 v0.5 no TIA, carregar no 1515 (backup antes), importar o fluxo v1.11 logo depois, teste de bancada com carga desacoplada. Só com OK do Reginaldo.
 - **Gravidade:** baixa (o medidor 1.10.254 funciona com a v1.10).
+
+## BK-DEV-01 · Aplicar o modo DEV "sem Ligar banco" (fluxos v3.20 + FB101 v0.9 + ET200) (11/12/2026)
+- **Estado:** arquivos prontos (`docs/bt2/migracao/APLICACAO_DEV_SEM_LIGAR_BANCO_v0.1.md`), fluxo provado em PLC simulado. Nada aplicado.
+- **Falta:** o Reginaldo informar o tag do "DSE real presente"; compilar no TIA (1515 e ET200); aplicar PLC e Node-RED juntos, com backup; bancada com carga desacoplada. BC550/BC595 ficam fora (etapas 2/3).
+- **Gravidade:** média (sem isso, Demo + PLC continua recusando com 409 quando o banco está desligado).

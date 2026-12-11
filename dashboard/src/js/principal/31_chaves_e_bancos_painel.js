@@ -690,6 +690,22 @@
     }catch(err){msgGer('Não consegui '+(ligar?'ligar':'desligar')+' o banco BC'+id+' no PLC: '+(err instanceof ErroCh?err.message:String(err)))}
     finally{delete BK_PEND[id];window.BK_HOLD[id]=Date.now()+1500;try{drawBanco(bancoDados(window.__ultimoDado||{}))}catch(e){ /* ignorado: atualização de tela opcional: o próximo ciclo refaz */ }if($('dlgChSetup').open){try{grade()}catch(e){ /* ignorado: atualização de tela opcional: o próximo ciclo refaz */ }}}
   }
+  // v1.10.259: DEV "sem Ligar banco" no PLC (flow chaves v3.20 + FB101 v0.9). Batimento a cada 2 s so com a caixa DEV ligada, Demo/SIDSE e servidor Node-RED real.
+  // O PLC e quem decide e derruba sozinho (DSE real, seletora, comunicacao ou batimento parado). Ao desligar a caixa, avisa ativo:false uma vez.
+  let _devHbOn=false,_devHbErro='';
+  setInterval(async()=>{
+    if(!chPlcAtivo()||bkEhDemoLocal())return;
+    const on=!!(window.DEV_SEM_BANCO_ATIVO&&window.DEV_SEM_BANCO_ATIVO());
+    if(!on&&!_devHbOn)return;
+    let falhou='';
+    for(const id of ['56','400']){
+      try{await chFetch('POST',rotaCh(id,'dev'),{ativo:on,fonte:'SIDSE'})}
+      catch(err){if(on)falhou='BC'+id+': '+(err instanceof ErroCh?err.message:String(err))}
+    }
+    _devHbOn=on;
+    if(falhou&&falhou!==_devHbErro)msgGer('DEV sem Ligar banco não ativou — '+falhou,8000);
+    _devHbErro=falhou;
+  },2000);
   function bkCliqueCtl(act,id){
     const s=BKS[id];if(!s)return;
     const demoLocal=bkEhDemoLocal(),bi=BANCOS.findIndex(b=>b.id===id);

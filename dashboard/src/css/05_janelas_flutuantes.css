@@ -536,3 +536,8 @@
   .tools #bModo{font-size:11.5px}
   html[data-tema=escuro] .svbtn.re:not(:disabled){background:#2c2e33;color:#e8e8e4;border-color:#8d97a3}
 
+  /* v1.10.259: Detalhes do Patamar — chips na mesma linha; "Fonte do DSE" é indicador (chip), não botão */
+  #dlgPatDet .pd-chips{flex-wrap:wrap;gap:5px}
+  #dlgPatDet .pd-chips .enschip{font-size:11px;padding:2px 8px;white-space:nowrap}
+  #dlgPatDet .pd-fonte{cursor:pointer}
+  #dlgPatDet .pd-fonte:hover{filter:brightness(.95)}
