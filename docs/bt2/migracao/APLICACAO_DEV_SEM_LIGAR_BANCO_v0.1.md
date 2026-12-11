@@ -10,7 +10,7 @@
 | 1515 | `fb101_ComEt200_v0.9.scl` | liberado = ComOk E seletora Auto E (LigarBanco OU DevSemBanco). Watchdog do batimento (10 s). Envia o bit ao ET200 em DBX5.0 (telegrama continua com 10 bytes) |
 | 1515 | `chamadas_BC56/BC400_ET200_v0.2.scl` | liga os parâmetros novos |
 | ET200 | `db38_ComBC56_v0.6.scl`, `db39_ComBC400_v0.6.scl` | DBX5.0 = `devSemBanco` (era reserva). 24 bytes, offsets iguais |
-| ET200 | `fb_bancoEt200_16_v0.5.scl`, `fb_bancosEt200_v0.3.scl` | saída da contatora = ComOk E (LigarBanco OU DevSemBanco) E seletora Auto E habilitada. A saída física "Ligar Banco"/ventilador continua só pelo LigarBanco real |
+| ET200 | `fb2_bancoEt200_16_v0.5.scl`, `fb3_bancosEt200_v0.3.scl` | saída da contatora = ComOk E (LigarBanco OU DevSemBanco) E seletora Auto E habilitada. A saída física "Ligar Banco"/ventilador continua só pelo LigarBanco real |
 | Medidor | 1.10.259 | caixa DEV envia batimento a cada 2 s (só Demo/SIDSE e servidor real) |
 Pasta dos blocos: `plc/bt2/entrega_dev_sem_banco_v0.1/` (gerada por `plc/bt2/gerador/gerar_dev_sem_banco_v0.1.py`).
 
@@ -26,7 +26,7 @@ DSE real presente · ComOk = FALSE · seletora fora de Auto · batimento parado 
 
 ## Ordem de aplicação (CLAUDE.md) — só com backup e OK explícito, carga DESACOPLADA
 1. Backup do TIA (1515 e ET200) e exportar o Node-RED.
-2. 1515: DB3000/3100 v0.4 → FB101 v0.9 → chamadas v0.2. ET200: db38/39 v0.6 → FB16 v0.5 → fb_bancosEt200 v0.3. Carregar os dois PLCs juntos.
+2. 1515: DB3000/3100 v0.4 → FB101 v0.9 → chamadas v0.2. ET200: db38/39 v0.6 → FB16 v0.5 → fb3_bancosEt200 v0.3. Carregar os dois PLCs juntos.
 3. Logo depois, importar `chaves-56` e `chaves-400` v3.20 (uma aba por vez).
 4. Medidor 1.10.259 no PC; Detalhes › Ajustes › caixa DEV.
 5. Bancada: (a) SIDSE + Auto: Sugerir/Aplicar liga chaves sem Ligar banco; (b) Manual: recusa; (c) soltar o batimento (fechar o navegador): cai em ~10 s; (d) bit do DSE real = TRUE: cai na hora e abre tudo.

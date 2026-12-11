@@ -1,17 +1,17 @@
-FUNCTION_BLOCK "fb_bancosEt200"
-TITLE = fb_bancosEt200 v0.3
+FUNCTION_BLOCK "fb3_bancosEt200"
+TITLE = fb3_bancosEt200 v0.3
 AUTHOR : 'RegLobo'
 VERSION : 0.3
 ////====================================
 //// MODO DEV "sem Ligar banco" (11/12/2026) - RASCUNHO, nao compilado, nao testado no PLC. Aplicar so com backup e OK do Reginaldo, carga DESACOPLADA, 1515 e ET200 JUNTOS (+ fluxos chaves v3.20).
-//// v0.3: repassa db38/db39 .devSemBanco ao fb_bancoEt200_16 v0.5. A saida fisica Ligar Banco (ventilador) segue SO o ligarBanco real.
-//// fb_bancosEt200 v0.2 (16/11/2026): NOVAS SAIDAS LigarBancoBC56 / LigarBancoBC400 = comando "Ligar banco" do 1515 E ComOk E (desde a ultima queda de comunicacao o comando CAIU a FALSE e foi dado de novo).
+//// v0.3: repassa db38/db39 .devSemBanco ao fb2_bancoEt200_16 v0.5. A saida fisica Ligar Banco (ventilador) segue SO o ligarBanco real.
+//// fb3_bancosEt200 v0.2 (16/11/2026): NOVAS SAIDAS LigarBancoBC56 / LigarBancoBC400 = comando "Ligar banco" do 1515 E ComOk E (desde a ultima queda de comunicacao o comando CAIU a FALSE e foi dado de novo).
 ////    Motivo (teste do Reginaldo, 1515 em STOP): as saidas das chaves cairam, mas a saida fisica "Ligar Banco" (ligada direto ao bit do DB, sem ComOk) ficou LIGADA. Agora o FC liga a saida fisica a ESTA saida.
-//// fb_bancosEt200 v0.1 (16/11/2026) - RASCUNHO, nao compilado. ET200 (IM151-8, familia S7-300). Pedido do Reginaldo: "FC com TEMP vai dar problema; FB com STAT".
-//// POR QUE FB COM STAT (e nao FC com TEMP): o fb_bancoEt200_16 usa SaidaContatora como IMAGEM DO CICLO ANTERIOR (a supervisao do retorno compara o comando com o que foi escrito no ciclo passado).
+//// fb3_bancosEt200 v0.1 (16/11/2026) - RASCUNHO, nao compilado. ET200 (IM151-8, familia S7-300). Pedido do Reginaldo: "FC com TEMP vai dar problema; FB com STAT".
+//// POR QUE FB COM STAT (e nao FC com TEMP): o fb2_bancoEt200_16 usa SaidaContatora como IMAGEM DO CICLO ANTERIOR (a supervisao do retorno compara o comando com o que foi escrito no ciclo passado).
 ////    Variavel TEMP de FC nasce com lixo a cada chamada: essa memoria se perderia. STAT guarda de um ciclo para o outro.
-//// O QUE FAZ: guarda as imagens de saida e de retorno (STAT) dos bancos BC56 e BC400 e chama o fb_bancoEt200_16 uma vez por banco (multi-instancia, sem DB de instancia avulso).
-//// COMO USAR: 1 DB de instancia deste FB: nome  ibancosEt200  (numero livre). O fc_bancosEt200 (FC5) so ORGANIZA: copia os tags fisicos para/de este DB e chama este FB 1x por ciclo no OB1.
+//// O QUE FAZ: guarda as imagens de saida e de retorno (STAT) dos bancos BC56 e BC400 e chama o fb2_bancoEt200_16 uma vez por banco (multi-instancia, sem DB de instancia avulso).
+//// COMO USAR: 1 DB de instancia deste FB: nome  ibancosEt200  (numero livre). O fc5_bancosEt200 (FC5) so ORGANIZA: copia os tags fisicos para/de este DB e chama este FB 1x por ciclo no OB1.
 //// ESCRITOR UNICO: depois disto o FC4 nao pode escrever nas saidas Resistencia n destes bancos.
 ////====================================
    VAR_INPUT
@@ -29,8 +29,8 @@ VERSION : 0.3
       auxBC56    : Array[1..16] of Bool;   // RETORNO real (contato auxiliar): o FC5 copia dos tags I para ca ANTES da chamada.
       saidaBC400 : Array[1..16] of Bool;
       auxBC400   : Array[1..16] of Bool;
-      _bc56      : "fb_bancoEt200_16";     // multi-instancia (nao precisa de DB avulso)
-      _bc400     : "fb_bancoEt200_16";
+      _bc56      : "fb2_bancoEt200_16";     // multi-instancia (nao precisa de DB avulso)
+      _bc400     : "fb2_bancoEt200_16";
       _bloqB56   : Bool;                   // v0.2: trava apos perda de comunicacao: so solta quando o comando "Ligar banco" cair a FALSE
       _bloqB400  : Bool;
    END_VAR

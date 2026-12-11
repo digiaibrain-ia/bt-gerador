@@ -11,7 +11,7 @@ NON_RETAIN
 //// ComBC56 (DB38) v0.4 - RASCUNHO (06/11/2026, Fase 4 / Portao A) - nao compilado, nao testado. NAO substitui a v0.3 ate o OK da carga.
 //// O QUE MUDA vs v0.3 (12 bytes -> 24 bytes): PEDIDO/RESPOSTA de verdade. O 1515 escreve o PEDIDO (DBB0..9); o ET200 escreve a RESPOSTA (DBB10..23).
 ////   Novos: habPed/habResp (habilitar/desabilitar com confirmacao), seq/eco (o 1515 confere que o pacote foi tratado),
-////          falhaRetorno e contatorColado (regra "SB some -> CB cai", T = 2 s, ver fb_supervisaoChaves16).
+////          falhaRetorno e contatorColado (regra "SB some -> CB cai", T = 2 s, ver fb1_supervisaoChaves16).
 //// PUT do 1515 : P#DB38.DBX0.0 BYTE 10     |     GET do 1515 : P#DB38.DBX10.0 BYTE 14   (FB101 v0.8 / chamadas v0.8)
 //// ESCRITOR UNICO (regra de ouro): DBB0..9 so pelo PUT do 1515; DBB10..23 so pelo programa do ET200. Nunca espelhar o DB inteiro nos dois sentidos.
 //// POR QUE DB GLOBAL SEM OTIMIZACAO : PUT/GET enderecam por byte/bit absoluto. CONFERIR os deslocamentos na coluna "Deslocamento" do TIA.

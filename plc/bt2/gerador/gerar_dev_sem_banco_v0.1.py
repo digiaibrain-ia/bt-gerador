@@ -95,3 +95,16 @@ s = troca(s, 'LigarBanco := "db38_ComBC56".ligarBanco,', 'LigarBanco := "db38_Co
 s = troca(s, 'LigarBanco := "db39_ComBC400".ligarBanco,', 'LigarBanco := "db39_ComBC400".ligarBanco,\n           DevSemBanco := "db39_ComBC400".devSemBanco,', 1)
 grava('PLC_ET200', 'fb_bancosEt200_v0.3.scl', s)
 print('ok ->', DST)
+
+# ---------- numeros dos blocos do ET200 (conferidos no TIA em 11/12/2026): nome do bloco e do arquivo levam o numero ----------
+import re as _re, glob
+NUM = {'fb_supervisaoChaves16': 'fb1_supervisaoChaves16', 'fb_bancoEt200_16': 'fb2_bancoEt200_16', 'fb_bancosEt200': 'fb3_bancosEt200', 'fc_bancosEt200': 'fc5_bancosEt200'}
+for caminho in glob.glob(os.path.join(DST, '*', '*')):
+    t = open(caminho, encoding='utf-8').read()
+    for a, b in NUM.items(): t = _re.sub(r'(?<![A-Za-z0-9_])' + a + r'(?![A-Za-z0-9])', b, t)
+    open(caminho, 'w', encoding='utf-8', newline='\n').write(t)
+    d, n = os.path.split(caminho); n2 = n
+    for a, b in NUM.items(): n2 = _re.sub('^' + a + '_v', b + '_v', n2)
+    if n2 != n:
+        os.replace(caminho, os.path.join(d, n2))
+print('numeros dos blocos aplicados')

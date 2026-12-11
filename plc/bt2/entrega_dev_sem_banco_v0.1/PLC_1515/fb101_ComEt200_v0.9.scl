@@ -15,9 +15,9 @@ VERSION : 0.9
 //// VERSAO    : 0.8 (06/11/2026, Fase 4 / Portao A) - RASCUNHO, nao compilado, nao testado no PLC. PEDIDO/RESPOSTA: PUT 6 -> 10 bytes, GET 6 -> 14 bytes.
 ////             NOVO: (1) habilitar/desabilitar com confirmacao (HabilitadaPed -> habPed; habResp volta no GET);
 ////             (2) seq/eco: o 1515 so confirma a habilitacao se o eco do ET200 acompanhar o seq enviado (RespEcoOk);
-////             (3) regra "SB some -> CB cai" (T = 2 s, no ET200: fb_supervisaoChaves16): ao receber falhaRetorno/contatorColado de uma chave,
+////             (3) regra "SB some -> CB cai" (T = 2 s, no ET200: fb1_supervisaoChaves16): ao receber falhaRetorno/contatorColado de uma chave,
 ////                 este FB ZERA o CbLigar dela (o CB do 1515 cai) e a falha fica visivel em FalhaRetorno[]/ContatorColado[] ate novo comando.
-////             Exige o ET200 com db38_db39_ComEt200_v0.4 + fb_supervisaoChaves16_v0.1 e os DBs db3000/db3100 v0.3. Carregar os dois PLCs juntos.
+////             Exige o ET200 com db38_db39_ComEt200_v0.4 + fb1_supervisaoChaves16_v0.1 e os DBs db3000/db3100 v0.3. Carregar os dois PLCs juntos.
 ////             v0.7 (29/10/2026): MESMA LOGICA da v0.6/v0.5; so comentarios (nomes reais das instancias no TIA).
 ////             v0.6 (27/10/2026): so comentarios (mapeamento real: DB155 -> DB38 -> db150 = BC56).
 ////             (a versao fica AQUI porque o nome do bloco no TIA nao leva versao: o arquivo external source
