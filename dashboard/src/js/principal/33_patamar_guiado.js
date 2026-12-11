@@ -345,50 +345,9 @@
     return{lig,des,tot,pct,alvo,lim,fim,dif:Math.round((tot-alvo)*1000)/1000,nivel,nota,rot:p.rot||''};
   }
   const cfAplicaVirtual=p=>{p.desliga.forEach(c=>{CF.st[cfIdx(c)]=false});p.liga.forEach(c=>{CF.st[cfIdx(c)]=true})};
-  /** Prepara uma etapa (30 / 50 / 100 / 107 %): o MESMO sugere() do Patamar, partindo do estado atual (virtual ou real). */
-  function cfEtapa(pos){
-    const E=cfEtapas();CF.pos=pos;CF.idx=E[pos].k;CF.n=0;CF.fimEt=false;G.plano=null;
-    {const q=CF.quiet;CF.quiet=true;try{sugere()}finally{CF.quiet=q}}CF.plano=G.plano;   // quieto: sugere() desenha o card e o plano da etapa ainda nao esta guardado
-    if(!CF.plano){CF.msg=G.msg||'Não foi possível calcular este patamar.';CF.fimEt=true;CF.plano={passos:[]};return false}
-    CF.msg='';if(!CF.plano.passos.length)CF.fimEt=true;
-    if(!CF.quiet)pinta();
-    return true;
-  }
-  /** Fim de um passo: guarda o registro e avança o estado virtual (nada é comandado). */
-  function cfPassoFeito(ok,obs){
-    const p=CF.plano.passos[CF.n],a=cfAvalia(p,CF.n);
-    CF.regs.push({et:ETAPAS[CF.idx].alvo,n:CF.n+1,de:CF.plano.passos.length,rot:a.rot,liga:a.lig,desliga:a.des,total:a.tot,alvo:a.alvo,dif:a.dif,fimTrecho:a.fim,auto:a.nivel,nota:a.nota,op:ok?'ok':'nao',obs:obs||''});
-    cfAplicaVirtual(p);
-    CF.n++;if(CF.n>=CF.plano.passos.length)CF.fimEt=true;
-    ultA='';desenha();
-  }
-  function cfResumoEtapa(){
-    const E=cfEtapas(),kw100=+G.kw100,pct=E[CF.pos].alvo,tot=Math.round(somaKw(cmdDe)*1000)/1000,alvo=R.alvoKw(kw100,pct),exc=R.alvoKw(kw100,+G.exc),lim=R.limiteKw(kw100,+G.pctLim);
-    const {nivel,nota}=cfNivel(tot,pct,true);
-    return{pct,tot,alvo,dif:Math.round((tot-alvo)*1000)/1000,nivel,nota,lim};
-  }
-  function cfProxEtapa(){const E=cfEtapas();if(CF.pos+1<E.length){CF.obsEt.push(cfResumoEtapa());cfEtapa(CF.pos+1);ultA='';desenha()}else{CF.obsEt.push(cfResumoEtapa());cfConclui()}}
   /** Recusa a Conferência fora do Demo/SIDSE (DSE real) ou com ensaio em curso; devolve o aviso (ou ''). */
   const cfBloqueio=()=>{if(!sidse())return 'Só com Demo ou SIDSE: com o DSE real a conferência não roda.';if(emCurso())return 'Pare o ensaio (cronômetro) antes.';return ''};
   const cfMsg=m=>{cfAviso=m;ultC='';desenha();confPinta()};
-  function cfInicia(){
-    if(CF.on)return;
-    {const m=cfBloqueio();if(m)return cfMsg(m)}
-    sincKw();
-    if(!(+G.kw100>0))return cfMsg('Informe a Potência (kW) ou escolha o modelo em “Dados do ensaio”.');
-    {const m=semBancoMsg();if(m)return cfMsg(m)}
-    if(!cfEtapas().length)return cfMsg('Não há patamar com carga nas etapas do ensaio.');
-    cfAviso='';Object.assign(CF,{on:true,virt:true,st:{},kw:0,quiet:false,regs:[],obsEt:[],fim:false,auto:null,modelo:cfNomeModelo(),msg:'',inicio:new Date().toISOString()});
-    G.manualSug=true;
-    cfEtapa(0);ultA='';desenha();confPinta();
-  }
-  function cfConclui(){
-    const nOk=CF.regs.filter(r=>r.op==='ok').length,nNao=CF.regs.length-nOk,nAv=CF.regs.filter(r=>r.auto==='aviso').length,nEr=CF.regs.filter(r=>r.auto==='erro').length;
-    const completo=CF.pos>=cfEtapas().length-1&&CF.fimEt;
-    MEM.push({quando:new Date().toISOString(),modelo:CF.modelo,kw100:+G.kw100,modo:CF.virt?'simulado':'plc',passos:CF.regs.length,ok:nOk,nao:nNao,avisos:nAv,erros:nEr,completo,
-      resultado:!completo?'INTERROMPIDA':(nNao||nEr)?'DIVERGE':nAv?'OK COM AVISO':'OK',etapas:CF.obsEt.slice(),regs:CF.regs.slice()});
-    salvaMem();CF.fim=true;CF.fimEt=true;ultA='';desenha();confPinta();
-  }
   function cfFecha(){
     CF.on=false;CF.fim=false;CF.auto=null;CF.quiet=false;CF.kw=0;CF.st={};CF.plano=null;CF.idx=-1;CF.pos=-1;cfAviso='';ultC='';
     if(CF.kw100orig!=null){G.kw100=CF.kw100orig;CF.kw100orig=null}
@@ -418,6 +377,7 @@
       if(prob)A.probs.push({modelo:nome,kw100:kw,nivel:prob.nivel,nota:prob.nota});else A.ok++;
     };
     const lote=()=>{
+      if(CF.auto!==A)return;   // diálogo fechado no meio: revalidação cancelada
       const t0=Date.now();
       while(A.i<A.n&&Date.now()-t0<30){try{um(lista[A.i])}catch(x){A.probs.push({modelo:String(lista[A.i].arquivo||'?'),kw100:0,nivel:'erro',nota:'exceção: '+x.message})}A.i++}
       if(A.i<A.n){CF.quiet=false;ultA='';desenha();confPinta();CF.quiet=true;setTimeout(lote,0);return}
@@ -442,14 +402,9 @@
   const cfCsvBaixa=()=>cfBaixa('conferencia_patamar_'+cfCarimbo()+'.csv',cfCsv(),'text/csv');
   const cfFechaDlg=()=>{const d=$('dlgConfPat');if(d&&d.open)d.close();else cfSaiConf()};
   /** Fechar o diálogo no meio de uma conferência com passos feitos guarda como INTERROMPIDA; sem passos, descarta. */
-  function cfSaiConf(){if(CF.on&&!CF.fim&&!CF.auto&&CF.regs.length)cfConclui();if(CF.on)cfFecha();cfAviso='';ultC=''}
+  function cfSaiConf(){if(CF.on)cfFecha();cfAviso='';ultC=''}   // fechar o diálogo no meio da revalidação a cancela (o laço confere CF.auto)
   function cfClique(a,t){
-    if(a==='cfSim')cfInicia();
-    else if(a==='cfCat')cfCatalogo();
-    else if(a==='cfOk'||a==='cfNao'){if(!CF.on||CF.fimEt||CF.fim||CF.auto)return;const o=$('cfObs');cfPassoFeito(a==='cfOk',o?o.value.trim():'')}
-    else if(a==='cfProx')cfProxEtapa();
-    else if(a==='cfParar'){if(CF.on&&!CF.fim&&!CF.auto&&CF.regs.length)cfConclui();else cfFecha()}
-    else if(a==='cfFecha')cfFechaDlg();
+    if(a==='cfCat')cfCatalogo();    else if(a==='cfFecha')cfFechaDlg();
     else if(a==='cfExp')EXPO.menu(t,[{rot:'JSON',fn:cfJson},{rot:'CSV (Excel)',fn:cfCsvBaixa}]);
     else if(a==='cfLimpa'){if(window.confirm('Apagar a memória das conferências deste navegador? (Exporte antes se quiser guardar.)')){MEM=[];salvaMem();ultC='';confPinta()}}
   }
@@ -463,57 +418,21 @@
   const IBUB=x=>'<span class="ibub" tabindex="0" data-tip="'+esc(x)+'">i</span>';
   /** Conteúdo do diálogo 🔍 Conferência quando NÃO há conferência em andamento. */
   function confIdleHtml(){
-    return '<div class="gd-cf-id"><div class="gd-row"><b>Conferência do cálculo</b>'+IBUB('Percorre o ciclo do Patamar degrau a degrau com o operador, SEM comandar chave nenhuma. Diferença de até '+String(CF_TOL).replace('.',',')+' kW é arredondamento e não reprova. Só vale com Demo ou SIDSE.')+'</div>'+
+    return '<div class="gd-cf-id"><div class="gd-row"><b>Revalidar catálogo</b>'+IBUB('Roda o ciclo do Patamar em todos os modelos do catálogo, SEM comandar chave nenhuma. Diferença de até '+String(CF_TOL).replace('.',',')+' kW é arredondamento e não reprova. Só vale com Demo ou SIDSE.')+'</div>'+
       (cfAviso?'<div class="gd-cf-er">'+esc(cfAviso)+'</div>':'')+
-      '<div class="gd-row"><button type="button" data-gd="cfSim" class="on">Conferir passo a passo</button><button type="button" data-gd="cfCat">Revalidar catálogo</button>'+IBUB('Roda o ciclo em todos os modelos do catálogo, com os bancos marcados agora, e aponta os que passam do limite ou saem da faixa.')+'</div>'+
+      '<div class="gd-row"><button type="button" data-gd="cfCat" class="on">Revalidar catálogo</button>'+IBUB('Roda o ciclo em todos os modelos do catálogo, com os bancos marcados agora, e aponta os que passam do limite ou saem da faixa.')+'</div>'+
       cfMemHtml()+
       '<div class="gd-row">'+(MEM.length?'<button type="button" data-gd="cfExp" aria-haspopup="menu">Exportar ▾</button><button type="button" data-gd="cfLimpa">Limpar memória</button>':'')+'<button type="button" data-gd="cfFecha">Fechar</button></div></div>';
   }
   const cfNivelChip=(n,nota)=>'<span class="gd-cf-r gd-cf-'+(n==='ok'?'ok':n==='aviso'?'av':'er')+'">'+(n==='ok'?'✓ dentro da regra':n==='aviso'?'⚠ '+esc(nota):'✗ '+esc(nota))+'</span>';
-  /** Chaves de cada banco: ligada (cheia), e a que ESTE passo liga (verde) ou desliga (vermelho). */
-  function cfChaves(p){
-    const lg=new Set(p?p.liga.map(cfIdx):[]),ds=new Set(p?p.desliga.map(cfIdx):[]);
-    return bancosAtivos().map(({b,bi})=>'<div class="gd-cf-bk"><b>BC'+b.id+'</b> '+b.chaves.map((_,j)=>{const i=off(bi)+j,on=cmdDe(i);
-      return '<span class="gd-cf-ch'+(on?' on':'')+(lg.has(i)?' lig':'')+(ds.has(i)?' des':'')+'" title="#'+(j+1)+(lg.has(i)?' — LIGA neste passo':ds.has(i)?' — DESLIGA neste passo':on?' — ligada':' — desligada')+'">'+fmtKw(kwEf(i))+'</span>'}).join('')+'</div>').join('');
-  }
   const cfFooter=extra=>'<div class="gd-row">'+(extra||'')+'<button type="button" data-gd="cfFecha">Fechar</button></div>';
   function confHtml(){
-    const E=cfEtapas(),kw100=+G.kw100;
-    const cab='<div class="gd-cf-top">Modelo <b>'+esc(CF.modelo)+'</b> · 100 % = <b>'+fmtKw(kw100)+' kW</b> '+IBUB('Só calcula: nenhuma chave é comandada. Esta janela pode ser fechada a qualquer momento; o que já foi conferido fica guardado como INTERROMPIDA.')+'</div>';
-    const exp='<button type="button" data-gd="cfExp" aria-haspopup="menu">Exportar ▾</button>';
-    if(CF.auto){
-      const A=CF.auto;
-      if(!A.feito)return cab+'<div class="gd-cf-card"><b>Modelo '+Math.min(A.i+1,A.n)+' de '+A.n+'</b><div class="gd-cf-bar"><i style="width:'+Math.round(100*A.i/A.n)+'%"></i></div></div>'+cfFooter();
-      const pr=A.probs.map(x=>'<tr><td>'+esc(x.modelo)+'</td><td>'+fmtKw(x.kw100)+' kW</td><td>'+cfNivelChip(x.nivel,x.nota)+'</td></tr>').join('');
-      return cab+'<div class="gd-cf-card"><b>'+A.ok+'</b> sem problema'+(A.probs.length?' · <b>'+A.probs.length+'</b> com problema':'')+(A.semKw?' · '+A.semKw+' sem kW':'')+' · '+Math.round((Date.now()-A.ini)/100)/10+' s'+
-        (A.probs.length?'<div class="gd-cf-sc"><table class="gd-cf-tb"><tbody>'+pr+'</tbody></table></div>':'')+'</div>'+cfFooter(exp);
-    }
-    if(CF.fim){
-      const m=MEM[MEM.length-1]||{};
-      const et=CF.obsEt.map(e=>'<tr><td>'+e.pct+' %</td><td>'+fmtKw(e.tot)+' kW</td><td>'+fmtKw(e.alvo)+' kW</td><td>'+(e.dif>0?'+':'')+fmtKw(e.dif)+'</td><td>'+cfNivelChip(e.nivel,e.nota)+'</td></tr>').join('');
-      return cab+'<div class="gd-cf-card"><b>Resultado: </b>'+cfRes(m.resultado||'—')+' · '+(m.passos||0)+' passo(s): '+(m.ok||0)+' ✓, '+(m.nao||0)+' ✗, '+(m.avisos||0)+' aviso(s), '+(m.erros||0)+' erro(s)'+
-        (CF.msg?'<div class="gd-cf-er">'+esc(CF.msg)+'</div>':'')+
-        (et?'<table class="gd-cf-tb"><thead><tr><th>Patamar</th><th>Carga</th><th>Alvo</th><th>Dif.</th><th>Regra</th></tr></thead><tbody>'+et+'</tbody></table>':'')+'</div>'+cfFooter(exp);
-    }
-    const pl=CF.plano||{passos:[]},tot=pl.passos.length,et=E[CF.pos]||{alvo:0},alvoEt=R.alvoKw(kw100,et.alvo);
-    const prog='<div class="gd-cf-prog">Etapa <b>'+(CF.pos+1)+'/'+E.length+'</b> · <b>'+et.alvo+' %</b> (alvo '+fmtKw(alvoEt)+' kW)'+(tot&&!CF.fimEt?' · passo <b>'+(CF.n+1)+'/'+tot+'</b>':'')+'</div>';
-    let corpoC;
-    if(CF.fimEt||!pl.passos[CF.n]){
-      const r=CF.plano&&CF.plano.passos?cfResumoEtapa():null;
-      corpoC='<div class="gd-cf-card">'+(r?'<b>Fim de '+r.pct+' %:</b> <b>'+fmtKw(r.tot)+' kW</b> · alvo '+fmtKw(r.alvo)+' · dif. '+(r.dif>0?'+':'')+fmtKw(r.dif)+' · '+cfNivelChip(r.nivel,r.nota):'')+
-        (CF.msg?'<div class="gd-cf-er">'+esc(CF.msg)+'</div>':'')+(tot?'':'<div class="cat-i">Nada a mudar: as chaves já estão como o cálculo pede.</div>')+'</div>'+cfChaves(null)+
-        '<div class="gd-row"><button type="button" data-gd="cfProx" class="on">'+(CF.pos+1<E.length?'Próximo ('+E[CF.pos+1].alvo+' %) →':'Concluir')+'</button><button type="button" data-gd="cfParar">Parar e guardar</button><button type="button" data-gd="cfFecha">Fechar</button></div>';
-    }else{
-      const p=pl.passos[CF.n],a=cfAvalia(p,CF.n),pc=kw100>0?Math.round(a.tot/kw100*1000)/10:0;
-      corpoC='<div class="gd-cf-card'+(a.nivel==='erro'?' er':'')+'">'+(a.rot?'<div class="cat-i">Trecho <b>'+esc(a.rot)+'</b>'+(a.fim?' · fecha o trecho':'')+'</div>':'')+
-        '<div><b>Liga:</b> '+(a.lig.length?esc(a.lig.join(', ')):'—')+' · <b>Desliga:</b> '+(a.des.length?esc(a.des.join(', ')):'—')+'</div>'+
-        '<div class="gd-cf-num">Carga <b>'+fmtKw(a.tot)+' kW</b> ('+String(pc).replace('.',',')+' %) · alvo '+fmtKw(a.alvo)+(a.fim?' · dif. '+(a.dif>0?'+':'')+fmtKw(a.dif):'')+' · limite '+(a.lim==null?'—':fmtKw(a.lim))+'</div>'+
-        '<div>'+cfNivelChip(a.nivel,a.nota)+'</div></div>'+cfChaves(p)+
-        '<div class="gd-row"><input id="cfObs" type="text" placeholder="Observação (opcional)" aria-label="Observação do passo" style="flex:1;min-width:140px"></div>'+
-        '<div class="gd-row"><button type="button" data-gd="cfOk" class="on">✓ Confere</button><button type="button" data-gd="cfNao">✗ Não confere</button><button type="button" data-gd="cfParar">Parar e guardar</button><button type="button" data-gd="cfFecha">Fechar</button></div>';
-    }
-    const ult=CF.regs.slice(-6).reverse().map(r=>'<tr><td>'+r.et+' %</td><td>'+r.n+'/'+r.de+'</td><td>'+fmtKw(r.total)+' kW</td><td>'+(r.op==='ok'?'✓':'✗')+'</td><td>'+esc(r.obs)+'</td></tr>').join('');
-    return cab+prog+corpoC+(ult?'<table class="gd-cf-tb"><thead><tr><th>Patamar</th><th>Passo</th><th>Carga</th><th>Op.</th><th>Obs.</th></tr></thead><tbody>'+ult+'</tbody></table>':'');
+    const cab='<div class="gd-cf-top">Revalidando o catálogo com os bancos marcados agora '+IBUB('Só calcula: nenhuma chave é comandada. Fechar a janela cancela.')+'</div>';
+    const A=CF.auto;if(!A)return cab;
+    if(!A.feito)return cab+'<div class="gd-cf-card"><b>Modelo '+Math.min(A.i+1,A.n)+' de '+A.n+'</b><div class="gd-cf-bar"><i style="width:'+Math.round(100*A.i/A.n)+'%"></i></div></div>'+cfFooter();
+    const pr=A.probs.map(x=>'<tr><td>'+esc(x.modelo)+'</td><td>'+fmtKw(x.kw100)+' kW</td><td>'+cfNivelChip(x.nivel,x.nota)+'</td></tr>').join('');
+    return cab+'<div class="gd-cf-card"><b>'+A.ok+'</b> sem problema'+(A.probs.length?' · <b>'+A.probs.length+'</b> com problema':'')+(A.semKw?' · '+A.semKw+' sem kW':'')+' · '+Math.round((Date.now()-A.ini)/100)/10+' s'+
+      (A.probs.length?'<div class="gd-cf-sc"><table class="gd-cf-tb"><tbody>'+pr+'</tbody></table></div>':'')+'</div>'+cfFooter('<button type="button" data-gd="cfExp" aria-haspopup="menu">Exportar ▾</button>');
   }
   /** Escreve o diálogo 🔍 Conferência (só se estiver aberto; não atrapalha quem digita a observação). */
   function confPinta(){

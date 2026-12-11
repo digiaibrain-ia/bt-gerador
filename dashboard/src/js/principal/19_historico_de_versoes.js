@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.258",d:"11/12/2026",i:[
+    'CONFERENCIA: retirado "Conferir passo a passo" (o proprio Patamar ja faz o mesmo). O dialogo do chip agora e so "Revalidar catalogo" (so calcula, nao comanda): lista os modelos com problema, guarda a memoria e exporta (JSON/CSV). Fechar a janela no meio cancela.'
+  ]},
   {v:"1.10.257",d:"10/12/2026",i:[
     'PATAMAR: o bloco "Conferencia do calculo" (botoes, lista de conferencias, Exportar) SAIU do card do Patamar e nao mexe mais no layout. Fica somente no dialogo aberto pelo chip "Conferir".'
   ]},
