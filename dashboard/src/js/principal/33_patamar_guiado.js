@@ -481,7 +481,10 @@
     G.guiadoOn=!G.guiadoOn;G.guiadoOff=!G.guiadoOn;   // não é guardado: a cada abertura da página nasce desligado
     if(G.guiadoOn){limpaManual();mae.arma()}else{mae.desarma('guiado desligado pelo operador');limpaManual()}
     atualizaBtnRodar();desenha()}
-  function atualizaBtnRodar(){const b=$('bGuiadoRun');if(!b)return;const on=!!G.guiadoOn,e=mae.estado;
+  function atualizaBtnRodar(){const b=$('bGuiadoRun');if(!b)return;
+    /* v1.10.260: o chip nao pode dizer "On" com a condicao do automatico perdida (ex.: Operador voltou a Manual depois de ligar): desliga junto, como o diálogo Detalhes ja mostra. */
+    if(G.guiadoOn&&!autoOk()){G.guiadoOn=false;G.guiadoOff=true;try{mae.desarma('operador/salvamento deixaram de permitir o automático')}catch(x){ /* ignorado: o desarme tambem e refeito no proximo ciclo da mae */ }limpaManual();msgGer('Patamar desligado: '+MSG_AUTO,8000)}
+    const on=!!G.guiadoOn,e=mae.estado;
     b.style.pointerEvents='none';
     {const f0=$('gFicha');if(f0)f0.hidden=true;const gb=$('bGuiado');if(gb){if(gb.textContent!=='🧭 Patamar Guiado')gb.textContent='🧭 Patamar Guiado';gb.classList.toggle('gdrun-on',on)}}   // v1.10.103: o estado vai no chip "Patamar: On/Off"; a ficha do gerador vai no tooltip do chip
     /* v1.10.103: chip curto "Patamar: On/Off" (On/Off = convenção do projeto para chips de estado). Detalhes (aguardando INICIAR, FALHA, chaves ≠ sugerido…) ficam no tooltip. */

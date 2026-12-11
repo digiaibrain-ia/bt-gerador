@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.260",d:"11/12/2026",i:[
+    'PATAMAR: o chip do card nao mostra mais "Patamar: On" quando o Detalhes diz que o automatico nao esta liberado (Operador em Manual ou salvamento automatico sem SIDSE). Se a condicao se perde, o Patamar desliga junto e avisa.'
+  ]},
   {v:"1.10.259",d:"11/12/2026",i:[
     'DETALHES DO PATAMAR: "Operador", "Salvamento" e "Fonte do DSE" ficam na mesma linha, em chips menores. A fonte do DSE agora e um indicador (verde = SIDSE, amarelo = DSE real); tocar nele ainda alterna, com as mesmas travas de antes.',
     'DEV sem Ligar banco no PLC (so SIDSE): com a caixa ligada e servidor Node-RED real, a tela envia um batimento a cada 2 s para POST /api/chaves/56|400/dev. Exige flow chaves v3.20 + FB101 v0.9 (nao aplicados; so com backup e OK). Sem eles a rota nao existe e a tela avisa.'
