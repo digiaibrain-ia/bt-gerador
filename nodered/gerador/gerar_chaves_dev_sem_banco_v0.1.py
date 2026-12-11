@@ -91,7 +91,7 @@ return [w, msg];
     por[tab]['label'] = por[tab]['label'].replace('v3.19', 'v3.20')
     cab = por[p + '_tab_nota_cab']
     cab['name'] = cab['name'].replace('v3.19', 'v3.20')
-    cab['info'] = (cab.get('info') or '') + '\n\n**v3.20 (11/12/2026):** modo DEV "sem Ligar banco" (so SIDSE): rota POST /api/chaves/%s/dev; a recusa 409 "banco desligado" passa quando o PLC informa DevAtivo. Exige FB101 v0.9 + DB%s v0.4 no PLC (aplicar JUNTOS, com backup e OK).' % (bc, db)
+    cab['info'] = (cab.get('info') or '') + '\n\n**v3.20 (11/12/2026):** modo DEV "sem Ligar banco" (so SIDSE): rota POST /api/chaves/%s/dev; a recusa 409 "banco desligado" passa quando o PLC informa DevAtivo. Exige FB101 v0.10 + DB%s v0.4 no PLC (aplicar JUNTOS, com backup e OK).' % (bc, db)
     json.dump(f, open(dst, 'w', encoding='utf-8'), ensure_ascii=False, indent=4)
     print('gerado', dst, len(f), 'nos')
 

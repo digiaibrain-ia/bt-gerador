@@ -24,9 +24,9 @@ for nome, novo, nb in (('db3000_BC56_Chaves_v0.3.db', 'db3000_BC56_Chaves_v0.4.d
 
 # ---------- FB101 v0.9 ----------
 s = le('PLC_1515', 'fb101_ComEt200_v0.8.scl')
-s = s.replace('TITLE = fb101_ComEt200 v0.8 (FB101)', 'TITLE = fb101_ComEt200 v0.9 (FB101)').replace('VERSION : 0.8\n', 'VERSION : 0.9\n', 1)
+s = s.replace('TITLE = fb101_ComEt200 v0.8 (FB101)', 'TITLE = fb101_ComEt200 v0.10 (FB101)').replace('VERSION : 0.8\n', 'VERSION : 0.10\n', 1)
 s = troca(s, '////====================================\n//// fb101_ComEt200 (FB101)\n',
- '////====================================\n//// fb101_ComEt200 v0.9 (11/12/2026) - ' + AVISO[5:] +
+ '////====================================\n//// fb101_ComEt200 v0.10 (11/12/2026) - ' + AVISO[5:] +
  '////   NOVO: modo DEV "sem Ligar banco". Liberado = ComOk E seletora Auto E (LigarBanco OU DevSemBanco). So vale com DSE real AUSENTE.\n'
  '////   DERRUBA (zera DevSemBanco, LigarBanco e TODOS os CbLigar, no mesmo ciclo, pelo mesmo caminho da queda de comunicacao) quando: DseRealPresente = TRUE,\n'
  '////   ComOk = FALSE, seletora fora de Auto ou o batimento DevHb parar por TempoDevHb (padrao 10 s). Nada religa sozinho.\n'
@@ -34,18 +34,29 @@ s = troca(s, '////====================================\n//// fb101_ComEt200 (FB1
  '////   DseRealPresente: ligar na chamada ao bit do DSE real. Tag CONFIRMADO pelo Reginaldo (11/12/2026): "db2000_BancoTeste2_DSE".bitsStatus.%X0 (leituraOk). Quem escreve esse bit e SO o cliente do DSE real (cliente-156-dse-plc-carga); o simulador NUNCA pode escreve-lo (teste zz_dev_sem_banco).\n'
  '////   (v0.8 abaixo)\n//// fb101_ComEt200 (FB101)\n', 1)
 s = troca(s, '      CiclosGraca : Int := 3;', '      DseRealPresente : Bool;   // v0.9: TRUE = ha DSE real (derruba o modo DEV na hora). Tag confirmado: db2000 bitsStatus bit0 leituraOk\n      TempoDevHb : Time := T#10S;   // v0.9: sem batimento do Node-RED por este tempo = modo DEV cai\n      CiclosGraca : Int := 3;', 1)
-s = troca(s, '      RespEcoOk : Bool;   // v0.8', '      DevAtivo : Bool;   // v0.9: modo DEV aceito (ligar em sbBanco.devAtivo)\n      DseRealVisto : Bool;   // v0.9: copia de DseRealPresente (ligar em sbBanco.dseRealVisto)\n      RespEcoOk : Bool;   // v0.8', 1)
+s = troca(s, '      RespEcoOk : Bool;   // v0.8', '      DevAtivo : Bool;   // v0.9: modo DEV aceito (ligar em sbBanco.devAtivo)\n      DseRealVisto : Bool;   // v0.9: copia de DseRealPresente (ligar em sbBanco.dseRealVisto)\n      DevMotivo : Int;   // v0.10: ultimo motivo da queda do modo DEV (0 nenhum, 1 DSE real, 2 seletora/comunicacao, 3 batimento parado). Ver na instancia (db3005i) no TIA\n      RespEcoOk : Bool;   // v0.8', 1)
 s = troca(s, '      LigarBanco : Bool;   // <db banco>.cbBanco.ligar - Node-RED escreve, este FB le e zera\n', '      LigarBanco : Bool;   // <db banco>.cbBanco.ligar - Node-RED escreve, este FB le e zera\n      DevSemBanco : Bool;   // v0.9 <db banco>.cbBanco.devSemBanco - Node-RED escreve, este FB le e zera\n      DevHb : Bool;   // v0.9 <db banco>.cbBanco.devHb - batimento (Node-RED inverte)\n', 1)
-s = troca(s, '      tVida : TON_TIME;\n', '      tVida : TON_TIME;\n      tDevHb : TON_TIME;   // v0.9: watchdog do batimento do modo DEV\n      devHbAnt : Bool;   // v0.9\n      devBorda : Bool;   // v0.9: o batimento mudou neste ciclo\n      devQueda : Bool;   // v0.9: o modo DEV caiu neste ciclo\n', 1)
+s = troca(s, '      tVida : TON_TIME;\n', '      tVida : TON_TIME;\n      ptHb : Time;   // v0.10: tempo efetivo do watchdog (nao depende do valor inicial da entrada TempoDevHb)\n      tDevHb : TON_TIME;   // v0.9: watchdog do batimento do modo DEV\n      devHbAnt : Bool;   // v0.9\n      devBorda : Bool;   // v0.9: o batimento mudou neste ciclo\n      devQueda : Bool;   // v0.9: o modo DEV caiu neste ciclo\n', 1)
 s = troca(s, '      #SeletoraAuto := #ComOk AND #rx.seletoraAuto;\n      IF NOT #SeletoraAuto THEN\n         #LigarBanco := FALSE;\n      END_IF;\n      IF NOT #LigarBanco THEN\n',
  '''      #SeletoraAuto := #ComOk AND #rx.seletoraAuto;
       // v0.9: modo DEV "sem Ligar banco" (so teste com SIDSE). Cai na hora com DSE real, sem comunicacao, seletora fora de Auto ou batimento parado.
       #DseRealVisto := #DseRealPresente;
       #devBorda := #DevHb <> #devHbAnt;
       #devHbAnt := #DevHb;
-      #tDevHb(IN := #DevSemBanco AND NOT #devBorda, PT := #TempoDevHb);   // reinicia a cada batimento; Q = batimento parou
+      #ptHb := T#10S;   // v0.10: nao confia no valor inicial da entrada (PT = 0 derrubaria o modo na hora)
+      IF #TempoDevHb > T#0MS THEN
+         #ptHb := #TempoDevHb;
+      END_IF;
+      #tDevHb(IN := #DevSemBanco AND NOT #devBorda, PT := #ptHb);   // reinicia a cada batimento; Q = batimento parou
       #devQueda := #DevSemBanco AND (#DseRealPresente OR NOT #SeletoraAuto OR #tDevHb.Q);
       IF #devQueda THEN
+         IF #DseRealPresente THEN
+            #DevMotivo := 1;
+         ELSIF NOT #SeletoraAuto THEN
+            #DevMotivo := 2;
+         ELSE
+            #DevMotivo := 3;
+         END_IF;
          #DevSemBanco := FALSE;
          #LigarBanco := FALSE;   // derruba tambem o Ligar banco: mesmo caminho da queda de comunicacao
          FOR #i := 1 TO 16 DO
@@ -56,6 +67,9 @@ s = troca(s, '      #SeletoraAuto := #ComOk AND #rx.seletoraAuto;\n      IF NOT 
          #DevSemBanco := FALSE;   // com DSE real o pedido nunca fica armado
       END_IF;
       #DevAtivo := #DevSemBanco AND #SeletoraAuto;
+      IF #DevAtivo THEN
+         #DevMotivo := 0;
+      END_IF;
       IF NOT #SeletoraAuto THEN
          #LigarBanco := FALSE;
          #DevSemBanco := FALSE;
@@ -63,14 +77,14 @@ s = troca(s, '      #SeletoraAuto := #ComOk AND #rx.seletoraAuto;\n      IF NOT 
       IF NOT (#LigarBanco OR #DevAtivo) THEN   // v0.9: liberado = Ligar banco OU modo DEV
 ''', 1)
 s = troca(s, '               #tx.ligarBanco := #LigarBanco;\n', '               #tx.ligarBanco := #LigarBanco;\n               #tx.reserva := B#16#0;\n               #tx.reserva.%X0 := #DevAtivo;   // v0.9: DBX5.0 do remoto = modo DEV (so libera comando de chave no ET200)\n', 1)
-grava('PLC_1515', 'fb101_ComEt200_v0.9.scl', s)
+grava('PLC_1515', 'fb101_ComEt200_v0.10.scl', s)
 
 # ---------- chamadas v0.2 ----------
 for banco, db, nome, novo in (('BC56', 'db3000_BC56_Chaves', 'chamadas_BC56_ET200_v0.1.scl', 'chamadas_BC56_ET200_v0.2.scl'), ('BC400', 'db3100_BC400_Chaves', 'chamadas_BC400_ET200_v0.1.scl', 'chamadas_BC400_ET200_v0.2.scl')):
     s = le('PLC_1515', nome)
     s = troca(s, 'LigarBanco := "%s".cbBanco.ligar,' % db,
       'LigarBanco := "%s".cbBanco.ligar,\n    DevSemBanco := "%s".cbBanco.devSemBanco, DevHb := "%s".cbBanco.devHb,   // v0.2 modo DEV\n    DseRealPresente := "db2000_BancoTeste2_DSE".bitsStatus.%%X0,   // tag confirmado pelo Reginaldo: leituraOk do DB2000 (so o DSE real escreve; o simulador nunca)\n    DevAtivo => "%s".sbBanco.devAtivo, DseRealVisto => "%s".sbBanco.dseRealVisto,' % (db, db, db, db, db), 1)
-    s = '// ' + AVISO[5:] + '// v0.2 (11/12/2026): FB101 v0.9 + DB v0.4. Resto igual a v0.1.\n' + s
+    s = '// ' + AVISO[5:] + '// v0.2 (11/12/2026): FB101 v0.10 + DB v0.4. Resto igual a v0.1.\n' + s
     grava('PLC_1515', novo, s)
 
 # ---------- ET200 ----------

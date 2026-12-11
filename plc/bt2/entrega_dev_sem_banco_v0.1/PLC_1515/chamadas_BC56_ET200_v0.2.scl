@@ -1,5 +1,5 @@
 // MODO DEV "sem Ligar banco" (11/12/2026) - RASCUNHO, nao compilado, nao testado no PLC. Aplicar so com backup e OK do Reginaldo, carga DESACOPLADA, 1515 e ET200 JUNTOS (+ fluxos chaves v3.20).
-// v0.2 (11/12/2026): FB101 v0.9 + DB v0.4. Resto igual a v0.1.
+// v0.2 (11/12/2026): FB101 v0.10 + DB v0.4. Resto igual a v0.1.
 // chamadas_BC56_ET200 v0.1 (10/11/2026) - RASCUNHO, nao compilado. Lado do 1515 para o ET200 (IM151-8): fb101_ComEt200 v0.8 + fb100_setupChaves v0.4.
 // Banco BC56 (13 chaves) -> arrays de 16. Remoto no ET200: DB38 (PUT BYTE 10 / GET BYTE 14). ID_Conexao: a PREENCHER (conexao S7 do 1515 com o ET200).
 // Ordem no OB1: 1) comunicacao (fb101_ComEt200) 2) setup (fb100_setupChaves). Instancias: criar como "fb101_ComEt200" (DB3005) e "fb100_setupChaves" (DB3004).

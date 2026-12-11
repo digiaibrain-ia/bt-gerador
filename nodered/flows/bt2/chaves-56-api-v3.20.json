@@ -2825,7 +2825,7 @@
         "type": "comment",
         "z": "chv56_tab",
         "name": "Chaves BC56 (API) v3.20 — leia o info (ícone i)",
-        "info": "v3.7 (14/11/2026) — nomes: o PLC dos fluxos é o PLC de Ensaio (1515); o PLC de Carga (1214FC) não é lido por estes fluxos; documentação e layout (padrão de fluxos); código e ligações idênticos à versão anterior (provado por script)\n\n**v3.20 (11/12/2026):** modo DEV \"sem Ligar banco\" (so SIDSE): rota POST /api/chaves/56/dev; a recusa 409 \"banco desligado\" passa quando o PLC informa DevAtivo. Exige FB101 v0.9 + DB3000 v0.4 no PLC (aplicar JUNTOS, com backup e OK).",
+        "info": "v3.7 (14/11/2026) — nomes: o PLC dos fluxos é o PLC de Ensaio (1515); o PLC de Carga (1214FC) não é lido por estes fluxos; documentação e layout (padrão de fluxos); código e ligações idênticos à versão anterior (provado por script)\n\n**v3.20 (11/12/2026):** modo DEV \"sem Ligar banco\" (so SIDSE): rota POST /api/chaves/56/dev; a recusa 409 \"banco desligado\" passa quando o PLC informa DevAtivo. Exige FB101 v0.10 + DB3000 v0.4 no PLC (aplicar JUNTOS, com backup e OK).",
         "x": 350,
         "y": 25,
         "wires": []

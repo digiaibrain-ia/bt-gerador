@@ -1,10 +1,10 @@
 FUNCTION_BLOCK "fb101_ComEt200"
-TITLE = fb101_ComEt200 v0.9 (FB101)
+TITLE = fb101_ComEt200 v0.10 (FB101)
 { S7_Optimized_Access := 'FALSE' }
 AUTHOR : 'Reginaldo Lobo'
-VERSION : 0.9
+VERSION : 0.10
 ////====================================
-//// fb101_ComEt200 v0.9 (11/12/2026) - MODO DEV "sem Ligar banco" (11/12/2026) - RASCUNHO, nao compilado, nao testado no PLC. Aplicar so com backup e OK do Reginaldo, carga DESACOPLADA, 1515 e ET200 JUNTOS (+ fluxos chaves v3.20).
+//// fb101_ComEt200 v0.10 (11/12/2026) - MODO DEV "sem Ligar banco" (11/12/2026) - RASCUNHO, nao compilado, nao testado no PLC. Aplicar so com backup e OK do Reginaldo, carga DESACOPLADA, 1515 e ET200 JUNTOS (+ fluxos chaves v3.20).
 ////   NOVO: modo DEV "sem Ligar banco". Liberado = ComOk E seletora Auto E (LigarBanco OU DevSemBanco). So vale com DSE real AUSENTE.
 ////   DERRUBA (zera DevSemBanco, LigarBanco e TODOS os CbLigar, no mesmo ciclo, pelo mesmo caminho da queda de comunicacao) quando: DseRealPresente = TRUE,
 ////   ComOk = FALSE, seletora fora de Auto ou o batimento DevHb parar por TempoDevHb (padrao 10 s). Nada religa sozinho.
@@ -72,6 +72,7 @@ VERSION : 0.9
       FalhaGet : Bool;   // ultimo GET terminou com ERROR
       DevAtivo : Bool;   // v0.9: modo DEV aceito (ligar em sbBanco.devAtivo)
       DseRealVisto : Bool;   // v0.9: copia de DseRealPresente (ligar em sbBanco.dseRealVisto)
+      DevMotivo : Int;   // v0.10: ultimo motivo da queda do modo DEV (0 nenhum, 1 DSE real, 2 seletora/comunicacao, 3 batimento parado). Ver na instancia (db3005i) no TIA
       RespEcoOk : Bool;   // v0.8: o eco do ET200 acompanha o seq enviado (resposta fresca; base da confirmacao de habilitar)
    END_VAR
 
@@ -123,6 +124,7 @@ VERSION : 0.9
       jaLeu : Bool;   // TRUE apos o 1o GET bem-sucedido
       tPausa : TON_TIME;
       tVida : TON_TIME;
+      ptHb : Time;   // v0.10: tempo efetivo do watchdog (nao depende do valor inicial da entrada TempoDevHb)
       tDevHb : TON_TIME;   // v0.9: watchdog do batimento do modo DEV
       devHbAnt : Bool;   // v0.9
       devBorda : Bool;   // v0.9: o batimento mudou neste ciclo
@@ -145,9 +147,20 @@ BEGIN
       #DseRealVisto := #DseRealPresente;
       #devBorda := #DevHb <> #devHbAnt;
       #devHbAnt := #DevHb;
-      #tDevHb(IN := #DevSemBanco AND NOT #devBorda, PT := #TempoDevHb);   // reinicia a cada batimento; Q = batimento parou
+      #ptHb := T#10S;   // v0.10: nao confia no valor inicial da entrada (PT = 0 derrubaria o modo na hora)
+      IF #TempoDevHb > T#0MS THEN
+         #ptHb := #TempoDevHb;
+      END_IF;
+      #tDevHb(IN := #DevSemBanco AND NOT #devBorda, PT := #ptHb);   // reinicia a cada batimento; Q = batimento parou
       #devQueda := #DevSemBanco AND (#DseRealPresente OR NOT #SeletoraAuto OR #tDevHb.Q);
       IF #devQueda THEN
+         IF #DseRealPresente THEN
+            #DevMotivo := 1;
+         ELSIF NOT #SeletoraAuto THEN
+            #DevMotivo := 2;
+         ELSE
+            #DevMotivo := 3;
+         END_IF;
          #DevSemBanco := FALSE;
          #LigarBanco := FALSE;   // derruba tambem o Ligar banco: mesmo caminho da queda de comunicacao
          FOR #i := 1 TO 16 DO
@@ -158,6 +171,9 @@ BEGIN
          #DevSemBanco := FALSE;   // com DSE real o pedido nunca fica armado
       END_IF;
       #DevAtivo := #DevSemBanco AND #SeletoraAuto;
+      IF #DevAtivo THEN
+         #DevMotivo := 0;
+      END_IF;
       IF NOT #SeletoraAuto THEN
          #LigarBanco := FALSE;
          #DevSemBanco := FALSE;

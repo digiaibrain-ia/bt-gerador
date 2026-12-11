@@ -26,7 +26,7 @@ DSE real presente · ComOk = FALSE · seletora fora de Auto · batimento parado 
 
 ## Ordem de aplicação (CLAUDE.md) — só com backup e OK explícito, carga DESACOPLADA
 1. Backup do TIA (1515 e ET200) e exportar o Node-RED.
-2. 1515: DB3000/3100 v0.4 → FB101 v0.9 → chamadas v0.2. ET200: db38/39 v0.6 → FB16 v0.5 → fb3_bancosEt200 v0.3. Carregar os dois PLCs juntos.
+2. 1515: DB3000/3100 v0.4 → FB101 v0.10 → chamadas v0.2. ET200: db38/39 v0.6 → FB16 v0.5 → fb3_bancosEt200 v0.3. Carregar os dois PLCs juntos.
 3. Logo depois, importar `chaves-56` e `chaves-400` v3.20 (uma aba por vez).
 4. Medidor 1.10.259 no PC; Detalhes › Ajustes › caixa DEV.
 5. Bancada: (a) SIDSE + Auto: Sugerir/Aplicar liga chaves sem Ligar banco; (b) Manual: recusa; (c) soltar o batimento (fechar o navegador): cai em ~10 s; (d) bit do DSE real = TRUE: cai na hora e abre tudo.
@@ -35,3 +35,6 @@ DSE real presente · ComOk = FALSE · seletora fora de Auto · batimento parado 
 ## O que foi provado e o que não
 - **Provado (Node-RED real + PLC simulado):** `tests/integracao/fase4/zz_dev_sem_banco.test.js` (BC56 e BC400): sem o modo 409; /dev grava o bit e inverte o batimento; com `DevAtivo` o lote passa a 200; Manual, DSE real e fonte ≠ SIDSE recusam 409; desligar sempre 200; sem origem da tela 403.
 - **NÃO provado:** SCL compilado no TIA; watchdog e queda por DSE real no FB101; ET200 real; bancada. O PLC simulado não executa o FB101.
+
+## v0.10 do FB101 (11/12/2026) — por que existe
+Na bancada o `devSemBanco` não ficava TRUE no 1515. A v0.9 dependia do valor inicial da entrada `TempoDevHb` (T#10S): se a instância ficasse com 0, o watchdog dispararia na hora e zeraria o pedido a cada ciclo. A v0.10 usa 10 s se a entrada for 0 e ganha `DevMotivo` (ver na instância `db3005i`/`db3105i` no TIA): 0 nenhum · 1 DSE real · 2 seletora/comunicação · 3 batimento parado. Com isso, se o modo cair, o motivo fica à vista. (Causa ainda é hipótese: confirmar na bancada.)
