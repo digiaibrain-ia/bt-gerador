@@ -96,6 +96,7 @@ s = troca(s, 'LigarBanco := "db39_ComBC400".ligarBanco,', 'LigarBanco := "db39_C
 grava('PLC_ET200', 'fb_bancosEt200_v0.3.scl', s)
 print('ok ->', DST)
 
+grava('PLC_ET200', 'fb_supervisaoChaves16_v0.1.scl', le('PLC_ET200', 'fb_supervisaoChaves16_v0.1.scl'))   # sem mudanca de logica; so ganha o numero no nome (renomeado abaixo)
 # ---------- numeros dos blocos do ET200 (conferidos no TIA em 11/12/2026): nome do bloco e do arquivo levam o numero ----------
 import re as _re, glob
 NUM = {'fb_supervisaoChaves16': 'fb1_supervisaoChaves16', 'fb_bancoEt200_16': 'fb2_bancoEt200_16', 'fb_bancosEt200': 'fb3_bancosEt200', 'fc_bancosEt200': 'fc5_bancosEt200'}
