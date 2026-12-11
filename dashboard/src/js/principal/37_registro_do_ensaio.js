@@ -322,20 +322,13 @@ $('rgBaixaTudo').onclick=()=>rgBaixa('tudo');$('rgBaixaTxt').onclick=()=>rgBaixa
   async function consulta(){perm='prompt';if(RG_DIR){try{perm=await RG_DIR.queryPermission({mode:'readwrite'})}catch(e){perm='prompt'}}}
   async function atualiza(){
     await consulta();
-    $('aimpOn').checked=!!CFG.on;$('aimpPrt').checked=!!CFG.prt;$('aimpCam').value=CFG.cam||'';
-    $('aimpPasta').hidden=!sup;$('aimpAut').hidden=!(sup&&RG_DIR&&perm!=='granted');
-    $('aimpPastaNome').textContent=!sup?'este navegador não escolhe pasta':RG_DIR?RG_DIR.name+(perm==='granted'?'':' (precisa autorizar)'):'nenhuma pasta escolhida';
-    $('aimpNota').textContent=(!sup?'Este navegador não permite escolher pasta: o PDF vai para Downloads. ':RG_DIR&&perm==='granted'?'O PDF é salvo direto na pasta escolhida. ':RG_DIR?'Clique em "Autorizar pasta" para salvar direto; sem isso o PDF vai para Downloads. ':'Sem pasta escolhida, o PDF vai para Downloads. ')+
-      'O campo de caminho é só referência (o navegador não grava em caminho digitado): aparece na mensagem final e no Log. A pasta é a mesma do Registro de aprendizado.';
+    $('aimpOn').checked=!!CFG.on;$('aimpPrt').checked=!!CFG.prt;
+    $('aimpNota').textContent=(!sup?'Este navegador não permite escolher pasta: o PDF vai para Downloads. ':RG_DIR&&perm==='granted'?'O PDF é salvo direto na pasta do Registro. ':'Sem pasta autorizada, o PDF vai para Downloads. ')+'A pasta é escolhida (e autorizada) em Registro.';
     const rp=$('rgPastaNome');if(rp&&RG_DIR&&!rp.textContent)rp.textContent='Salvando também em: '+RG_DIR.name;
   }
   window.__aimpPasta=async()=>{if(RG_DIR)await idb('put',RG_DIR);atualiza()};
   $('aimpOn').onchange=e=>{CFG.on=e.target.checked;salva()};
   $('aimpPrt').onchange=e=>{CFG.prt=e.target.checked;salva()};
-  $('aimpCam').oninput=e=>{CFG.cam=e.target.value.trim();salva()};
-  $('aimpCopia').onclick=async()=>{try{await navigator.clipboard.writeText(CFG.cam||'');msgGer('Caminho copiado.',3000)}catch(e){$('aimpCam').select()}};
-  $('aimpPasta').onclick=()=>$('rgPasta').click();   // mesma pasta e mesma lógica do Registro
-  $('aimpAut').onclick=async()=>{try{perm=await RG_DIR.requestPermission({mode:'readwrite'})}catch(e){ /* ignorado: diálogo/seletor já fechado, cancelado ou sem permissão */ }atualiza()};
   document.getElementById('bModo').addEventListener('click',()=>setTimeout(atualiza,0));
   if(sup)idb('get').then(h=>{if(h&&!RG_DIR){RG_DIR=h;atualiza()}});
   const log=(r,t,d)=>{try{window.devObs&&window.devObs.log('ens','sistema',t,r,d)}catch(e){ /* ignorado: o log de desenvolvimento é opcional */ }};

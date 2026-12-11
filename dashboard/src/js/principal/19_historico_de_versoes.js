@@ -1,4 +1,9 @@
 const HISTORICO=[
+  {v:"1.10.261",d:"11/12/2026",i:[
+    'DETALHES DO PATAMAR: em Salvamento "Por patamar" os chips mostram "Operador: não se aplica" e "Salvamento: por patamar" (verdes), porque o Patamar liga sozinho nesse modo; antes mostravam um ✗ vermelho que contradizia o "Patamar: On" do card. Retirado o bloco repetido da 1.10.260 (a regra que desliga o Patamar sem Operador/Salvamento ja existia).',
+    'MODO: saiu a secao "Modo do Node-RED (PLC)" (o seletor Manual/Automatico fica escondido, a logica continua); "Perguntar ao final" ficou so com o titulo e o icone i; "Impressao automatica" ficou so com as duas caixas (a pasta e a do Registro).',
+    'HABILITAR/DESABILITAR (dlgChHD): abre com 560 x 677 px na posicao 483, 6 (a lista rola dentro).'
+  ]},
   {v:"1.10.260",d:"11/12/2026",i:[
     'PATAMAR: o chip do card nao mostra mais "Patamar: On" quando o Detalhes diz que o automatico nao esta liberado (Operador em Manual ou salvamento automatico sem SIDSE). Se a condicao se perde, o Patamar desliga junto e avisa.'
   ]},

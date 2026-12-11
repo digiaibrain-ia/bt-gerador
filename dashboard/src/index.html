@@ -29,7 +29,7 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
   <h1>Gerador Diesel · Ensaio</h1>
   <div class="tools">
     <span class="grp"><button id="bMenos" title="Diminuir o tamanho da letra">A−</button><span id="escTxt">100%</span><button id="bMais" title="Aumentar o tamanho da letra (a tela pode passar a rolar)">A+</button></span>
-    <button id="bModo" type="button" title="Modo de operação: tipo de ensaio, salvamento, gráfico e modo do Node-RED">⚙ Modo</button>
+    <button id="bModo" type="button" title="Modo de operação: tipo de ensaio, salvamento, gráfico e visão do operador">⚙ Modo</button>
     <button id="bDados" title="Dados do ensaio (nº de série, equipamento, tensão...)">Dados</button>
     <button id="bAmo" type="button" title="Painel do registro de aprendizado: amostras por modelo de DSE e gerador">Amostras</button>
     <button id="bCentral" type="button" title="Central de registros: salvar ou imprimir logs, amostras, monitoramento e alertas (também no botão direito)">🗂 Registros</button>
@@ -452,12 +452,10 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
     <h4>Salvamento das etapas <span class="ibub" tabindex="0" data-nota="mdSalvaNota" data-tip="">i</span></h4>
     <span class="ensseg" id="mdSalva"><button type="button" data-v="1">Manual</button><button type="button" data-v="0">Automático</button><button type="button" data-v="P">Por patamar</button></span>
     <p class="jnota" id="mdSalvaNota"></p>
-    <h4>Impressão automática ao fim do ensaio <span class="ibub" tabindex="0" data-nota="aimpNota" data-tip="">i</span></h4>
+    <h4>Impressão automática <span class="ibub" tabindex="0" data-nota="aimpNota" data-tip="">i</span></h4>
     <div class="aimp" id="aimpCard">
       <label class="stusa"><input type="checkbox" id="aimpOn"> Gerar o relatório (PDF) sozinho quando o ensaio terminar</label>
       <label class="stusa"><input type="checkbox" id="aimpPrt"> Também abrir a impressão do navegador</label>
-      <div class="aimprow"><button type="button" id="aimpPasta" class="cfgbtn inl">📁 Escolher pasta…</button><button type="button" id="aimpAut" class="cfgbtn inl" hidden>Autorizar pasta</button><span id="aimpPastaNome" class="aimpnome"></span></div>
-      <div class="aimprow"><input type="text" id="aimpCam" placeholder="Colar o caminho de destino (ex.: D:\Ensaios\Relatorios)" aria-label="Caminho de destino (referência)" autocomplete="off" spellcheck="false"><button type="button" id="aimpCopia" class="cfgbtn inl">Copiar</button></div>
       <p class="jnota" id="aimpNota"></p>
     </div>
     <h4>Gráfico do ensaio <span class="ibub" tabindex="0" data-nota="mdGraNota" data-tip="">i</span></h4>
@@ -469,8 +467,6 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
     <h4>Perguntar ao final do ensaio <span class="ibub" tabindex="0" data-nota="mdPfNota" data-tip="">i</span></h4>
     <span class="ensseg" id="mdPf"><button type="button" data-v="1">Sim</button><button type="button" data-v="0">Não</button></span>
     <p class="jnota" id="mdPfNota"></p>
-    <h4>Modo do Node-RED (PLC)</h4>
-    <div id="mdNode"></div>
   </div>
 </dialog>
 
