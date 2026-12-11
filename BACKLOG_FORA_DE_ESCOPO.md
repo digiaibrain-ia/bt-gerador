@@ -304,3 +304,8 @@ Falha tambem com o medidor 1.10.245 (nao foi causada pela 1.10.246): o medidor c
 - **Estado:** arquivos prontos (`docs/bt2/migracao/APLICACAO_DEV_SEM_LIGAR_BANCO_v0.1.md`), fluxo provado em PLC simulado. Nada aplicado.
 - **Falta:** o Reginaldo informar o tag do "DSE real presente"; compilar no TIA (1515 e ET200); aplicar PLC e Node-RED juntos, com backup; bancada com carga desacoplada. BC550/BC595 ficam fora (etapas 2/3).
 - **Gravidade:** média (sem isso, Demo + PLC continua recusando com 409 quando o banco está desligado).
+
+## BK-ECO-01 - falhas 503/504 so em *habilitar* (analise dos logs, 11/12/2026)
+- Log 11/12 (UTC): 3x 504 ("sem confirmacao do PLC em 2000 ms") + 5x 503 (quarentena "Habilitada5/12 sem confirmacao"), TODOS em habilitar; chaves BC56 5 e 12, BC400 12 (repetidas). Ligar/lote/banco: 0 falhas de transporte (so 409 de regra).
+- Indicio: confirmacao de volta (HabResp/eco do ET200) nao chegou; nao e tempo do clique (a gravacao e enfileirada). Nao provado: falta a bancada (ver Habilitada5/12 no ET200). Logs de 09/12 e 10/12 sem 5xx.
+- Passo 2 (so com OK): comando em lote por mascara com sequencia e eco, em versao nova.
