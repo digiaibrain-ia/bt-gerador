@@ -17,10 +17,12 @@ Pasta dos blocos: `plc/bt2/entrega_dev_sem_banco_v0.1/` (gerada por `plc/bt2/ger
 ## Quando o modo DEV cai (PLC é a autoridade)
 DSE real presente · ComOk = FALSE · seletora fora de Auto · batimento parado por 10 s · HTML some (vigia) · caixa desligada. Ao cair: zera `DevSemBanco`, `LigarBanco` e todos os `CbLigar` no mesmo ciclo. Nada religa sozinho.
 
-## PENDENTE DO REGINALDO
-1. **Tag do "DSE real presente".** Não foi informado. Nas chamadas está o candidato `"db2000_BancoTeste2_DSE".bitsStatus.%X0` (leituraOk), marcado `CONFERIR`. Confirmar se o SIDSE **não** escreve esse bit; se escrever, o modo nunca ativa (lado seguro).
-2. Offsets no TIA: `devSemBanco` = DBX5.0 e `habPed` = DBX6.0 nos db38/db39; X460.1/.2 e X462.2/.3 nos DBs 3000/3100.
-3. ET200 é S7-300: o db38/39 v0.6 usa Bool a Bool (sem `%X`). Se o TIA mudar o layout, parar.
+## Tag do "DSE real presente" — CONFIRMADO (11/12/2026)
+`"db2000_BancoTeste2_DSE".bitsStatus.%X0` (leituraOk). Conferido nos fluxos: só o cliente do DSE real (`cliente-156-dse-plc-carga-v3`) grava esse bit; o simulador `simulador-dse-demo-v7` grava só ledManual, tensões e potenciaKw (teste estático garante que ele não escreve DB2000.X0.x). **Regra: o simulador nunca pode escrever leituraOk.** Ressalva: com o DSE real ligado mas sem leitura fresca (>10 s) o bit fica FALSE e o modo DEV não derruba; por isso o DSE real deve ficar desligado/desconectado durante o teste DEV.
+
+## A conferir no TIA
+1. `devSemBanco` = DBX5.0 e `habPed` = DBX6.0 nos db38/db39; X460.1/.2 e X462.2/.3 nos DBs 3000/3100.
+2. ET200 é S7-300: o db38/39 v0.6 usa Bool a Bool (sem `%X`). Se o TIA mudar o layout, parar.
 
 ## Ordem de aplicação (CLAUDE.md) — só com backup e OK explícito, carga DESACOPLADA
 1. Backup do TIA (1515 e ET200) e exportar o Node-RED.

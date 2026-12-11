@@ -9,7 +9,7 @@ VERSION : 0.9
 ////   DERRUBA (zera DevSemBanco, LigarBanco e TODOS os CbLigar, no mesmo ciclo, pelo mesmo caminho da queda de comunicacao) quando: DseRealPresente = TRUE,
 ////   ComOk = FALSE, seletora fora de Auto ou o batimento DevHb parar por TempoDevHb (padrao 10 s). Nada religa sozinho.
 ////   A saida fisica "Ligar Banco"/ventilador NAO e acionada pelo modo DEV (so pelo LigarBanco real). Bit enviado ao ET200 em tx.reserva.%X0 (DBX5.0; telegrama continua com 10 bytes).
-////   DseRealPresente: ligar na chamada ao bit do DSE real. Sugerido: "db2000_BancoTeste2_DSE".bitsStatus.%X0 (leituraOk) - CONFERIR com o Reginaldo antes de usar.
+////   DseRealPresente: ligar na chamada ao bit do DSE real. Tag CONFIRMADO pelo Reginaldo (11/12/2026): "db2000_BancoTeste2_DSE".bitsStatus.%X0 (leituraOk). Quem escreve esse bit e SO o cliente do DSE real (cliente-156-dse-plc-carga); o simulador NUNCA pode escreve-lo (teste zz_dev_sem_banco).
 ////   (v0.8 abaixo)
 //// fb101_ComEt200 (FB101)
 //// VERSAO    : 0.8 (06/11/2026, Fase 4 / Portao A) - RASCUNHO, nao compilado, nao testado no PLC. PEDIDO/RESPOSTA: PUT 6 -> 10 bytes, GET 6 -> 14 bytes.
@@ -58,7 +58,7 @@ VERSION : 0.9
       RemotoFb : Remote;   // remoto RESPOSTA (fbk+vida+seletora+habResp+eco+falhas). BC56: P#DB38.DBX10.0 BYTE 14
       TempoVida : Time := T#3S;   // sem vida nova do ET200 por este tempo = comunicacao perdida
       Pausa : Time := T#100MS;   // pausa entre ciclos PUT/GET
-      DseRealPresente : Bool;   // v0.9: TRUE = ha DSE real (derruba o modo DEV na hora). CONFERIR o tag na chamada
+      DseRealPresente : Bool;   // v0.9: TRUE = ha DSE real (derruba o modo DEV na hora). Tag confirmado: db2000 bitsStatus bit0 leituraOk
       TempoDevHb : Time := T#10S;   // v0.9: sem batimento do Node-RED por este tempo = modo DEV cai
       CiclosGraca : Int := 3;   // v0.8: ciclos PUT/GET que o ET200 tem para tratar um NOVO comando numa chave com falha travada (rearme)
    END_VAR

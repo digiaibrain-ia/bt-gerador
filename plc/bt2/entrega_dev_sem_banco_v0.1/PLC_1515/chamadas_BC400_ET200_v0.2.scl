@@ -10,7 +10,7 @@
     ComOk => "db3100_BC400_Chaves".sbBanco.comEt200Ok, SeletoraAuto => "db3100_BC400_Chaves".sbBanco.seletoraAuto, RespEcoOk => "db3100_BC400_Chaves".sbRet.respEcoOk,
     CbLigar := "db3100_BC400_Chaves".cb.ligar, SbLigada := "db3100_BC400_Chaves".sb.ligada, LigarBanco := "db3100_BC400_Chaves".cbBanco.ligar,
     DevSemBanco := "db3100_BC400_Chaves".cbBanco.devSemBanco, DevHb := "db3100_BC400_Chaves".cbBanco.devHb,   // v0.2 modo DEV
-    DseRealPresente := "db2000_BancoTeste2_DSE".bitsStatus.%X0,   // CONFERIR: tag do "DSE real presente" (candidato = leituraOk do DB2000). Nao e definitivo
+    DseRealPresente := "db2000_BancoTeste2_DSE".bitsStatus.%X0,   // tag confirmado pelo Reginaldo: leituraOk do DB2000 (so o DSE real escreve; o simulador nunca)
     DevAtivo => "db3100_BC400_Chaves".sbBanco.devAtivo, DseRealVisto => "db3100_BC400_Chaves".sbBanco.dseRealVisto,
     HabilitadaPed := "db3100_BC400_Chaves".setup.habilitada, HabResp := "db3100_BC400_Chaves".sbRet.habResp,
     FalhaRetorno := "db3100_BC400_Chaves".sbRet.falhaRetorno, ContatorColado := "db3100_BC400_Chaves".sbRet.contatorColado);

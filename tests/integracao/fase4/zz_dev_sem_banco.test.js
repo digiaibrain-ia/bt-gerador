@@ -40,3 +40,11 @@ for (const b of ['56', '400']) {
     });
   });
 }
+
+// Regra: so o DSE real escreve leituraOk (DB2000.X0.0); o simulador nunca (senao o modo DEV nunca ativa / nao derruba certo).
+test('D9: simulador-dse-demo-v7 nao escreve DB2000 bitsStatus (X0.x)', () => {
+  const f = JSON.parse(require('fs').readFileSync(require('../../versoes.js').caminhoFluxo('simulador-dse-demo-v7'), 'utf8'));
+  const vt = f.filter(n => n.type === 's7 endpoint').flatMap(n => n.vartable || []);
+  const escritos = new Set(f.flatMap(n => [...(n.func || '').matchAll(/variable:\s*'([A-Za-z_0-9]+)'/g)].map(m => m[1])));
+  for (const v of vt) if (/^DB2000,X0\./.test(v.addr)) assert.ok(!escritos.has(v.name), 'o simulador escreve ' + v.name);
+});

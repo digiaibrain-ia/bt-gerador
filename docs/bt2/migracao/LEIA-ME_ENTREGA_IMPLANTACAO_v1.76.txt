@@ -1,0 +1,108 @@
+PACOTE DE IMPLANTACAO BT2 v1.76 (11/12/2026) - SUBSTITUI o v1.75
+====================================================================
+v1.76: so o 20_aguarda_ok_dev_sem_banco_v0.1\: tag do "DSE real presente" CONFIRMADO (db2000 bitsStatus bit0 leituraOk). Conferido: so o cliente do DSE real escreve esse bit; o simulador nao (teste D9). Resto igual a v1.75 (medidor 1.10.259). Nada aplicado.
+v1.75 (substituido): medidor 1.10.259 + pasta 20_aguarda_ok.
+====================================================================
+v1.75: (1) MEDIDOR 1.10.259 (so copiar o HTML; guarde o atual como backup): Detalhes do Patamar com "Operador", "Salvamento" e "Fonte do DSE" na mesma linha, em chips; a fonte do DSE virou indicador (verde SIDSE / amarelo DSE real; tocar ainda alterna). Com a caixa DEV ligada e servidor Node-RED real, a tela envia um batimento a cada 2 s para /api/chaves/56|400/dev (so existe com o fluxo v3.20; sem ele a tela avisa).
+ (2) 20_aguarda_ok_dev_sem_banco_v0.1\ (SO COM OK DO REGINALDO, PLC e Node-RED JUNTOS, com backup, carga DESACOPLADA): fluxos chaves-56/400 v3.20, blocos do 1515 e do ET200 e o passo a passo (APLICACAO_DEV_SEM_LIGAR_BANCO_v0.1.md). NAO entram em 01_fluxos_importar.
+ Tag do DSE real: confirmado (v1.76).
+ PROVADO: fluxo v3.20 com Node-RED real + PLC simulado. NAO provado: SCL no TIA, FB101/ET200 reais, bancada.
+v1.74 (substituido): medidor 1.10.258.
+====================================================================
+v1.74: MEDIDOR 1.10.258 (so copiar o HTML): retirado "Conferir passo a passo"; o chip Conferir abre so "Revalidar catalogo". Novo 05_documentos\plano_dev_sem_ligar_banco_v0.1.md = SO PLANO (nada alterado). Para testar o Patamar sem Ligar banco hoje: use DEMO LOCAL (Demo sem PLC); no Demo+PLC o Node-RED recusa (409).
+v1.73 (substituido): medidor 1.10.257.
+====================================================================
+v1.73: MEDIDOR 1.10.257 (so copiar o HTML): o bloco "Conferencia do calculo" saiu do card do Patamar (nao mexe mais no layout); so existe no dialogo do chip "Conferir". Resto igual a v1.72.
+v1.72 (substituido): medidor 1.10.256, DB2100 v0.5/fluxo v1.13.
+====================================================================
+v1.72: (1) MEDIDOR 1.10.256 (so copiar o HTML): o preenchimento enviado ao PLC leva PS/NS, PN e NS e a leitura de volta confere os tres (so quando o fluxo v1.13 estiver no ar); o relatorio PDF mostra PN e NS. Tabela de potencia 60 Hz do app conferida contra o papel: 29 linhas x 6 colunas, 0 diferencas.
+ (2) 19_aguarda_ok_db2100_v0.5\ (SO COM OK DO REGINALDO): DB2100 v0.5 = todas as String[20] -> [40] + psns[40], pn[40], ns[40] no fim (DB de 812 para 1318 bytes; offsets mudam). DB v0.5 e fluxo v1.13 so funcionam JUNTOS. Unico usuario do DB2100 no projeto: o fluxo de registro. Passo a passo: REGISTRO_ENSAIO_V1.13_PSNS.md. A v1.10 em 01_fluxos_importar segue valendo ate la.
+ NAO provado: DB2100 v0.5 no TIA/1515, fluxo no PC BT2, gerador real.
+v1.71 (substituido): medidor 1.10.255, DB v0.4/fluxo v1.12.
+====================================================================
+v1.71: (1) MEDIDOR 1.10.255: nos campos PN e NS separados sai o "M" antes do 9 do PN e o "S" do NS (PN 9SGD40060019, NS DSWA00903). Troca no PC BT2: so copiar o HTML.
+ (2) 19_aguarda_ok_db2100_v0.4\ (SO COM OK DO REGINALDO): DB2100 v0.4 = TODAS as String[20] viram String[40] (serie e os 18 campos de equipamento) + psns[32], pn[40], ns[40] no fim. ATENCAO: os offsets MUDAM (DB de 812 para 1310 bytes); DB v0.4 e fluxo v1.12 so funcionam JUNTOS. Substitui DB v0.3/fluxo v1.11 (nao aplicados, retirados do pacote). Passo a passo: REGISTRO_ENSAIO_V1.12_PSNS.md. A v1.10 em 01_fluxos_importar segue valendo ate la.
+ NAO provado: DB2100 v0.4 no TIA/1515, fluxo no PC BT2, gerador real.
+v1.70 (substituido): medidor 1.10.254, index v0.8 sem RNC, DB v0.3/fluxo v1.11.
+====================================================================
+v1.70: (1) MEDIDOR 1.10.254 (03_front_operacao e 06_front_desenvolvimento). Troca no PC BT2: SO copiar o HTML (guarde o atual como backup). NAO muda PLC nem Node-RED.
+   - Conferencia do Patamar agora abre num DIALOGO proprio pelo chip "Conferir" (ao lado de Detalhes). Sem o modo "comandando". Sempre tem Fechar (fechar no meio guarda como INTERROMPIDA). Um unico botao Exportar (JSON/CSV); arquivo conferencia_patamar_AAAAMMDD_HHMMSS. So roda com Demo/SIDSE (DSE real bloqueia). Guia: 05_documentos\patamar_conferencia_passo_a_passo_v0.2.md
+   - DEV: Detalhes > Ajustes > "liberar chaves sem Ligar banco" (so Demo/SIDSE). Libera so o bloqueio do HTML; o PLC pode continuar recusando comandos.
+   - Dados do ensaio: PS/NS + Enter limpa o resto, preenche kVA/Hz/PN/NS/kW e guarda um rascunho escondido.
+ (2) INDEX: 06_front_desenvolvimento\index.html (v0.8) + catalogo_ferramentas.js SEM as ferramentas RNC. Copie os DOIS para a pasta html do Node-RED (mesma pasta) e APAGUE de la os catalogo_ferramentas_v0.9.js / v0.10.js antigos e os rnc_*.html.
+ (3) SO PARA APLICAR COM OK DO REGINALDO: 19_aguarda_ok_db2100_v0.3\ = DB2100 v0.3 (+psns, pn, ns no FIM do DB) + registro-ensaio v1.11. PLC e Node-RED mudam juntos, com backup. Passo a passo: REGISTRO_ENSAIO_V1.11_PSNS.md. NAO importe a v1.11 sem o DB novo no PLC. Enquanto isso a v1.10 (em 01_fluxos_importar) continua valendo e o medidor novo funciona com ela.
+ NAO provado: DB2100 v0.3 compilado no TIA / carregado no 1515, gerador real, PLC real com o DEV ligado. Provado so em PLC/servidor simulados.
+v1.69 (substituido): medidor 1.10.250 (Conferencia passo a passo, com modo comandando).
+====================================================================
+v1.69: MEDIDOR 1.10.250 (03_front_operacao e 06_front_desenvolvimento): novo bloco "Conferencia do calculo" no card Patamar. "Conferir passo a passo (so calcula)" percorre o ciclo REAL do Patamar degrau a degrau com o operador (Confere / Nao confere), sem comandar nada; "Conferir comandando as chaves" executa cada passo conferido (SO com a carga DESACOPLADA); "Revalidar catalogo" roda todos os modelos; a memoria dos modelos conferidos fica no navegador e exporta JSON/CSV. Diferenca de ate 0,05 kW nao reprova. Uso: 05_documentos/PATAMAR_CONFERENCIA_PASSO_A_PASSO_v0.1.md. Troca no PC BT2: so copiar o HTML (guarde o atual como backup). NADA muda em PLC nem Node-RED.
+ NAO provado: modo comandando com PLC real, gerador real.
+v1.68 (substituido): medidor 1.10.249, registro v0.12, FB108 v0.4 (rascunho).
+====================================================================
+v1.68: (1) MEDIDOR 1.10.249 (03_front_operacao e 06_front_desenvolvimento): o "Ajustes avancados" do Patamar virou o card "Parametros do Patamar", SOMENTE LEITURA, com os mesmos valores de antes (limite 110 %, excesso 2,5 pts, degrau teorico 30 %, pausa 5 s, DSE 5 s, grupo de 3, 1000 ms entre grupos, janela 1 s, passos 5/10/3 e 4 pts, sobreposicao 5 pts); nada e guardado no navegador. Alvo, excesso, degrau e sub-degraus agora sao calculados em INTEIROS (modulo rodizio_chaves v0.7). Auditoria: 135 potencias do catalogo x 30/50/100/107 % = 540 casos, todos iguais a uma conta exata.
+ (2) registro_tempos_chaves_v0.12.html (06_front_desenvolvimento, so no NOTEBOOK de ensaio): novo teste ROTEIROS (grupo 1/2/3/5/8 x sequencia crescente/decrescente/alternada/embaralhada/maior kW x pausa 200 e 1000 ms), carga DESACOPLADA obrigatoria.
+ (3) 15_patamar_no_plc/plc_patamar_v0.4: FB108 v0.4 (RASCUNHO, nao compilado, nao instalar hoje): kW em inteiros e parametros fixos. Muda PLC: so com backup do TIA e OK do Reginaldo.
+ NADA muda em PLC nem em fluxo Node-RED hoje. Roteiro do teste: 05_documentos/ROTEIRO_TESTE_PATAMAR_GERADOR_REAL_v0.1.md. Primeira passada com carga DESACOPLADA.
+ NAO provado: PLC real, SCL compilado, gerador real. Provado so em PLC/servidor simulados.
+v1.67 (substituido): registro v0.11.
+====================================================================
+v1.67: registro_tempos_chaves_v0.11.html (06_front_desenvolvimento, so no NOTEBOOK de ensaio; nao vai ao PC de producao): so o que serve para levantar tempos. RETIRADOS quarentena, repetir 1x, aviso de chaves ligadas, histograma, cascata, barras e comparacao (fica o mapa de calor). Nomes de arquivo no padrao nome_REAL_AAAAMMDD_HHMMSS (hora local). Um botao Exportar (relatorio, PDF, CSV, JSON, TXT, MD). Tela sem rolar a pagina; grade mostra chaves ligadas agora; versao e historico visiveis. Resto igual a v1.66.
+v1.66 (substituido): MEDIDOR 1.10.248 (RNC retirado; fluxo rnc-api e paginas rnc_* nao vao mais no pacote) e registro v0.10.
+v1.65 (substituido): registro_tempos_chaves_v0.9.html (06_front_desenvolvimento, so no NOTEBOOK de ensaio; nao vai ao PC de producao): (1) pre-checagens antes de comandar (leitura, banco, seletora Auto, ET200, falha de retorno, contator colado); (2) avanco Manual; (3) chave que perde o retorno e repetida 1x e depois entra em quarentena; (4) passos de leitura lenta marcados e fora das medianas "sem lentas"; (5) veredito opcional (so comando perdido/recusado); (6) painel de andamento e GRAFICOS (por etapa, histograma, cascata, mapa de calor, comparacao com .json anterior); (7) IMPORTAR DBs (.csv/.xlsx do TIA; avisa arquivo identico); (8) degrau de pior caso opcional; (9) relatorio com navegador e PLC separados. Fluxo do Node-RED igual (v3.19). Provado so com servidor simulado (tests/e2e/registro_tempos_chaves.js, 18 testes).
+v1.64 (substituido): MEDIDOR 1.10.247 (03_front_operacao e 06_front_desenvolvimento): (1) RETIRADO o menu hamburguer; o medidor nao carrega mais menu_dev_v0.3.js nem catalogo_ferramentas.js (arquivo unico, autocontido); as ferramentas abrem pelo index.html. (2) ESCONDIDO o botao "Patamar no PLC" (a rota /api/patamar/ e o FB108 ainda nao estao em producao; o codigo continua, PATAMAR_PLC_VISIVEL=false). Troca no PC BT2: so copiar o HTML (NAO mexe em PLC nem Node-RED); guarde o medidor atual como backup. Nao copie mais menu_dev_v0.3.js. Provado so com PLC simulado; abrir o card Patamar no PC e rodar um Patamar real depende da bancada.
+v1.63 (substituido): MEDIDOR 1.10.246 ...
+====================================================================
+v1.63: MEDIDOR 1.10.246 (03_front_operacao e 06_front_desenvolvimento): RETIRADO o botao "Teste de chaves" do card Patamar (janela Rapido/Completo/Validacao/Ensaio reduzido/Personalizado). Motivo: era ferramenta de bancada que comanda chaves reais dentro do HTML de producao; a medicao de tempo agora e do registro_tempos_chaves (notebook). O Patamar Guiado, o Patamar no PLC e o comando em lote NAO mudaram. Para trocar no PC BT2: copie o HTML novo (so arquivo; NAO mexe em PLC nem Node-RED) e guarde antes o medidor atual como backup. Provado so com PLC simulado (testes do Patamar 79/79 + build igual ao codigo-fonte); abrir o card Patamar e rodar um Patamar real depende da bancada.
+v1.62 (substituido): registro_tempos_chaves_v0.8 ...
+====================================================================
+v1.62: registro_tempos_chaves_v0.8.html: (1) Teste de Patamar com 8 MODELOS de gerador (40, 75, 125, 200, 315, 400, 450, 500 kVA, Tabela de potencia 60 Hz) e patamares 30/50/100/107 %; (2) botao "Gerar relatorio tecnico" = arquivo .html simples (chave a chave + Patamar), abre no navegador e imprime em PDF; (3) instrucoes da secao 4 (colar as tabelas do TIA e Montar tabela e opcional; entra sozinho no .json e no relatorio). Fluxo do Node-RED igual (v3.19).
+v1.61 (substituido): registro_tempos_chaves_v0.7.html = TESTE NOVO: chave a chave so das chaves HABILITADAS (a desabilitada e as inexistentes sao puladas), Ligar banco antes/desligar no fim, pausa 200 ms e janela 5 s, e teste de DEGRAUS de gerador (patamares em % do kW a 100 %). Analise da 1a medicao em 05_documentos\analise_registro_tempos_2026-12-09.md. O fluxo do Node-RED e o mesmo (v3.19).
+v1.60 (substituido): HTML registro_tempos_chaves_v0.6.html (a v0.5 mostrava "v0.2" no titulo da tela; so o rotulo, a logica era a mesma). Plano de numeracao v7.8 (blocos do ET200 em uso). Resto igual a v1.59.
+v1.59 (substituido): ET200 - 18_tempo_etapas v0.7: fb4_tempoEt200_v0.7.scl e fb5_tempoEt200Banco_v0.7.scl (numero no nome; blocos "fb4_tempoEt200" e "fb5_tempoEt200Banco"). O FB4 agora COPIA os arrays para locais antes de chamar o FB5 (o TIA deu "Invalid parameter assignment"). Instancia db42i_tempoEt200_v0.1.db (DB42, confirmar livre). Ordem: 1) fb5, 2) fb4, 3) db42i, 4) chamada. DBs reais do ET200 (db40i, db41i) em plc_et200\PLC_ET200\ e a tabela de nomes em 05_documentos\et200_blocos_e_dbs_do_projeto_v0.1.md. WT do ET200 agora usam db42i_tempoEt200 e db41i_bancosEt200.
+v1.58 (substituido): blocos de tempo v0.6 em 18_tempo_etapas. ET200: fb_tempoEt200Banco trocou UDInt por DInt (o TIA do ET200 deu "Data type UDInt is unknown"). IMPORTE NO ET200 NESTA ORDEM: 1) fb_tempoEt200Banco (FB5), 2) fb_tempoEt200 (FB4). FB109 do 1515 igual. WT v0.6 iguais (CRLF).
+v1.57 (substituido): os WT de 18_tempo_etapas agora sao v0.5, com fim de linha do Windows (CRLF); os v0.4 colavam errado no TIA (tudo numa linha so). Nomes e blocos iguais aos v0.4.
+v1.56 (substituido): NOMES REAIS dos DBs de tempo: db3020_tempoEtapas (BC56) e db3120_tempoEtapas (BC400). WT novos em 18_tempo_etapas\wt_tempo_*_v0.4.txt (os v0.3 usavam nome errado). HTML novo: registro_tempos_chaves_v0.5.html (reconhece esses nomes; o v0.4 NAO reconhece). Blocos FB iguais.
+v1.55 (substituido): SO o plano de numeracao muda (05_documentos\plano_numeracao_blocos_plc_v7.7.xlsx: FB109, DB3020 e DB3120 registrados). Nenhum fluxo JSON e nenhum HTML mudou em relacao a v1.54.
+v1.54 (substituido): BLOCOS DE TEMPO v0.3 em 18_tempo_etapas: SEM UDT (so os FBs; cada estatistica virou um array nMed/ultMs/minMs/maxMs/somaMs[chave,acao,trecho]). Apague do TIA os blocos v0.1/v0.2 e o udt_tempoStat antes de importar.
+v1.53 (substituido): BLOCOS DE TEMPO v0.2 em 18_tempo_etapas (UDT primeiro; os campos do UDT agora sao nMed/ultMs/minMs/maxMs/somaMs porque MIN e MAX sao palavras do SCL e o TIA recusou a v0.1; CicloMaxMs agora vem de uma variavel estatica). Apague os blocos v0.1 do TIA antes de importar.
+NOVO v1.52/v1.53 (08/12/2026) - REGISTRO DE TEMPOS DAS CHAVES (BC56 e BC400): so registra o tempo de cada etapa, sem analisar falha e sem alarme.
+ - HTML: 06_front_desenvolvimento\registro_tempos_chaves_v0.4.html. Copie com os outros da pasta html do Node-RED; ele aparece sozinho no MESMO index.html (grupo Desenvolvimento) porque o catalogo_ferramentas.js do pacote foi gerado com ele.
+ - Mede: comando aceito, 1515 mostra o comando (cbLigar), retorno confirmado (ligada). A "Fonte do retorno" (Ligada provisorio / Contato NA) vai em cada linha: so o contato NA da contatora, depois da reforma, da o tempo REAL da chave. Carga DESACOPLADA. Nao mexe em fluxo nem em PLC.
+ - Tempos de dentro do 1515 e do ET200 (trecho 1515 -> ET200): 18_tempo_etapas\ (blocos RASCUNHO, so leitura, nao compilados; LEIA-ME.md dentro). MUDA PLC: so com backup do TIA e do PLC e OK do Reginaldo. Depois cole as tabelas (wt_tempo_*) na secao 4 do HTML.
+ - Provado so em servidor e modelo simulados (tests/e2e/registro_tempos_chaves.js 5/5; tests/fb/tempo_etapas.test.js 5/5).
+
+O QUE MUDOU (teste de Patamar de 02/12: "Ligar banco" dava 504 depois do clique, com seletora Auto e ComOk TRUE)
+ - Causa provavel: o Ligar banco escrevia cbBanco.ligar UMA vez; a 1a escrita perde o bit em ~7 % das vezes (visto nas chaves) e a rota do banco nao reescrevia.
+   Resultado: 504 "PLC nao manteve" + quarentena de 10 s (o clique seguinte tomava 503, ~15 s para voltar).
+ - Correcao: Os 4 fluxos agora no MESMO numero v3.19 (BC56, BC400, BC550, BC595): Ligar/Desligar banco REESCREVE como as chaves (800 ms, ate 2 vezes) e NAO entra em quarentena. A mensagem do 504 agora aponta SeletoraAuto/ComOk.
+ - Capacidade/limite/degrau SAIU do fluxo (decisao do Reginaldo): fica nos FBs do PLC; o fluxo so escreve e confere. 
+ - Nomes: TODOS os arquivos do pacote em minusculas (zip entrega_implantacao_bt2_v1.51.zip, leia-me_primeiro.txt, documentos); versao sempre no fim (_vX.Y); watch tables wt_diagCb_BC56_v0.1.txt / wt_diagCb_BC400_v0.1.txt. Os JSON de fluxo tem o nome do repositorio (chaves-56-api-v3.19.json).
+ - Geradores novos: 17_geradores/gerar_banco_reescreve_v0.1.py e gerar_unifica_versao_v0.1.py.
+ - NOVO: kit de diagnostico da perda de ~7 % do 1o envio de um bit, em 07_diagnostico\diag_perda_bit\ . Roda no PC BT2 (a bancada): banco sem uso, carga DESACOPLADA, gerador virtual. UM arquivo: diag-perda-bit-todas-v0.9.json (4 abas; so a 1a ativa. MODO AUTOMATICO: a pagina desativa a aba e ativa a proxima sozinha e inicia; so acompanhar). Pagina com TRACE ao vivo: http://localhost:1880/api/diag/perda-bit/<variante>/pagina . Leia diag_perda_bit_roteiro_v0.9.md. Precisa do db3999_diagBit no 1515 (backup antes). Os fluxos de chaves continuam v3.19.
+
+MEDIDOR 1.10.245 (03/12/2026): Teste de chaves ganhou o preset "Ensaio reduzido" (03_front_operacao e 06_front_desenvolvimento).
+ - Escolha o MODELO na lista (a mesma da Tabela de potencia, so os que cabem nos bancos marcados; estrela = pior caso, mais chaves; modelo de 366 kW a 107 % usa ~23 chaves com BC56+BC400).
+ - Patamares 30/50/100/107 %, segundos por patamar (padrao 5), degrau max. (% do kW a 100 %, padrao 30 % PROVISORIO) e tolerancia em kW.
+ - Avanco AUTOMATICO ou MANUAL (botao "Aplicar patamar" libera cada patamar; no fim, um ultimo clique desliga tudo de uma vez). Para na primeira falha e abre tudo.
+ - O relatorio (.md/.json) traz por patamar: alvo, plano, retorno, erro, sub-degraus e o veredito "REDUZIDO: APROVADO". Carga DESACOPLADA.
+ - Calculo proprio do teste: nao comanda o Patamar Guiado. Provado so com PLC simulado (6 testes zz_ensaio_reduzido).
+
+ENSAIO REDUZIDO 1.10.245: o plano de chaves foi refeito (teste de 03/12: a 100 % deu +11 kW; agora fica em poucos kW) e a tolerancia padrao e 3 kW (campo "Tolerancia +- kW", ajustavel). Se a tolerancia ainda for estreita, o resultado fica "fora da tolerancia" mas a COMUTACAO continua sendo conferida (coluna cb/retorno).
+
+MEDIDOR 1.10.245: no fim do Teste de chaves o painel do meio vira um AVISO GRANDE (verde TESTE CONCLUIDO / ambar INTERROMPIDO / vermelho COM FALHA) com passos, falhas e o veredito; antes ficava parado em "passo 3 de ~3".
+
+MEDIDOR 1.10.245: o Ensaio reduzido nao PULA mais patamar. Teste de 03/12 (modelo 9 kW): 50 % caia nas mesmas chaves de 30 % e nada era comandado. Agora o plano TROCA chaves (desliga as que saem, depois liga as novas); a previa mostra "TROCA" e avisa se restar patamar igual ao anterior.
+
+DECISAO TECNICA (Reginaldo, 03/12/2026): ver 05_documentos/decisao_tecnica_chaves_2026-12-03_v0.2.md. Aplicada aos 4 bancos: chaves-56-api-v3.19, chaves-400-api-v3.19, chaves-550-api-v3.19, chaves-595-api-v3.19 (Ligar banco reescreve e nao entra em quarentena; capacidade/limite/degrau fora do fluxo, ficam nos FBs).
+
+O QUE IMPORTAR (uma aba por vez, backup antes, carga DESACOPLADA): chaves-56-api-v3.19 e chaves-400-api-v3.19 (BC550 e BC595: chaves-550-api-v3.19 e chaves-595-api-v3.19). NAO importe patamar-plc-api (precisa do FB108 compilado).
+ Antes de importar, apague a aba antiga do mesmo banco para nao ficar duas.
+
+SE O LIGAR BANCO AINDA FALHAR: anote o horario exato e mande um wt com LigarBanco, SeletoraAuto, ComOk e seq do DB do FB101 + snapshot dos DBs ate 10 s depois do clique.
+ Se o fluxo mostrar "reescrita" no log (/api/logs) e ainda assim 504, quem zerou o bit foi o PLC (FB101): ai e programa, nao fluxo.
+
+HONESTIDADE: provado so com PLC SIMULADO que perde escritas de proposito (10 testes zz_banco_reescreve: 1 perda -> 200; 3 perdas -> 504 sem quarentena; sem perda -> 1 escrita; sem no de capacidade).
+ NAO provado: PLC real. A hipotese "escrita perdida" explica o sintoma mas so a bancada confirma.
+Regras do projeto: backup antes (TIA e Node-RED exportado), OK explicito do Reginaldo, PLC e Node-RED mudam juntos. NADA foi instalado no PC, no PLC nem no DSE a partir desta sessao.
+
+
+NOVIDADE v1.51: diagnostico v0.9 - histograma da pagina redesenhado (sem texto sobre as barras). Mesma logica da v0.8 (tela compacta; abas real conferem o contator Ligada). Serve para testar com o PLCSIM. Importe SO diag-perda-bit-todas-v0.9.json (07_diagnostico/diag_perda_bit/).
