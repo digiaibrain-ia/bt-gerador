@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.262",d:"12/12/2026",i:[
+    'CONFERÊNCIA DO CÁLCULO: o tempo ("11 s") continuava aumentando depois que a revalidação do catálogo terminava; agora para no instante em que acaba.'
+  ]},
   {v:"1.10.261",d:"11/12/2026",i:[
     'DETALHES DO PATAMAR: em Salvamento "Por patamar" os chips mostram "Operador: não se aplica" e "Salvamento: por patamar" (verdes), porque o Patamar liga sozinho nesse modo; antes mostravam um ✗ vermelho que contradizia o "Patamar: On" do card. Retirado o bloco repetido da 1.10.260 (a regra que desliga o Patamar sem Operador/Salvamento ja existia).',
     'MODO: saiu a secao "Modo do Node-RED (PLC)" (o seletor Manual/Automatico fica escondido, a logica continua); "Perguntar ao final" ficou so com o titulo e o icone i; "Impressao automatica" ficou so com as duas caixas (a pasta e a do Registro).',

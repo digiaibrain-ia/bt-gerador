@@ -384,7 +384,7 @@
       CF.quiet=false;CF.kw=0;CF.st={};
       MEM.push({quando:new Date().toISOString(),modelo:'CATÁLOGO ('+A.n+' modelos)',kw100:0,modo:'catalogo',passos:0,ok:A.ok,nao:0,avisos:A.probs.filter(x=>x.nivel==='aviso').length,erros:A.probs.filter(x=>x.nivel==='erro').length,
         completo:true,resultado:A.probs.length?'COM PROBLEMAS':'OK',semKw:A.semKw,problemas:A.probs.slice(0,500)});
-      salvaMem();CF.fim=true;A.feito=true;ultA='';desenha();confPinta();
+      salvaMem();CF.fim=true;A.feito=true;A.fim=Date.now();ultA='';desenha();confPinta();
     };
     ultA='';desenha();confPinta();setTimeout(lote,0);
   }
@@ -431,7 +431,7 @@
     const A=CF.auto;if(!A)return cab;
     if(!A.feito)return cab+'<div class="gd-cf-card"><b>Modelo '+Math.min(A.i+1,A.n)+' de '+A.n+'</b><div class="gd-cf-bar"><i style="width:'+Math.round(100*A.i/A.n)+'%"></i></div></div>'+cfFooter();
     const pr=A.probs.map(x=>'<tr><td>'+esc(x.modelo)+'</td><td>'+fmtKw(x.kw100)+' kW</td><td>'+cfNivelChip(x.nivel,x.nota)+'</td></tr>').join('');
-    return cab+'<div class="gd-cf-card"><b>'+A.ok+'</b> sem problema'+(A.probs.length?' · <b>'+A.probs.length+'</b> com problema':'')+(A.semKw?' · '+A.semKw+' sem kW':'')+' · '+Math.round((Date.now()-A.ini)/100)/10+' s'+
+    return cab+'<div class="gd-cf-card"><b>'+A.ok+'</b> sem problema'+(A.probs.length?' · <b>'+A.probs.length+'</b> com problema':'')+(A.semKw?' · '+A.semKw+' sem kW':'')+' · '+Math.round(((A.fim||Date.now())-A.ini)/100)/10+' s'+
       (A.probs.length?'<div class="gd-cf-sc"><table class="gd-cf-tb"><tbody>'+pr+'</tbody></table></div>':'')+'</div>'+cfFooter('<button type="button" data-gd="cfExp" aria-haspopup="menu">Exportar ▾</button>');
   }
   /** Escreve o diálogo 🔍 Conferência (só se estiver aberto; não atrapalha quem digita a observação). */
