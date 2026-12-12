@@ -1,0 +1,29 @@
+TYPE "udt_diagCbEvento"
+TITLE = udt_diagCbEvento v0.1
+VERSION : 0.1
+////====================================
+//// udt_diagCbEvento v0.1 (01/12/2026) - RASCUNHO, nao compilado no TIA, nao testado no PLC.
+//// O QUE E   : um registro do diagnostico "quem derrubou o CbLigar?" (fb102_diagCb). Uma linha = uma QUEDA de CbLigar[chave] observada pelo 1515.
+//// COMO LER  : tipo 2 = queda INTERNA (o proprio programa do 1515 zerou durante o ciclo: ver "motivo");
+////             tipo 3 = queda EXTERNA (o bit mudou ENTRE dois ciclos: escrita de fora, Node-RED/outro cliente S7, ou o comando de desligar do operador).
+//// motivo    : 1 banco desligado (LigarBanco FALSE) | 2 seletora fora de Auto/sem comunicacao | 3 chave desabilitada | 4 falha de retorno/contator colado
+////             5 troca de chaveSel (FB100) | 0 queda interna NAO identificada (outra logica) | 100 queda externa.
+//// hora      : hora do sistema em UTC (RD_SYS_T) - a mesma base dos horarios ISO ...Z do Node-RED e do medidor.
+////=====================================
+   STRUCT
+      n : UDInt;   // numero do evento (1,2,3...); 0 = posicao vazia
+      ciclo : UDInt;   // contador de ciclos do OB1 desde o STOP->RUN
+      hora : DTL;   // UTC
+      chave : Int;   // 1..16
+      tipo : Int;   // 2 = queda interna | 3 = queda externa
+      motivo : Int;   // ver acima
+      ligarBanco : Bool;   // fotografia no momento da queda
+      seletoraAuto : Bool;
+      comOk : Bool;
+      habilitada : Bool;   // da chave
+      falhaRetorno : Bool;   // da chave
+      contatorColado : Bool;   // da chave
+      sbLigada : Bool;   // feedback da chave
+      chaveSel : UInt;
+   END_STRUCT;
+END_TYPE

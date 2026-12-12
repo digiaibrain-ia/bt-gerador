@@ -1,0 +1,166 @@
+FUNCTION_BLOCK "fb102_diagCb"
+TITLE = fb102_diagCb v0.2 (FB102)
+VERSION : 0.2
+////====================================
+//// fb102_diagCb (FB102) - DIAGNOSTICO "quem derrubou o CbLigar?"
+//// VERSAO    : 0.2 (02/12/2026) - A LISTA GUARDA SO QUEDAS INTERNAS (tipo 2). Na v0.1 todo "desligar" legitimo (queda externa) enchia a lista de 64 posicoes e apagava o evento que interessa;
+////             agora as quedas externas so entram nos CONTADORES (nQuedaExterna, QuedasExternas). Nada mais mudou. v0.1 (01/12/2026) - RASCUNHO, nao compilado no TIA, nao testado no PLC. SOMENTE LEITURA dos sinais do banco: nunca escreve em CbLigar,
+////             LigarBanco, Habilitada nem em nenhum sinal de comando. Nao muda a logica do FB100/FB101. Pode ser removido sem efeito no resto.
+//// PARA QUE SERVE (leigo): na bancada, uns 14 % dos comandos de chave nao "pegam" na primeira escrita do Node-RED (a reescrita pega). Este bloco responde:
+////             o bit chegou ao PLC e foi DERRUBADO (por quem?) ou nem chegou? Fica no 1515 e guarda contadores e uma lista dos ultimos 64 eventos de queda.
+//// COMO FUNCIONA (tecnico): o MESMO bloco e chamado DUAS vezes por ciclo no OB1, na mesma instancia:
+////             Depois = FALSE  no INICIO do ciclo (antes do fb101/fb100)  -> compara com o valor visto no fim do ciclo anterior:
+////                          subiu = escrita de fora chegou (nSubidas); caiu = mudou ENTRE ciclos = queda EXTERNA (nQuedaExterna, evento tipo 3).
+////             Depois = TRUE   no FIM do ciclo (depois do fb101 e do fb100) -> compara com o valor do inicio do mesmo ciclo:
+////                          caiu = o PROPRIO programa zerou = queda INTERNA (nQuedaInterna, evento tipo 2, com o motivo provavel).
+////             Leitura do resultado (comparando com o log do Node-RED, que traz "reescritas=N" e horario UTC):
+////               * o comando foi reescrito e o 1515 viu SO UMA subida  => a primeira escrita nao chegou (perdida antes do PLC);
+////               * viu subida + queda INTERNA                           => o programa do 1515 derrubou (ver motivo);
+////               * viu subida + queda EXTERNA sem comando de desligar   => alguem de fora escreveu FALSE (Node-RED/S7) no meio.
+//// COMO USAR : 1) backup do projeto TIA e do PLC ANTES (regra do projeto); 2) importar udt e este FB; 3) criar as instancias db3010i_BC56_DiagCb e
+////             db3110i_BC400_DiagCb; 4) inserir as DUAS chamadas por banco no OB1 (ANTES no inicio do OB1; DEPOIS na Network 6, apos o FC100; arquivo chamadas_diagCb_v0.1.scl); 5) antes do teste, em tabela de observacao
+////             escrever TRUE em "<instancia>".zera (o bloco volta a FALSE sozinho e limpa contadores e lista); 6) depois do teste ler contadores e lista.
+//// LIMITES   : so ve o que dura pelo menos um ciclo do OB1 (pulso mais curto passa despercebido); nao diz QUEM escreveu de fora, so que veio de fora
+////             (para o autor, usar o Trace do TIA); a lista guarda os ULTIMOS 64 eventos e, no teste Rapido, cada "desligar" tambem e queda externa:
+////             compare com os horarios do log do Node-RED.
+//// MOTIVO (queda interna, ordem de decisao): 2 seletora fora de Auto/sem comunicacao | 1 LigarBanco FALSE | 3 chave desabilitada | 4 falha de retorno/contator
+////             colado | 5 troca de chaveSel | 0 nao identificada.
+////=====================================
+   VAR_INPUT
+      Depois : Bool;   // FALSE = chamada ANTES do fb101/fb100 no OB1 ; TRUE = chamada DEPOIS do fb101 e do fb100
+      LigarBanco : Bool;   // <db do banco>.cbBanco.ligar
+      SeletoraAuto : Bool;   // <db do banco>.sbBanco.seletoraAuto
+      ComOk : Bool;   // <db do banco>.sbBanco.comEt200Ok
+      ChaveSel : UInt;   // <db do banco>.setup.chaveSel
+   END_VAR
+   VAR_OUTPUT
+      QuedasInternas : UDInt;   // total de quedas internas desde o ultimo "zera"
+      QuedasExternas : UDInt;   // total de quedas externas desde o ultimo "zera"
+   END_VAR
+   VAR_IN_OUT
+      CbLigar : Array[1..16] of Bool;   // <db do banco>.cb.ligar - SO LEITURA aqui
+      SbLigada : Array[1..16] of Bool;   // <db do banco>.sb.ligada - so leitura
+      Habilitada : Array[1..16] of Bool;   // <db do banco>.setup.habilitada - so leitura
+      FalhaRetorno : Array[1..16] of Bool;   // <db do banco>.sbRet.falhaRetorno - so leitura
+      ContatorColado : Array[1..16] of Bool;   // <db do banco>.sbRet.contatorColado - so leitura
+   END_VAR
+   VAR
+      zera : Bool;   // escreva TRUE (tabela de observacao) para limpar; volta a FALSE sozinho
+      iniciado : Bool;   // FALSE ate o fim do primeiro ciclo (evita evento falso depois de STOP->RUN)
+      ciclo : UDInt;   // ciclos do OB1 vistos
+      seq : UDInt;   // numero do ultimo evento gravado
+      prox : Int;   // proxima posicao da lista (0..63)
+      chaveSelAnt : UInt;
+      preAtual : Array[1..16] of Bool;   // valor visto no INICIO do ciclo
+      posAnt : Array[1..16] of Bool;   // valor visto no FIM do ciclo anterior
+      nSubidas : Array[1..16] of UDInt;   // subidas vindas de fora (escrita chegou)
+      nQuedaInterna : Array[1..16] of UDInt;
+      nQuedaExterna : Array[1..16] of UDInt;
+      lista : Array[0..63] of "udt_diagCbEvento";   // ultimos 64 eventos de queda
+   END_VAR
+   VAR_TEMP
+      i : Int;
+      k : Int;
+      tipo : Int;
+      motivo : Int;
+      ret : Int;
+      agora : DTL;
+   END_VAR
+
+BEGIN
+   REGION "0) Limpar (escrever TRUE em zera)"
+      IF #zera THEN
+         FOR #i := 1 TO 16 DO
+            #nSubidas[#i] := 0;
+            #nQuedaInterna[#i] := 0;
+            #nQuedaExterna[#i] := 0;
+         END_FOR;
+         FOR #k := 0 TO 63 DO
+            #lista[#k].n := 0;
+         END_FOR;
+         #QuedasInternas := 0;
+         #QuedasExternas := 0;
+         #seq := 0;
+         #prox := 0;
+         #zera := FALSE;
+      END_IF;
+   END_REGION
+
+   REGION "1) Observar as 16 chaves"
+      IF NOT #Depois THEN
+         #ciclo := #ciclo + 1;   // 1 vez por ciclo (na chamada do inicio)
+      END_IF;
+
+      FOR #i := 1 TO 16 DO
+         #tipo := 0;
+         #motivo := 0;
+
+         IF NOT #Depois THEN
+            // INICIO do ciclo: mudou desde o fim do ciclo anterior? Entao veio de fora do programa.
+            IF #iniciado AND (#CbLigar[#i] <> #posAnt[#i]) THEN
+               IF #CbLigar[#i] THEN
+                  #nSubidas[#i] := #nSubidas[#i] + 1;   // a escrita de fora chegou
+               ELSE
+                  #nQuedaExterna[#i] := #nQuedaExterna[#i] + 1;
+                  #QuedasExternas := #QuedasExternas + 1;
+                  #tipo := 3;
+                  #motivo := 100;
+               END_IF;
+            END_IF;
+            #preAtual[#i] := #CbLigar[#i];
+         ELSE
+            // FIM do ciclo: o programa derrubou um bit que estava ligado no inicio?
+            IF #iniciado AND #preAtual[#i] AND NOT #CbLigar[#i] THEN
+               #nQuedaInterna[#i] := #nQuedaInterna[#i] + 1;
+               #QuedasInternas := #QuedasInternas + 1;
+               #tipo := 2;
+               IF NOT #LigarBanco THEN
+                  IF NOT #SeletoraAuto THEN
+                     #motivo := 2;   // seletora fora de Auto ou sem comunicacao
+                  ELSE
+                     #motivo := 1;   // banco desligado
+                  END_IF;
+               ELSIF NOT #Habilitada[#i] THEN
+                  #motivo := 3;
+               ELSIF #FalhaRetorno[#i] OR #ContatorColado[#i] THEN
+                  #motivo := 4;
+               ELSIF #ChaveSel <> #chaveSelAnt THEN
+                  #motivo := 5;
+               ELSE
+                  #motivo := 0;   // nao identificada: outra logica do 1515
+               END_IF;
+            END_IF;
+            #posAnt[#i] := #CbLigar[#i];
+         END_IF;
+
+         // grava o evento de queda INTERNA na lista circular (v0.2)
+         IF #tipo = 2 THEN   // v0.2: so queda INTERNA vai para a lista (a externa so conta)
+            #ret := RD_SYS_T(OUT => #agora);   // hora UTC; se der erro fica a ultima hora lida
+            #seq := #seq + 1;
+            #lista[#prox].n := #seq;
+            #lista[#prox].ciclo := #ciclo;
+            #lista[#prox].hora := #agora;
+            #lista[#prox].chave := #i;
+            #lista[#prox].tipo := #tipo;
+            #lista[#prox].motivo := #motivo;
+            #lista[#prox].ligarBanco := #LigarBanco;
+            #lista[#prox].seletoraAuto := #SeletoraAuto;
+            #lista[#prox].comOk := #ComOk;
+            #lista[#prox].habilitada := #Habilitada[#i];
+            #lista[#prox].falhaRetorno := #FalhaRetorno[#i];
+            #lista[#prox].contatorColado := #ContatorColado[#i];
+            #lista[#prox].sbLigada := #SbLigada[#i];
+            #lista[#prox].chaveSel := #ChaveSel;
+            #prox := #prox + 1;
+            IF #prox > 63 THEN
+               #prox := 0;
+            END_IF;
+         END_IF;
+      END_FOR;
+
+      IF #Depois THEN
+         #chaveSelAnt := #ChaveSel;
+         #iniciado := TRUE;   // so depois do primeiro ciclo completo comeca a comparar
+      END_IF;
+   END_REGION
+END_FUNCTION_BLOCK

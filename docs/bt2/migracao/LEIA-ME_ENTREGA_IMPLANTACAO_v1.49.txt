@@ -1,0 +1,35 @@
+PACOTE DE IMPLANTACAO BT2 v1.49 (03/12/2026) - SUBSTITUI o v1.48
+====================================================================
+O QUE MUDOU (teste de Patamar de 02/12: "Ligar banco" dava 504 depois do clique, com seletora Auto e ComOk TRUE)
+ - Causa provavel: o Ligar banco escrevia cbBanco.ligar UMA vez; a 1a escrita perde o bit em ~7 % das vezes (visto nas chaves) e a rota do banco nao reescrevia.
+   Resultado: 504 "PLC nao manteve" + quarentena de 10 s (o clique seguinte tomava 503, ~15 s para voltar).
+ - Correcao: Os 4 fluxos agora no MESMO numero v3.19 (BC56, BC400, BC550, BC595): Ligar/Desligar banco REESCREVE como as chaves (800 ms, ate 2 vezes) e NAO entra em quarentena. A mensagem do 504 agora aponta SeletoraAuto/ComOk.
+ - Capacidade/limite/degrau SAIU do fluxo (decisao do Reginaldo): fica nos FBs do PLC; o fluxo so escreve e confere. 
+ - Nomes: TODOS os arquivos do pacote em minusculas (zip entrega_implantacao_bt2_v1.49.zip, leia-me_primeiro.txt, documentos); versao sempre no fim (_vX.Y); watch tables wt_diagCb_BC56_v0.1.txt / wt_diagCb_BC400_v0.1.txt. Os JSON de fluxo tem o nome do repositorio (chaves-56-api-v3.19.json).
+ - Geradores novos: 17_geradores/gerar_banco_reescreve_v0.1.py e gerar_unifica_versao_v0.1.py.
+ - NOVO: kit de diagnostico da perda de ~7 % do 1o envio de um bit, em 07_diagnostico\diag_perda_bit\ . Roda no PC BT2 (a bancada): banco sem uso, carga DESACOPLADA, gerador virtual. UM arquivo: diag-perda-bit-todas-v0.7.json (4 abas; so a 1a ativa. MODO AUTOMATICO: a pagina desativa a aba e ativa a proxima sozinha e inicia; so acompanhar). Pagina com TRACE ao vivo: http://localhost:1880/api/diag/perda-bit/<variante>/pagina . Leia diag_perda_bit_roteiro_v0.7.md. Precisa do db3999_diagBit no 1515 (backup antes). Os fluxos de chaves continuam v3.19.
+
+MEDIDOR 1.10.245 (03/12/2026): Teste de chaves ganhou o preset "Ensaio reduzido" (03_front_operacao e 06_front_desenvolvimento).
+ - Escolha o MODELO na lista (a mesma da Tabela de potencia, so os que cabem nos bancos marcados; estrela = pior caso, mais chaves; modelo de 366 kW a 107 % usa ~23 chaves com BC56+BC400).
+ - Patamares 30/50/100/107 %, segundos por patamar (padrao 5), degrau max. (% do kW a 100 %, padrao 30 % PROVISORIO) e tolerancia em kW.
+ - Avanco AUTOMATICO ou MANUAL (botao "Aplicar patamar" libera cada patamar; no fim, um ultimo clique desliga tudo de uma vez). Para na primeira falha e abre tudo.
+ - O relatorio (.md/.json) traz por patamar: alvo, plano, retorno, erro, sub-degraus e o veredito "REDUZIDO: APROVADO". Carga DESACOPLADA.
+ - Calculo proprio do teste: nao comanda o Patamar Guiado. Provado so com PLC simulado (6 testes zz_ensaio_reduzido).
+
+ENSAIO REDUZIDO 1.10.245: o plano de chaves foi refeito (teste de 03/12: a 100 % deu +11 kW; agora fica em poucos kW) e a tolerancia padrao e 3 kW (campo "Tolerancia +- kW", ajustavel). Se a tolerancia ainda for estreita, o resultado fica "fora da tolerancia" mas a COMUTACAO continua sendo conferida (coluna cb/retorno).
+
+MEDIDOR 1.10.245: no fim do Teste de chaves o painel do meio vira um AVISO GRANDE (verde TESTE CONCLUIDO / ambar INTERROMPIDO / vermelho COM FALHA) com passos, falhas e o veredito; antes ficava parado em "passo 3 de ~3".
+
+MEDIDOR 1.10.245: o Ensaio reduzido nao PULA mais patamar. Teste de 03/12 (modelo 9 kW): 50 % caia nas mesmas chaves de 30 % e nada era comandado. Agora o plano TROCA chaves (desliga as que saem, depois liga as novas); a previa mostra "TROCA" e avisa se restar patamar igual ao anterior.
+
+DECISAO TECNICA (Reginaldo, 03/12/2026): ver 05_documentos/decisao_tecnica_chaves_2026-12-03_v0.2.md. Aplicada aos 4 bancos: chaves-56-api-v3.19, chaves-400-api-v3.19, chaves-550-api-v3.19, chaves-595-api-v3.19 (Ligar banco reescreve e nao entra em quarentena; capacidade/limite/degrau fora do fluxo, ficam nos FBs).
+
+O QUE IMPORTAR (uma aba por vez, backup antes, carga DESACOPLADA): chaves-56-api-v3.19 e chaves-400-api-v3.19 (BC550 e BC595: chaves-550-api-v3.19 e chaves-595-api-v3.19). NAO importe patamar-plc-api (precisa do FB108 compilado).
+ Antes de importar, apague a aba antiga do mesmo banco para nao ficar duas.
+
+SE O LIGAR BANCO AINDA FALHAR: anote o horario exato e mande um wt com LigarBanco, SeletoraAuto, ComOk e seq do DB do FB101 + snapshot dos DBs ate 10 s depois do clique.
+ Se o fluxo mostrar "reescrita" no log (/api/logs) e ainda assim 504, quem zerou o bit foi o PLC (FB101): ai e programa, nao fluxo.
+
+HONESTIDADE: provado so com PLC SIMULADO que perde escritas de proposito (10 testes zz_banco_reescreve: 1 perda -> 200; 3 perdas -> 504 sem quarentena; sem perda -> 1 escrita; sem no de capacidade).
+ NAO provado: PLC real. A hipotese "escrita perdida" explica o sintoma mas so a bancada confirma.
+Regras do projeto: backup antes (TIA e Node-RED exportado), OK explicito do Reginaldo, PLC e Node-RED mudam juntos. NADA foi instalado no PC, no PLC nem no DSE a partir desta sessao.

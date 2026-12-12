@@ -84,7 +84,7 @@
   #dlgGuiado[open]{display:flex;flex-direction:column;--w:780px;max-width:97vw;max-height:96vh;overflow:hidden;resize:both}   /* v1.9.88: sem a lista de chaves a janela é estreita */
   #dlgGuiado .jb{flex:1 1 auto;min-height:0;overflow:auto;padding:8px 12px 12px}
   .gd-pat{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px}
-  #dlgModo .jnota:is(#mdTipoNota,#mdSalvaNota,#mdGraNota,#mdOpNota,#aimpNota){display:none}   /* v1.10.120: os textos viraram o ícone i de cada título */
+  #dlgModo .jnota:is(#mdTipoNota,#mdSalvaNota,#mdGraNota,#mdOpNota,#mdPfNota,#aimpNota){display:none}   /* v1.10.120: os textos viraram o ícone i de cada título */
   #dlgModo h4 .ibub{position:relative;margin-left:6px}
   #bAplicaPat{background:#1f9d6a;border-color:#1f9d6a;color:#fff;font-weight:700}
   .gd-chip{border:1px solid #9aa6b5;border-radius:16px;background:#fff;color:inherit;padding:5px 14px;font:inherit;font-size:13px;cursor:pointer}
@@ -536,3 +536,11 @@
   .tools #bModo{font-size:11.5px}
   html[data-tema=escuro] .svbtn.re:not(:disabled){background:#2c2e33;color:#e8e8e4;border-color:#8d97a3}
 
+  /* v1.10.259: Detalhes do Patamar — chips na mesma linha; "Fonte do DSE" é indicador (chip), não botão */
+  #dlgPatDet .pd-chips{flex-wrap:wrap;gap:5px}
+  #dlgPatDet .pd-chips .enschip{font-size:11px;padding:2px 8px;white-space:nowrap}
+  #dlgPatDet .pd-fonte{cursor:pointer}
+  #dlgPatDet .pd-fonte:hover{filter:brightness(.95)}
+  /* v1.10.261: Habilitar/Desabilitar com a altura medida pelo operador (677 px); a lista rola dentro */
+  #dlgChHD[open]{display:flex;flex-direction:column;height:min(677px,96vh)}
+  #dlgChHD .jb{flex:1 1 auto;min-height:0;overflow:auto}

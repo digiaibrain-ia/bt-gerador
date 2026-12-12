@@ -47,6 +47,7 @@ function gerarPdf(opt){
   pg.t(X0,58,'Nº série:',9);pg.t(X0+46,58,DADOS.serie,10,true);
   pg.t(300,58,'Versão do teste:',9);pg.t(374,58,DADOS.versao,10,true);
   pg.t(620,58,'Data:',9);pg.t(646,58,dataTxt,10,true);
+  if(DADOS.pn||DADOS.ns){pg.t(X0,72,'PN:',9);pg.t(X0+22,72,DADOS.pn||'-',10,true);pg.t(300,72,'NS:',9);pg.t(322,72,DADOS.ns||'-',10,true)}   // v1.10.256: PN e NS (sem M e sem S) no relatório
 
   pg.t(X0,84,'DADOS DO EQUIPAMENTO',10,true);
   const cx=[36,146,326,516],cw=[110,180,190,130];

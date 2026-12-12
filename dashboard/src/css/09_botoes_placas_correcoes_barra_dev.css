@@ -153,3 +153,36 @@ dialog.modo-cons .jb.chpk>*:not(.consp){display:none!important}
   #opsBar.min{min-width:0;resize:none}
   /* v1.10.179: Visao do operador "Simples" nao mostra o card Patamar */
   body.opsimples #patCard{display:none!important}
+
+/* v1.10.249: card "Parâmetros do Patamar" (somente leitura) */
+.gd-fix{margin-top:8px;border:1px solid var(--bd,#d0d7de);border-radius:8px;padding:6px 10px}
+.gd-fix>summary{cursor:pointer;font-size:13px;font-weight:600}
+.gd-fix-tag{font-weight:500;font-size:11px;opacity:.7;margin-left:6px;border:1px solid currentColor;border-radius:10px;padding:0 7px}
+.gd-fix-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 14px;margin-top:6px}
+.gd-fix h5{margin:4px 0 2px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;opacity:.7}
+.gd-fix table{width:100%;border-collapse:collapse;font-size:12.5px}
+.gd-fix th{text-align:left;font-weight:400;opacity:.8;padding:2px 8px 2px 0;vertical-align:top}
+.gd-fix td{text-align:right;font-weight:600;padding:2px 0}
+
+/* v1.10.250: Conferência passo a passo do Patamar */
+.gd-cf-id{margin-top:10px;border:1px solid var(--bd,#d0d7de);border-radius:8px;padding:6px 10px}
+.gd-cf-id h4{margin:0 0 4px;font-size:13px}
+.gd-cf-top,.gd-cf-prog{font-size:12.5px;margin:4px 0}
+.gd-cf-card{border:1px solid var(--bd,#d0d7de);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px;display:grid;gap:3px}
+.gd-cf-card.er{border-color:#c0392b}
+.gd-cf-num{font-variant-numeric:tabular-nums}
+.gd-cf-r{display:inline-block;font-size:11.5px;font-weight:600;border:1px solid currentColor;border-radius:10px;padding:0 8px}
+.gd-cf-ok{color:#1a7f37}.gd-cf-av{color:#9a6700}.gd-cf-er{color:#c0392b}
+.gd-cf-bk{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:3px 0;font-size:12px}
+.gd-cf-ch{min-width:34px;text-align:center;border:1px dashed var(--bd,#8a949e);border-radius:5px;padding:1px 4px;opacity:.6;font-variant-numeric:tabular-nums}
+.gd-cf-ch.on{opacity:1;background:var(--bd,#d0d7de);border-style:solid;font-weight:600}
+.gd-cf-ch.lig{border:2px solid #1a7f37;opacity:1}
+.gd-cf-ch.des{border:2px solid #c0392b;opacity:1}
+.gd-cf-tb{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0}
+.gd-cf-tb th{text-align:left;font-weight:400;opacity:.75;padding:2px 6px}
+.gd-cf-tb td{padding:2px 6px;border-top:1px solid var(--bd,#d0d7de)}
+.gd-cf-bar{height:8px;background:var(--bd,#d0d7de);border-radius:4px;overflow:hidden}
+.gd-cf-bar i{display:block;height:100%;background:#1a7f37}
+/* v1.10.254: Conferência no diálogo próprio */
+#dlgConfPatCp .gd-cf-id{margin-top:0;border:0;padding:0}
+.gd-cf-sc{max-height:240px;overflow:auto;margin-top:6px}

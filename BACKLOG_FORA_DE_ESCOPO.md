@@ -215,3 +215,92 @@ Documentos (.md/.scl) foram limpos: IPs viraram [IP_1515], [IP_ET200], [IP_PC_BT
 - Nao e defeito de uma chave: o PLC demora mais de 2 s para confirmar de vez em quando (janela CONF_JANELA_MS = 2000 ms no fluxo chaves-56 v3.7). Aplicar manda varias chaves quase juntas; o fluxo serializa pela fila.
 - Ideias para depois (nada alterado): (1) escalonar o Aplicar (ex.: 300 ms entre chaves); (2) ajustar CONF_JANELA_MS com medicao; (3) reler o estado antes de repetir, para o medidor nao mostrar "nao consegui ligar" quando a chave na verdade ligou; (4) outras estrategias de atualizacao HTML x PLC.
 - Status: aberto. Decisao do Reginaldo: tratar com o tempo, depois da bancada.
+
+## (01/12/2026) Teste de bancada de 30/11 (1.10.223): faltou carga no 100 % e o Auto parou — ver docs/bt2/ensaio/ANALISE_TESTE_BANCADA_2026-11-30.md
+- **BK-PLC-04 (Alta):** reforca o BK-PLC-03 com numeros: 13 kW faltando no 100 % (BC400 ch.5 10 kW + BC56 ch.13 3 kW) por 504 em rajada do Escalonador (mediana 600 ms/comando, janela fixa de 2 s). Falta espacar as chaves e reconciliar apos 504.
+- **BK-FBV-01 (Alta):** depois de FALHA de confirmacao o FB mae nao reaplica nada ate rearma(); o 107 % e o 0 % ficaram sem comando automatico. Na etapa 0 % as chaves deveriam abrir mesmo em FALHA; e o "Rearmar" precisa ficar visivel.
+- **BK-VERS-01 (Media):** o PC roda HTML 1.10.223 e fluxos chaves-56 v3.7 / chaves-400 v3.6; o repositorio ja tem 1.10.231 e v3.13/v3.12. Antes de atualizar: backup, ordem do CLAUDE.md, PLC e Node-RED juntos.
+- Status: aberto. Nada alterado no PC, PLC ou Node-RED.
+
+## (01/12/2026) Inspecao Reversa do Patamar 1.10.234 (docs/bt2/reversa/_reversa_bugs/patamar-chaves)
+- **BK-LOTE-01 (Alta, seguranca operacional) = BUG-20261201-RH3K:** "Abrir TODAS", a parada por DSE sem resposta e o degrau de 0 % nao abrem chaves com comando em voo (guarda CH_PEND no clique); com o lote ficam ate 3 chaves ligadas por ate 6 s. REPRODUZIDO: `tests/integracao/fase4/zz_derruba_lote_em_voo.test.js` (todo). **01/12: CORRIGIDO no medidor 1.10.235 (aplicado no repositorio, veredito spec-correta aprovado, regressao verde em PLC simulado). Falta o teste de bancada (carga desacoplada) para fechar. Registro: `docs/bt2/reversa/_reversa_bugs/patamar-chaves/bugs/BUG-20261201-RH3K-*/`.**
+- **BK-LOTE-02 (Media) = BUG-20261201-BOGP:** novo Aplicar com grupo em voo pula chaves do novo plano em silencio (prova estatica; o duplo Aplicar aparece no log de 17/11).
+- **BK-FBV-02 (Media) = BUG-20261201-6427:** a estimativa de duracao do plano (0,7 s por grupo) ignora a janela real de ate 6 s; com PLC lento o FB mae declara FALHA com grupos em andamento.
+- **BK-LOTE-03 (Baixa) = BUG-20261201-OYRK:** um 404 do lote em um banco desliga o lote nos dois.
+- Status: abertos, nada corrigido, nada alterado no PC, PLC ou Node-RED. Correcao so com plano e OK do Reginaldo, em versao nova.
+
+## (01/12/2026) BK-S7-01 · Comandos de chave PERDIDOS em rajada (teste de bancada 1.10.236, teste_chaves_20261201_194443)
+- Achado: ~5 % dos comandos em rajada de 3 ou mais chaves nao chegam ao bit do PLC (504, a chave nao muda). Latencia ~0,6 s por comando e desenho do fluxo (fila + leitura de volta).
+- O que esta provado: o Node-RED real (v3.7) com PLC simulado perfeito faz 0 falhas e os mesmos tempos (experimento em `docs/bt2/ensaio/ANALISE_TESTE_CHAVES_2026-12-01.md`). A perda nao esta na logica do fluxo nem do HTML.
+- O que NAO esta provado (depende de bancada/TI): se a perda e do driver S7 do Node-RED, da rede ou do PLC. Nenhuma protecao do PLC disparou nos logs.
+- Proximo passo: rodar o teste "Rapido" da 1.10.237 (guarda diagnostico e repete a chave perdida). Candidato de correcao no fluxo: reescrever/reconciliar no timeout (so apos OK do Reginaldo).
+- Falso erro corrigido no teste: o modo Lote dava 404 porque o Node-RED do PC (v3.7/v3.6) nao tem `/lote`; a 1.10.237 detecta e pula. Importar fluxos v3.14/v3.13 remove o aviso.
+- ID: BK-S7-01 · gravidade: media (afeta Patamar em grupos; o HTML ja trata como incerto).
+
+### Atualizacao BK-S7-01 (01/12/2026, 2a rodada + leitura do log do Gerenciador)
+- O log DEV.OBS (12/11 a 01/12, 1016 comandos de chave/banco) mostra 38 respostas 504 = 3,7 %, em TODOS os dias, inclusive comando isolado e "ligar banco" sem nenhum outro comando em volta. Nao nasceu do teste novo nem da rajada: e cronico.
+- Em todos os casos o Node-RED NAO registrou erro de escrita (nenhum 500; a escrita do `s7 out` voltou sem erro): o PLC aceitou a escrita e o bit nao ficou. Nao ha ZERAR do vigia no periodo.
+- Hipoteses ainda abertas (precisam de TIA online / bancada): (a) escrita aceita e depois sobrescrita no 1515 por logica do FB100/FB101 (zera CbLigar por Habilitada, seletora, EnsaioAtivo, cGraca); (b) outro escritor no DB3000/3100. O diag do teste nao mostrou falha de retorno, contator colado, seletora fora de Auto nem queda de ET200.
+- Correcao no fluxo (nova versao, OK do Reginaldo em 01/12): REESCRITA do mesmo comando (ate 2 vezes, apos 800 ms) em chaves-56 v3.15, chaves-400 v3.14, chaves-550 v1.15, chaves-595 v1.15. Registra `reescritas` na resposta e no log. Se `reescritas>0` aparecer na bancada: escrita perdida no caminho (a reescrita resolve). Se continuar 504 mesmo com 2 reescritas: o PLC desfaz o bit (olhar FB100/FB101 no TIA, watch de CbLigar[n] e Habilitada[n]).
+
+## (02/12/2026) Patamar no PLC — fases 2 a 4 (ver docs/bt2/modulos/PATAMAR_NO_PLC_ESPECIFICACAO_v0.2.md)
+- BK-PAT-01 · Fluxo: rotas de pedido/resposta do Patamar (`/api/patamar/{56,400}`), 409 em `/ligar` e `/lote` com `ativo`; testes de integracao com PLC simulado. Gravidade media.
+- BK-PAT-02 · HTML: pedido unico, Plano x Aplicado x Confirmado, "Sugerir", clique de chave em Manual = editar `selecao` + Aplicar. Gravidade media.
+- BK-PAT-03 · PLCSIM: rodar A1..A11 contra o SCL compilado; conferir offsets do UDT e a posicao no OB1; exportar o FC100. Gravidade alta (antes de qualquer bancada).
+- BK-PAT-04 · Bancada: Validacao do Patamar no PLC (0 falhas, 0 reescritas do Node-RED no caminho). Depende do OK do Reginaldo e de backup.
+
+### Atualizacao (02/12/2026, fase 2 feita)
+- BK-PAT-01 (fluxo) e BK-PAT-02 (HTML, painel proprio) **feitos em rascunho** (ver especificacao v0.2, secao 10). Falta: ligar o Patamar Guiado ao pedido do PLC e o botao "Sugerir" (BK-PAT-02b), PLCSIM (BK-PAT-03) e bancada (BK-PAT-04).
+
+### Numeracao de blocos (02/12/2026)
+- BK-NUM-01 · Erro meu: diagnostico e Patamar foram numerados FB105/FB106 sem conferir os rascunhos do repositorio (lote por mascara). Corrigido para FB107/FB108 (planilha v7.5). Gravidade media (nada compilado/instalado com 106/105; o diagnostico instalado e o FB102 provisorio).
+- BK-NUM-02 · RETIRADO (02/12/2026): nao e conflito. O 1200 tem numeracao propria, com numeros ALTOS (pedido do Reginaldo), e tudo do 1200 e previa especulativa; os nomes `fb104_/fb105_Com1200Espelho` dos rascunhos sao so rotulo e serao renumerados para a faixa alta quando o 1200 sair da previa. Planilha v7.6.
+- BK-NUM-03 · Faixa dos FB espelhos dos FB do JS (FB mae/filhos, rodizio, guarda de capacidade): nao reservada na planilha; proposta FB110-149 (filhos do banco) e FB50-99 (orquestrador/cards). Reginaldo confirma. Gravidade baixa.
+
+### Achados do teste de 02/12 (noite)
+- BK-LOG-01 · No Gerenciador de logs do teste (v3.18) aparecem 92 falhas "med - GET /api/gerador -> 503" (leitura do gerador/DSE no medidor, fora do fluxo de chaves). Nao investigado. Gravidade baixa; ver se e so porque o DSE nao estava ligado na bancada.
+- BK-NOME-01 · Nomes de entrega no padrao MAIUSCULAS_vX.Y: pacote ja segue; faltam os JSON de fluxo e os .txt das watch table (wt_...) dentro do pacote. Feito na proxima entrega.
+
+## BK-CAP-FB-01 (03/12/2026) - capacidade/limite/degrau nos FBs, nao no fluxo
+Decisao do Reginaldo: o monitoramento de limite de capacidade fica nos FBs do PLC (redundancia e poluicao no fluxo). Fluxos BC56 v3.19 e BC400 v3.18 ja saem sem C1/C2.
+Pendente: FB de capacidade/degrau no 1515 (liga a BK-AUD-10: degrau normativo a confirmar); BC550/BC595 v1.18 ainda trazem C1/C2; testes v_capacidade_c1/w_capacidade_c2/z_capacidade_corrida valem so para as versoes antigas.
+
+## BK-DIAG-01 (03/12/2026) - causa raiz da perda de ~7 % do 1o envio de um bit
+Kit de diagnostico pronto (flows `diag-perda-bit-*-v0.1`, `scripts/diagnostico/`, `docs/bt2/ensaio/diag_perda_bit_roteiro_v0.1.md`); falta rodar na bancada e compilar o FB107. Gravidade media (a reescrita mascara, mas a causa segue desconhecida).
+- BK-NUM-04: DB3999 (`db3999_diagBit`) e numero PROVISORIO; conferir na planilha de numeracao antes de importar no 1515 de bancada.
+
+
+## BK-TST-F10-01 (09/12/2026) - teste F10 "caminhos de API que o HTML usa existem em algum fluxo" falha por `/api/patamar/` (todo)
+Falha tambem com o medidor 1.10.245 (nao foi causada pela 1.10.246): o medidor chama `/api/patamar/` (Patamar no PLC, modulo 42) e o teste nao acha essa rota nos fluxos lidos. Existem `nodered/flows/bt2/patamar-plc-api-v0.1.json` e `v0.2.json`: provavel que o teste so leia os fluxos de producao ja liberados ou a rota tenha sufixo. Gravidade: baixa (so contrato estatico). Nao enfraquecido nem apagado: segue como `todo` ate decidir se o fluxo patamar-plc-api entra na lista do teste.
+
+**RESOLVIDO (09/12/2026):** a causa era a lista fixa de fluxos desatualizada. O F10 agora usa a versao mais nova de cada familia (incluindo patamar-plc-api) e passa 4/4. Teste nao enfraquecido.
+
+
+## (10/12/2026) Achados da sessao do registro de tempos / DEIF / Patamar
+- **BK-DEIF-01 (media):** o AGC 150 na rede da bancada (IP anotado no caderno da bancada, nao no Git) responde Modbus na porta 502 para qualquer ID, mas recusa toda leitura: FC04/FC01/FC02 excecao 1, FC03 excecao 127; o USW por TCP-IP tambem falha ("Illegal ModBus function"). O IP configurado no USW (aba Network parameters) e outro, e nao responde ao ping. Pendente: prints do USW (Options, aba Modbus TCP/IP, Network parameters) e confirmar se a opcao Modbus TCP existe/esta ativa. Nao mexer no DEIF sem OK. Fluxos deif-teste v0.4 e deif-diagnostico v0.1 corretos.
+- **BK-REG-01 (media):** ensaio de 09/12 (registro v0.11): `meta.totalPassos` = 278 mas o arquivo tem 266 passos. Pode ser so a estimativa do cabecalho; nao provado. A v0.12 passa a conferir a estimativa no teste dos roteiros (R18).
+- **BK-NR-01 (media):** `GET /api/gerador` deu 503 158 vezes em 2 h (surtos de ate 11 por minuto) e ~13 % dos passos precisaram de reescrita, sem lentidao dos DBs do PLC. Aponta para Node-RED/medidor; precisa do log do proprio Node-RED.
+- **BK-PAT-05 (media):** com o FB108 v0.4, `grupo/espacoMs/confMs/histMs` do pedido viram so eco; o fluxo `patamar-plc-api` v0.2 e o painel `42_patamar_plc.js` (escondido) ainda deixam digitar esses campos. Ajustar fluxo e painel junto do FB na bancada.
+- **BK-CAT-01 (media):** o kW a 100 % vem do catalogo (`kW_xml`) e o catalogo tem alertas (ex.: kW/kVA = 1,00 fora de 0,7 a 0,9). As contas do Patamar estao exatas, mas partem desse numero; validar o kW a 100 % dos modelos usados na bancada.
+
+## BK-PAT-06 · Consolidar a lógica do Patamar em um lugar só (10/12/2026)
+- Hoje há quatro cópias da lógica: motor `RodizioChaves` (JS), escalonador no medidor (`33_patamar_guiado.js`), FB108 (SCL, rascunho) e modelo JS do FB108 (só teste).
+- Proposta do Reginaldo: o FB como única lógica, com parâmetro de modo (real / simulado / simulado com PLC comandando / passo a passo) e o medidor só mostrando.
+- Depende de: compilar e validar o FB108 em bancada (backup do TIA + OK), fluxo `patamar-plc-api` novo, e BK-PAT-05. Não fazer sem essas etapas.
+- A Conferência passo a passo (1.10.250) usa o mesmo ciclo do medidor e não acrescenta lógica de cálculo; quando o FB virar a fonte única, ela passa a ler o plano do FB.
+
+## BK-PAT-07 · Catálogo: 150 avisos de 107 % na Revalidação (10/12/2026)
+- 29,1 / 16 / 11,3 / 18 kW: nenhuma combinação de chaves cai dentro do excesso de 2,5 pts a 107 %. 436 e 454,5 kW: o alvo passa da capacidade dos bancos marcados (456 kW). Não é erro de conta; decidir com o Reginaldo se o 107 % desses modelos aceita excesso maior ou se fica como limite físico.
+
+## BK-NS-01 · Teste e2e da barra do modo "Por nº de série (MES)" (10/12/2026)
+- A barra (Gerador · norma · nº, chips NS / catálogo / alterados, painel ⓘ) foi retirada do medidor 1.10.253 a pedido do Reginaldo. O teste `tests/e2e/dados_ensaio_ns.js` ainda confere a barra e vai falhar nessas checagens. Decidir: voltar a barra (`MOSTRA_BARRA = true`) ou reescrever o teste só para o preenchimento pelo NS e as marcas de cor. Perguntar também se o modo MES inteiro deve sair, já que existe o campo PS/NS.
+
+## BK-NS-02 · Aplicar DB2100 v0.5 + registro v1.13 (String[40] + psns/pn/ns; substitui v0.3-v0.4/v1.11-v1.12, nao aplicadas) no PLC e no Node-RED (10/12/2026)
+- **Estado:** arquivos prontos e testados em PLC simulado (`docs/bt2/modulos/REGISTRO_ENSAIO_V1.13_PSNS.md`). Nada aplicado.
+- **Falta:** compilar o DB2100 v0.5 no TIA, carregar no 1515 (backup antes), importar o fluxo v1.11 logo depois, teste de bancada com carga desacoplada. Só com OK do Reginaldo.
+- **Gravidade:** baixa (o medidor 1.10.254 funciona com a v1.10).
+
+## BK-ECO-01 - falhas 503/504 so em *habilitar* (analise dos logs, 11/12/2026)
+- Log 11/12 (UTC): 3x 504 ("sem confirmacao do PLC em 2000 ms") + 5x 503 (quarentena "Habilitada5/12 sem confirmacao"), TODOS em habilitar; chaves BC56 5 e 12, BC400 12 (repetidas). Ligar/lote/banco: 0 falhas de transporte (so 409 de regra).
+- Indicio: confirmacao de volta (HabResp/eco do ET200) nao chegou; nao e tempo do clique (a gravacao e enfileirada). Nao provado: falta a bancada (ver Habilitada5/12 no ET200). Logs de 09/12 e 10/12 sem 5xx.
+- Passo 2 (so com OK): comando em lote por mascara com sequencia e eco, em versao nova.

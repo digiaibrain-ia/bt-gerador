@@ -9,6 +9,7 @@ function preencheDados(o){ // coloca os dados de "o" nos campos da janela
   // Modelo do Controlador: não vem mais automático da API/gerador — só por print (OCR) ou digitado à mão.
   $('dlgDados').querySelectorAll('input[name=dFase]').forEach(r=>{r.checked=r.value===(o.fase||DADOS.fase)});
   $('dFreq').value=o.freq==null?'':o.freq;$('dTens').value=o.tensao==null?'':o.tensao;$('dTamb').value=o.tamb==null?'':o.tamb;$('dPot').value=o.pot==null?'':o.pot;
+  {const a=$('dPsNs'),b=$('dPn'),c=$('dNs');if(a)a.value=o.psns||'';if(b)b.value=o.pn||'';if(c)c.value=o.ns||''}   // v1.10.254: PS/NS, PN e NS
   $('dErr').textContent='';
   $('dlgDados').querySelectorAll('.duv').forEach(e=>e.classList.remove('duv'));
 }
@@ -72,6 +73,8 @@ function iniciaComDadosSalvos(){ // mesmo caminho do botão "Iniciar ensaio" do 
 }
 $('bIni').onclick=clickIniciar; // v1.9.24: INICIAR assume a função completa (antes só chamava iniciaEnsaio(), sem ligar o gerador simulado no demo)
 $('fDados').onsubmit=e=>{e.preventDefault();if(ENS.subm)return;ENS.subm=true;fDadosSubmit().catch(x=>{$('dErr').textContent='Erro: '+ensMsgErro(x)}).finally(()=>{ENS.subm=false})};
+/** v1.10.254: grava os Dados do ensaio no navegador (mesma chave de sempre). Usada pelo SALVAR e pelo rascunho automático do PS/NS. */
+function dadosPersiste(){try{localStorage.setItem('medidor.dados.'+DADOS_MODO,JSON.stringify({serie:DADOS.serie,versao:DADOS.versao,data:DADOS.data,equip:DADOS.equip,fase:DADOS.fase,freq:DADOS.freq,tensao:DADOS.tensao,tamb:DADOS.tamb,pot:DADOS.pot,psns:DADOS.psns||'',pn:DADOS.pn||'',ns:DADOS.ns||''}))}catch(x){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }}
 async function fDadosSubmit(){
   const serie=$('dServ').value.trim(),versao=$('dVer').value.trim(),data=$('dData').value.trim();
   const freq=NUM($('dFreq').value),tens=NUM($('dTens').value),tamb=NUM($('dTamb').value),pot=NUM($('dPot').value);
@@ -91,9 +94,10 @@ async function fDadosSubmit(){
   const equip=DADOS.equip.map((r,i)=>[r[0],...[1,2,3].map(c=>$('dEquip').querySelector(`input[data-r="${i}"][data-c="${c}"]`).value.trim()||'-')]);
   const fase=($('fDados').querySelector('input[name=dFase]:checked')||{}).value||DADOS.fase;
   const dataNorm=dataOk&&data?(data.replace(/\//g,'.')===hojeTxt()?'':data.replace(/\//g,'.')):'';
-  Object.assign(DADOS,{serie,versao,data:dataNorm,equip,fase,freq,tensao:tens,tamb,pot});
-  try{localStorage.setItem('medidor.dados.'+DADOS_MODO,JSON.stringify({serie:DADOS.serie,versao:DADOS.versao,data:DADOS.data,equip:DADOS.equip,fase:DADOS.fase,freq,tensao:tens,tamb,pot}))}catch(x){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }
-  ULTIMO={serie:DADOS.serie,versao:DADOS.versao,equip:DADOS.equip,fase:DADOS.fase,freq,tensao:tens,tamb,pot};
+  const psns=($('dPsNs')||{value:''}).value.trim(),pn=($('dPn')||{value:''}).value.trim(),ns=($('dNs')||{value:''}).value.trim();   // v1.10.254
+  Object.assign(DADOS,{serie,versao,data:dataNorm,equip,fase,freq,tensao:tens,tamb,pot,psns,pn,ns});
+  dadosPersiste();
+  ULTIMO={serie:DADOS.serie,versao:DADOS.versao,equip:DADOS.equip,fase:DADOS.fase,freq,tensao:tens,tamb,pot,psns,pn,ns};
   try{localStorage.setItem('medidor.dadosUltimo.'+DADOS_MODO,JSON.stringify(ULTIMO))}catch(x){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }
   dadosConfMarca(true);
   $('dlgDados').close();
@@ -171,3 +175,55 @@ $('bFim').onclick=()=>{ // todas as etapas salvas: finaliza direto; senão pede 
   if(!T.started||T.fim||!T.aguardaFim)return; // bloqueado até o final do teste
   if(ETAPAS.every((e,i)=>SNAP[i]))finalizaManual();else $('dlgFim').showModal();
 };
+
+
+/* ===== v1.10.251: campo PS/NS — lê SÓ a potência em kVA e a frequência do texto do 4E (ex.: M9SGD40060019SDSWA00903) =====
+   REGRA: depois do 5º caractere vem a potência em kVA (2 a 4 dígitos) e logo depois a frequência (50 ou 60). O resto do texto é ignorado;
+   todos os outros campos continuam digitados à mão. Atualiza ao dar Enter ou ao sair do campo (não a cada letra, para não ler um texto pela metade).
+   kW: a Potência (kW) vem da Tabela de potência 60 Hz (a mesma do catálogo). Em 50 Hz, ou kVA fora da tabela, só a frequência é preenchida e a Potência (kW) fica para digitar. */
+window.psnsLer=function(txt){
+  const s=String(txt==null?'':txt).toUpperCase().replace(/\s+/g,'');
+  if(s.length<9)return{erro:'texto curto demais para ler'};
+  const m=/^\d+/.exec(s.slice(5));if(!m)return{erro:'depois do 5º caractere não há dígitos da potência'};
+  const d=m[0],c=[];
+  for(let k=2;k<=4;k++)if(d.length>=k+2){const f=d.substr(k,2);if(f==='50'||f==='60')c.push({kva:+d.substr(0,k),hz:+f})}
+  if(!c.length)return{erro:'não achei kVA (2 a 4 dígitos) seguido de 50 ou 60 Hz'};
+  let r=c;if(r.length>1){const t=window.TAB60||{};const n=c.filter(x=>t[x.kva]);if(n.length)r=n}
+  if(r.length>1)return{erro:'leitura ambígua ('+r.map(x=>x.kva+' kVA / '+x.hz+' Hz').join(' ou ')+'): digite a potência e a frequência à mão'};
+  /* PN e NS: o "S" que vem logo depois dos dígitos da potência abre o número de série. NS = do S em diante; PN = o que vem antes. Sem esse S, só kVA e Hz são lidos. */
+  const pos=5+d.length,sp=s.charAt(pos)==='S'?pos:s.indexOf('S',pos);
+  const out={kva:r[0].kva,hz:r[0].hz};
+  if(sp>0){out.pn=s.slice(0,sp).replace(/^M/,'');out.ns=s.slice(sp+1)}   /* v1.10.255: nos campos PN e NS separados sai o "M" antes do 9 do PN e o "S" do NS (o PS/NS completo fica inteiro) */
+  return out;
+};
+(function(){
+  const el=$('dPsNs'),info=$('dPsNsInfo');if(!el||!info)return;
+  const set=(id,v)=>{const e=$(id);if(!e)return;e.value=v;e.classList.remove('duv');e.dispatchEvent(new Event('input',{bubbles:true}))};
+  let feito='';   // último texto aplicado: o "change" que vem depois do Enter não pode limpar de novo o que o operador já digitou
+  /** Rascunho automático (sem janela, sem PLC, sem "confirmar dados"): guarda o que está na tela para o caso de o operador esquecer de Salvar. */
+  function rascunho(){
+    const g=id=>$(id).value.trim(),dt=g('dData'),dataOk=!dt||/^\d{2}[./]\d{2}[./]\d{4}$/.test(dt);
+    const equip=DADOS.equip.map((r,i)=>[r[0],...[1,2,3].map(c=>{const e=$('dEquip').querySelector(`input[data-r="${i}"][data-c="${c}"]`);return (e&&e.value.trim())||'-'})]);
+    Object.assign(DADOS,{serie:g('dServ'),versao:g('dVer'),data:dataOk&&dt?(dt.replace(/\//g,'.')===hojeTxt()?'':dt.replace(/\//g,'.')):'',equip,
+      fase:($('fDados').querySelector('input[name=dFase]:checked')||{}).value||DADOS.fase,freq:NUM(g('dFreq')),tensao:NUM(g('dTens')),tamb:NUM(g('dTamb')),pot:NUM(g('dPot')),psns:g('dPsNs'),pn:g('dPn'),ns:g('dNs')});
+    dadosPersiste();
+  }
+  function aplica(){
+    const t=el.value.trim();if(!t){info.textContent='';feito='';return}
+    if(t===feito)return;
+    const r=window.psnsLer(t);
+    if(r.erro){info.textContent='⚠ '+r.erro;return}
+    feito=t;
+    $('dLimpa').onclick();   // limpa o restante (série, versão, tensão, temperatura, equipamentos…): o que não vem do PS/NS é digitado à mão
+    el.value=t;set('dFreq',String(r.hz));
+    {const pn=$('dPn'),ns=$('dNs');if(pn)pn.value=r.pn||'';if(ns)ns.value=r.ns||''}
+    const pm=window.potModelo?window.potModelo({kVA_nome:r.kva,Hz_xml:r.hz}):null;
+    if(pm&&pm.kw>0){set('dPot',String(pm.kw).replace(',','.'));info.textContent='✓ '+r.kva+' kVA · '+r.hz+' Hz → '+String(pm.kw).replace('.',',')+' kW'}
+    else info.textContent='✓ '+r.kva+' kVA · '+r.hz+' Hz · digite a Potência (kW)';
+    rascunho();
+    const sv=$('dServ');if(sv)sv.focus();
+  }
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();aplica()}});   // Enter não pode enviar o formulário (Iniciar ensaio)
+  el.addEventListener('change',aplica);
+  const lim=$('dLimpa');if(lim)lim.addEventListener('click',()=>{feito='';info.textContent=''});
+})();
