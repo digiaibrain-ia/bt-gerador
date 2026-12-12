@@ -1,9 +1,9 @@
 'use strict';
-/* Prova o registro_tempos_chaves_v0.12.html contra um servidor SIMULADO (nao e o PLC real).
+/* Prova o registro_tempos_chaves_v0.13.html contra um servidor SIMULADO (nao e o PLC real).
    R1 liga/desliga individual e em lote: tempos medidos e CSV/JSON; R2 sem confirmacao de retorno nao para o teste; R3 "Parar" abre tudo; R4 Iniciar so com carga desacoplada. */
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
-const HTML = path.join(__dirname, '../../dashboard/ferramentas/registro_tempos_chaves_v0.12.html');
+const HTML = path.join(__dirname, '../../dashboard/ferramentas/registro_tempos_chaves_v0.13.html');
 function servidor(opc = {}) {
   const N = 6, st = { 56: { cb: Array(N).fill(false), sb: Array(N).fill(false), banco: !opc.bancoDesligado }, 400: { cb: Array(N).fill(false), sb: Array(N).fill(false), banco: !opc.bancoDesligado } }, log = [];
   const HAB = { 56: [true, true, false, true, true, true], 400: [true, true, true, true, true, true] }, NOM = { 56: [5, 5, 4, 5, 5, 5], 400: [10, 10, 5, 5, 5, 5] };   // chave 3 do BC56 desabilitada (como a chave 6 real)

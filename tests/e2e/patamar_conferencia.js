@@ -34,12 +34,6 @@ const R = []; const ok = (n, c, d) => { R.push(!!c); console.log((c ? 'OK   ' : 
   await abre(); await clica('cfCat'); const real = await p.evaluate(() => ({ on: GUIADO_DBG.CF.on, aviso: (document.querySelector('#dlgConfPatCp .gd-cf-er') || {}).textContent || '' }));
   ok('C4 com DSE real nao abre e explica', real.on === false && /DSE real/.test(real.aviso), JSON.stringify(real));
   await p.evaluate(() => { GUIADO_DBG.G.fonteDse = 'SIDSE'; document.getElementById('dlgConfPat').close(); });
-  const dev = await p.evaluate(() => { const r = {}; const id = BANCOS[0].id; const s = BKS[id], salvo = s && { sel: s.sel, lig: s.lig };
-    if (s) { s.sel = 'auto'; s.lig = false } r.bloqueadoNormal = !bkLiberado(id);
-    document.getElementById('bPatDet').click(); const c = document.getElementById('chkDevSb'); r.achou = !!c; c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true }));
-    r.liberadoSidse = bkLiberado(id); GUIADO_DBG.G.fonteDse = 'REAL'; r.liberadoReal = bkLiberado(id); GUIADO_DBG.G.fonteDse = 'SIDSE';
-    const c2 = document.getElementById('chkDevSb'); c2.checked = false; c2.dispatchEvent(new Event('change', { bubbles: true })); r.voltou = !bkLiberado(id); if (s) { s.sel = salvo.sel; s.lig = salvo.lig } return r });
-  ok('C5 DEV sem Ligar banco: libera so com Demo/SIDSE e desligar volta ao normal', dev.achou && dev.bloqueadoNormal && dev.liberadoSidse && !dev.liberadoReal && dev.voltou, JSON.stringify(dev));
   await p.evaluate(() => { T.started = true; }); await abre(); await clica('cfCat'); const on = await p.evaluate(() => GUIADO_DBG.CF.on); await p.evaluate(() => { T.started = false; });
   ok('C7 com o ensaio em curso nao abre', on === false, 'on=' + on);
   ok('C8 sem erro de script', erros.length === 0, erros.join(' | '));

@@ -1,1 +1,0 @@
-v0.2 usou FB106 (ja usado por fb106_loteMascara32). USE plc/bt2/patamar_plc_v0.3 (FB108; DB3008/3009 iguais).

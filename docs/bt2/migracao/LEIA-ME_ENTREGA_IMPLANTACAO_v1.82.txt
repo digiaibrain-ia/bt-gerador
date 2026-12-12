@@ -1,0 +1,15 @@
+PACOTE BT2 v1.82 - LIMPEZA (12/12/2026)
+
+Cinco pastas. Nada daqui vai para o PC de producao sem backup e OK do Reginaldo.
+
+01_nodered      Fluxos para importar (chaves 56/400 v3.21, 550/595 v3.19), config e diagnostico.
+                "somente_bancada" = so para o banco de teste.
+02_medidor      Medidor 1.10.263 (operacao), registro de tempos v0.13, fontes e catalogo DSE.
+03_plc          Blocos e DBs: 1515 (1515/), ET200 (et200/), patamar, tempo de etapas, diagnostico Cb.
+                "aguarda_ok_*" e "lote_rascunho" = NAO importar ainda.
+04_geradores    Scripts que geram os fluxos/pacotes.
+05_documentos   Documentos de apoio.
+
+Removido nesta versao: pacote do Alexandre (PLC de carga 1200) e o modo DEV "sem Ligar banco".
+Ordem de atualizacao: backup -> PLC (etapa 1) -> Node-RED uma aba por vez -> checklist de bancada.
+Conferir os arquivos com manifesto.sha256.

@@ -62,7 +62,7 @@ const CH=[];BANCOS.forEach((b,bi)=>b.chaves.forEach(kw=>CH.push({b:bi,kw})));
 const BKS={};BANCOS.forEach(b=>{BKS[b.id]={sel:null,lig:false}});
 window.BK_HOLD={}; // v1.9.77: id do banco -> até quando ignorar a leitura do PLC (logo depois de um Ligar/Desligar banco)
 const bkDeCh=i=>BANCOS[CH[i].b].id;                                                   // id do banco ('56'/'400') de uma chave pelo índice global
-const bkLiberado=id=>{if(window.DEV_SEM_BANCO_ATIVO&&window.DEV_SEM_BANCO_ATIVO())return true;const s=BKS[id];return !s||s.sel===null||(s.sel==='auto'&&s.lig)}; /* v1.10.254: DEV 'sem Ligar banco' (só Demo/SIDSE, nunca DSE real) */ // regra inativa (sem sinal) = liberado
+const bkLiberado=id=>{const s=BKS[id];return !s||s.sel===null||(s.sel==='auto'&&s.lig)}; // regra inativa (sem sinal) = liberado
 const bkMotivo=id=>BKS[id].sel==='semcom' // v1.9.77: flow v2.4 informa comunicação 1515-ET200 perdida (FB101 ComOk = FALSE)
   ?'Banco BC'+id+' sem comunicação PLC ↔ ET200: comando bloqueado (o PLC desligou o banco). Verifique o ET200/rede.'
   :BKS[id].sel==='manual'

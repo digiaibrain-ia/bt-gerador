@@ -1,4 +1,7 @@
 const HISTORICO=[
+  {v:"1.10.263",d:"12/12/2026",i:[
+    'Retirado o modo DEV "sem Ligar banco" (caixa em Detalhes do Patamar e o batimento a cada 2 s que gerava 404 no log). O assunto foi cancelado; o intertravamento volta a ser so o do Node-RED/PLC.'
+  ]},
   {v:"1.10.262",d:"12/12/2026",i:[
     'CONFERÊNCIA DO CÁLCULO: o tempo ("11 s") continuava aumentando depois que a revalidação do catálogo terminava; agora para no instante em que acaba.'
   ]},

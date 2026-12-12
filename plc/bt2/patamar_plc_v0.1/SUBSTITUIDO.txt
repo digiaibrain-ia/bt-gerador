@@ -1,1 +1,0 @@
-Esta pasta (v0.1) usou numeros fora do plano de numeracao (FB200, DB3020/3030). USE plc/bt2/patamar_plc_v0.2 (FB106, DB3008/3009, plano v7.4).

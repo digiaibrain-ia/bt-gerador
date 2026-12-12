@@ -446,9 +446,6 @@
      escolher "DSE real" no diálogo (só habilita com o DSE conectado e fora do Demo). No Demo é sempre SIDSE. */
   const dseConectado=()=>!!(LINK.dse.ok&&Date.now()-LINK.dse.ts<5000);
   const sidse=()=>demoOn()||G.fonteDse!=='REAL';
-  /* v1.10.254: DEV — testar o Patamar/Conferência sem “Ligar banco” (sem gerador real, sem barulho do ventilador). SÓ vale com Demo/SIDSE; com DSE real o bloqueio volta sozinho. */
-  let DEV_SB=false;try{DEV_SB=localStorage.getItem('medidor.dev.semBanco')==='1'}catch(e){ /* ignorado: armazenamento indisponível; fica desligado */ }
-  window.DEV_SEM_BANCO_ATIVO=()=>DEV_SB&&sidse();
   const somaKw=f=>bancosAtivos().reduce((s,{b,bi})=>s+b.chaves.reduce((a,_,j)=>a+(f(off(bi)+j)?kwEf(off(bi)+j):0),0),0);
   let ultDseOk=Date.now();
   const mae=window.FBV.criaMae({
@@ -624,7 +621,7 @@
      '<div class="pd-sec"><h4>Operador · salvamento · fonte do DSE</h4><div class="gd-row pd-chips"><span class="enschip '+(PORPAT||auto===true?'ok':'err')+'" title="Card Simulação › Operador. Só existe no Demo. Em Salvamento \'Por patamar\' não se aplica: o Patamar liga sozinho.">'+(PORPAT?'✓ Operador: não se aplica':(auto===true?'✓':'✗')+' Operador: Auto')+'</span><span class="enschip '+(PORPAT||salvarManual===true||sidse()?'ok':'err')+'" title="Cabeçalho › ⚙ Modo › Salvamento. Manual vale sempre; automático só com a fonte SIDSE (simulador ideal do DSE).">'+(PORPAT||salvarManual===true||sidse()?'✓':'✗')+' Salvamento: '+(PORPAT?'por patamar':salvarManual===true?'manual':(sidse()?'automático (SIDSE)':'automático (exige SIDSE)'))+'</span><span class="enschip pd-fonte '+(sidse()?'ok':'mock')+'" data-gd="fToggle" role="button" tabindex="0" title="'+(sidse()?'Fonte do DSE: SIDSE (simulador ideal, valores teóricos, nunca gera falha de DSE). Toque para trocar para o DSE real.':'Fonte do DSE: DSE real (se parar de responder, as chaves abrem por segurança). Toque para voltar ao SIDSE.')+'">Fonte: '+(sidse()?'SIDSE':'DSE real')+'</span></div></div>'+
      '<div class="pd-sec"><h4>Ferramentas</h4><div class="gd-row"><button type="button" data-gd="mapa" title="Abre o mapa dos FBs com o estado ao vivo">🗺 Mapa dos FBs</button><button type="button" data-gd="mapaJan" title="Abre o mapa numa janela separada, para arrastar à segunda tela (como o gráfico)">↗ Mapa em outra janela</button><button type="button" data-gd="tabpot" title="Consulta: kW de cada patamar por potência de gerador">📋 Tabela de potência</button></div></div>'+
      '<div class="pd-sec"><h4>Ajustes</h4>'+HA2+'<label class="gd-chk" style="display:flex;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" id="chkPlcNovos"'+(PLC_NOVOS?' checked':'')+'> BC59,5 e BC550 já estão no PLC (recarrega a página)</label>'+
-       '<label class="gd-chk" style="display:flex;gap:6px;margin-top:6px;font-size:12.5px"><input type="checkbox" id="chkDevSb"'+(DEV_SB?' checked':'')+(sidse()?'':' disabled')+'> DEV: liberar chaves sem “Ligar banco” '+IBUB('Só para teste sem gerador real. Vale apenas com Demo/SIDSE; com o DSE real o bloqueio continua. Não muda o PLC: o intertravamento dele pode seguir recusando comandos.')+'</label></div>';
+       '</div>';
     window.__patDet=DET;atualizaDet(false);const HA=H;if(HA!==ultA){corpo.innerHTML=HA;ultA=HA}   // só mexe no DOM quando algo mudou (não perde o clique do operador)
   }
 
@@ -755,7 +752,7 @@
     else if(a==='p'){G.pat=+t.value}
     salva();planoDe();desenha();pinta()};
   dlg.addEventListener('change',onChangeGd);detDlg.addEventListener('change',onChangeGd);
-  detDlg.addEventListener('change',e=>{if(e.target&&e.target.id==='chkDevSb'){DEV_SB=e.target.checked;try{localStorage.setItem('medidor.dev.semBanco',DEV_SB?'1':'0')}catch(x){ /* ignorado */ }ultA='';desenha();pinta();return}
+  detDlg.addEventListener('change',e=>{
     if(e.target&&e.target.id==='chkPlcNovos'){try{localStorage.setItem('medidor.plcNovos',e.target.checked?'1':'0')}catch(x){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }location.reload()}});   // v1.10.156
   /* v1.10.132: o diálogo virou o CORPO do card Patamar (inline). O botão "Patamar Guiado" recolhe/abre esse corpo. Quando outro código fecha
      todos os dialog[open] (ex.: ligar o Demo), o corpo volta sozinho — só fica fechado se o operador o recolheu. */
