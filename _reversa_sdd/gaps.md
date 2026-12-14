@@ -16,3 +16,6 @@
 - G9 `VERSION : 0.1` com título v0.2 no `fc_chamadasBancos_BT2`; comentários do FB100 com DB154/DB162.
 - G10 Manifesto do PLC desatualizado em relação aos arquivos vigentes.
 - G11 `rTeoricoOhm` ainda exposto (0,0).
+
+## Atualização (14/12/2026)
+- G12 Numeração já atualizada no PLC (Reginaldo); pendente só a documentação: nomes antigos no SCL (`db52_...`, DB154/DB162), MANIFESTO e roteiros de implantação; pendências 12–14 da planilha v7.3 a revalidar.

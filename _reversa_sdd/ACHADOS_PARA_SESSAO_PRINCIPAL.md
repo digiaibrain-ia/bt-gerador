@@ -4,7 +4,7 @@
 > **Objetivo:** cada item abaixo é uma observação lida no código. O Reversa **não sabe** se é erro ou decisão consciente que faltou escrever na documentação. A sessão principal (que conhece o histórico) deve classificar cada um.
 > Nada foi alterado em arquivo de produção. Escala: 🟢 confirmado no código · 🟡 inferido · 🔴 lacuna.
 
-> **ERRATA (14/12/2026):** a 1ª versão deste documento e de `_reversa_sdd/` afirmou que os blocos eram "não compilados/não testados" e que o PLC "ainda usava a numeração antiga". O Reginaldo corrigiu: **todos os blocos já foram compilados e testados no PLC**. Ver `ERRATA.md`.
+> **ERRATA (14/12/2026):** a 1ª versão deste documento e de `_reversa_sdd/` afirmou que os blocos eram "não compilados/não testados" e que o PLC "ainda usava a numeração antiga". O Reginaldo corrigiu: **todos os blocos já foram compilados e testados no PLC e a numeração já está atualizada**. Ver `ERRATA.md`.
 
 ## Como usar
 Para cada item: ler **O que vi**, conferir **Evidência**, responder **Perguntas** e marcar a **Classificação**: `ERRO` · `DECISÃO (documentar)` · `PENDENTE CONHECIDO` · `FALSO ALARME`.
@@ -23,7 +23,7 @@ Para cada item: ler **O que vi**, conferir **Evidência**, responder **Perguntas
 | A9 | Capacidade em modo `registrar` (não recusa) | Média | Decisão documentada (DEC-008, DEC-009) |
 | A10 | ~~Só o BC56 foi lido a fundo~~ RESOLVIDO: 4 fluxos comparados por função | — | — |
 | A11 | Várias versões vigentes lado a lado | Baixa | — |
-| A12 | CORRIGIDO: SCL cita `db52_...` e Node-RED grava `DB2000`; estado atual da numeração do PLC NÃO provado | A definir | Sim (roteiros) |
+| A12 | CORRIGIDO: numeração já atualizada no PLC; SCL, manifesto e roteiros ainda citam nomes/estado antigos; pendências 12–14 da planilha v7.3 a revalidar | Baixa (documentação) | Parcial |
 | A13 | PRM-001 (ET200: retorno = própria saída) × `fb_supervisaoChaves16` (contato auxiliar real) | Média | Não |
 | A14 | Robô operador e modo dev dentro do HTML de produção | Baixa/Média | Não |
 | A15 | Simulador grava nos mesmos DBs do fluxo real; trava só por regra e teste | Média | Parcial |
@@ -102,9 +102,15 @@ O Revisor comparou automaticamente BC400, BC550 e BC595 com o BC56 função a fu
 ---
 
 ## A12. (CORRIGIDO) `db52_BancoTeste2_DSE` no SCL × `DB2000` no Node-RED
-**O que vi 🟢:** `fc_chamadasBancos_BT2` usa `"db52_BancoTeste2_DSE"...`; o fluxo `cliente-156-dse-plc-ensaio-v4.0` escreve em `DB2000`. Os roteiros de implantação planejam `DB52 → 2000`.
-**Correção:** na primeira versão afirmei que "o PLC real ainda usa a numeração antiga". **Isso não está provado**: só existe o `MANIFESTO_PLC_1515_BT2.md` de 02/11/2026, e o Reginaldo informou em 14/12/2026 que os blocos já foram compilados e testados. O estado atual da numeração do PLC é **desconhecido para o Reversa**.
-**Pergunta:** a Etapa 1 (renumeração) já foi feita no PLC real? O nome simbólico `db52_BancoTeste2_DSE` do FC é mantido de propósito (nome ≠ número) ou ficou para trás? **Classificação sugerida: a definir pela sessão principal** (o FC precisa estar coerente com o PLC atual).
+**Fato confirmado (Reginaldo, 14/12/2026):** a numeração já está atualizada no PLC. O mapa está em `docs/bt2/plc/PLANO_NUMERACAO_BLOCOS_PLC_v7.x.xlsx` (abas `Mapa_BT2`, `Bancos`, `Pendencias`): DB52→2000, DB53→2100, DB150→3000, DB152→3002, DB158→3100, DB160→3102 etc.
+**O que vi 🟢:** `fc_chamadasBancos_BT2` ainda usa o nome simbólico `"db52_BancoTeste2_DSE"`; os comentários do FB100 citam DB154/DB162; o fluxo do DSE escreve em `DB2000`.
+**Correção do Reversa:** nas versões anteriores afirmei que o PLC "ainda usava a numeração antiga". Isso estava errado.
+**O que fica em aberto (documentação):**
+1. A planilha é o **plano** do mapa: a coluna "Hoje no PLC" mostra os números antigos e a v7.3 tem "Novo nº (fórmula)" em branco. Não há registro versionado de que a renumeração foi executada (data, blocos).
+2. O SCL ainda cita nomes antigos (`db52_...`, DB154/DB162). Pode ser nome simbólico mantido de propósito ou texto desatualizado: confirmar.
+3. `MANIFESTO_PLC_1515_BT2.md` (02/11) e os `IMPLANTACAO_ROTEIRO_v0.x` ainda descrevem a renumeração como futura.
+4. Pendências abertas na v7.3 (aba `Pendencias`, estado de 12/11): **#12** PEEK/POKE com DB dinâmico no 1214FC, **#13** ID da conexão S7 e proteção de acesso da CPU 1214FC, **#14** números de FB/FC do 1200. Se já foram resolvidas (os blocos foram compilados e testados), a planilha deve ser atualizada.
+**Classificação sugerida: DOCUMENTAÇÃO DESATUALIZADA** (não é erro de lógica).
 
 ## A13. Retorno da contatora no ET200: PRM-001 × `fb_supervisaoChaves16`
 **O que vi 🟢:** `docs/bt2/promessas/PRM-001*.md` diz que no ET200 "o retorno da contatora é a própria saída (provisório): não detecta contator travado ou colado; só a 1200, com contato auxiliar real, terá isso". Já `fb_supervisaoChaves16_v0.1` e `fb_bancoEt200_16_v0.3` (06/11/2026, Fase 4) tratam `fbk` como "contato auxiliar REAL" e detectam falha de retorno e contator colado.

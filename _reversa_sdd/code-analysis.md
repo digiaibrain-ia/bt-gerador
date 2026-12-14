@@ -19,7 +19,7 @@
 | `db3002/3102/3202/3302_*_SetupPorTensao_v0.2.db` | Calibração por chaveamento 220/380/440 V |
 | `db2100_BancoTeste2_SnapManual_v0.2.db` | Snapshot manual do ensaio (ver módulo registro) |
 | `chamadas_BC*_v0.3.scl`, `exemplo_chamada_fb100_v0.3.scl` | Chamadas individuais/exemplo |
-| `db150/152/158/160_*` e `db53_*` | Numeração ANTIGA (DB150→DB3000); histórico. 🟡 O estado atual do PLC quanto à numeração não está provado no repositório |
+| `db150/152/158/160_*` e `db53_*` | Numeração ANTIGA (DB150→DB3000); histórico. Numeração já atualizada no PLC (Reginaldo, 14/12/2026) |
 
 ### Fluxo de controle do FB100 🟢 (4 REGIONs por ciclo)
 1. **kW sem carga (BaseKW):** no desligar do gerador (borda de descida de `GeradorOperando`) zera `BaseOK/BaseKW`. Com gerador operando **e nenhuma chave ligada (SB)**: 1ª leitura = `kWMedido`; depois média exponencial `BaseKW = 0,8·BaseKW + 0,2·kW`.
@@ -158,7 +158,7 @@ Máquina de estados: `0 PUT → 1 aguarda → 2 GET → 3 aguarda NDR → 4 paus
 - v4.0 (14/11/2026): só nomes e textos; "DB2000 fica no PLC de Ensaio (1515), não no PLC de Carga; código idêntico à v3 (provado por script)". O `cliente-31` é o antigo, no outro PC.
 
 ### Pontos de atenção
-- 🟡 O PLC (FB100, via FC) lê `db52_BancoTeste2_DSE.ledManual/potenciaKw/tensaoL*`, mas o Node-RED escreve em **DB2000** (`db2000_BancoTeste2_DSE`). Parece renumeração DB52→DB2000 ainda **não refletida no código SCL** (ver achado A12).
+- 🟡 O FC (FB100) ainda cita o nome simbólico `db52_BancoTeste2_DSE.ledManual/potenciaKw/tensaoL*`, enquanto o Node-RED escreve em **DB2000**. A numeração já foi atualizada no PLC (Reginaldo); falta confirmar se o nome simbólico no SCL foi mantido de propósito ou é texto desatualizado (achado A12).
 - 🟡 `Bits_Status` grava o BYTE inteiro: o clique em `auto` grava 4 e apaga `LeituraOk`/`Http200` até o próximo ciclo (documentado no código).
 - 🟡 Há três clientes quase idênticos (.31, .156 carga, .156 ensaio): risco de dois escreverem o mesmo DB se ligados juntos (começam desligados).
 - 🔴 IP/porta do DSE e do PLC fora do Git (correto); não dá para validar a topologia pelo repositório.
