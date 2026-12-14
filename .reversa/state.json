@@ -8,12 +8,12 @@
   "doc_level": "completo",
   "output_folder": "_reversa_sdd",
   "forward_folder": "_reversa_forward",
-  "phase": "escavacao",
+  "phase": "interpretacao",
   "completed": [
-    "reconhecimento"
+    "reconhecimento",
+    "escavacao"
   ],
   "pending": [
-    "escavacao",
     "interpretacao",
     "geracao",
     "revisao"
@@ -33,14 +33,14 @@
         "plc-comunicacao-et200-1200",
         "nodered-chaves-api",
         "nodered-dse-gateway",
-        "nodered-registro-ensaio"
-      ],
-      "modules_pending": [
+        "nodered-registro-ensaio",
         "dashboard-medidor",
         "geradores-python",
         "testes",
         "simulador-dse-demo"
-      ]
+      ],
+      "modules_pending": [],
+      "completed_at": "2026-12-14T00:00:00Z"
     }
   },
   "engines": [

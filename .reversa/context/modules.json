@@ -485,6 +485,135 @@
         "fila serial write-read-verify"
       ],
       "complexity": "high"
+    },
+    {
+      "name": "dashboard-medidor",
+      "path": "dashboard/src",
+      "purpose": "Tela do operador, HTML unico montado por build.js (v1.10.231)",
+      "primary_files": [
+        "dashboard/src/index.html",
+        "dashboard/build/build.js",
+        "dashboard/src/versao.json"
+      ],
+      "functions": [],
+      "entities": [],
+      "business_rules": [
+        {
+          "description": "HTML entregue = build do src (teste build_modular)",
+          "location": "dashboard/src/index.html",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "CMD_URL vazio: comando start/stop do gerador desligado",
+          "location": "dashboard/src/index.html",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Gerador desligar no meio do ensaio descarta o ensaio",
+          "location": "dashboard/src/index.html",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Alarme da agua 90/95 C provisorio",
+          "location": "dashboard/src/index.html",
+          "confidence": "inferred"
+        }
+      ],
+      "dependencies": [
+        "nodered-chaves-api",
+        "nodered-dse-gateway",
+        "nodered-registro-ensaio"
+      ],
+      "algorithms": [],
+      "complexity": "high"
+    },
+    {
+      "name": "geradores-python",
+      "path": "nodered/gerador, plc/bt2/gerador, dashboard/gerador, scripts",
+      "purpose": "Scripts que geram versoes novas sem sobrescrever",
+      "primary_files": [
+        "nodered/gerador/gerar_fluxos_portao3_v0.1.py",
+        "plc/bt2/gerador/gerar_banco_v0.3.py",
+        "scripts/pacote/gerar_pacote_implantacao_v1.21.py"
+      ],
+      "functions": [],
+      "entities": [],
+      "business_rules": [
+        {
+          "description": "Rotas de escrita exigem Origin/Referer da mesma origem e JSON (guarda D3, 403)",
+          "location": "nodered/gerador/gerar_fluxos_portao3_v0.1.py",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Mudanca vai para versao nova, nunca sobrescreve",
+          "location": "nodered/gerador/gerar_fluxos_portao3_v0.1.py",
+          "confidence": "confirmed"
+        }
+      ],
+      "dependencies": [
+        "nodered-chaves-api",
+        "plc-bancos-cargas"
+      ],
+      "algorithms": [],
+      "complexity": "medium"
+    },
+    {
+      "name": "testes",
+      "path": "tests",
+      "purpose": "Integracao com PLC simulado, e2e, propriedades, mutacao, modelos de FB",
+      "primary_files": [
+        "tests/integracao/plc_simulado.js",
+        "tests/integracao/trava_producao.js",
+        "tests/README.md"
+      ],
+      "functions": [],
+      "entities": [],
+      "business_rules": [
+        {
+          "description": "Testes nunca apontam para PLC/DSE/Node-RED reais (t0_trava_producao)",
+          "location": "tests/integracao/plc_simulado.js",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Testes de SCL sao transcricoes JS, nao o SCL compilado",
+          "location": "tests/integracao/plc_simulado.js",
+          "confidence": "inferred"
+        }
+      ],
+      "dependencies": [
+        "nodered-chaves-api",
+        "dashboard-medidor",
+        "plc-comunicacao-et200-1200"
+      ],
+      "algorithms": [],
+      "complexity": "medium"
+    },
+    {
+      "name": "simulador-dse-demo",
+      "path": "nodered/flows/bt2/simulador-dse-demo-v7.json",
+      "purpose": "Simula DSE e retorno dos bancos; nunca vai para producao",
+      "primary_files": [
+        "nodered/flows/bt2/simulador-dse-demo-v7.json"
+      ],
+      "functions": [],
+      "entities": [],
+      "business_rules": [
+        {
+          "description": "Nunca vai ao PC de producao",
+          "location": "nodered/flows/bt2/simulador-dse-demo-v7.json",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Grava nos mesmos DBs DB2000/DB3x00 do fluxo real",
+          "location": "nodered/flows/bt2/simulador-dse-demo-v7.json",
+          "confidence": "confirmed"
+        }
+      ],
+      "dependencies": [
+        "plc-bancos-cargas"
+      ],
+      "algorithms": [],
+      "complexity": "low"
     }
   ]
 }

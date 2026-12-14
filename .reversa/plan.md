@@ -25,10 +25,10 @@
 - [x] ✅ **Arqueólogo** — Análise do módulo `nodered-chaves-api`
 - [x] ✅ **Arqueólogo** — Análise do módulo `nodered-dse-gateway`
 - [x] ✅ **Arqueólogo** — Análise do módulo `nodered-registro-ensaio`
-- [ ] **Arqueólogo** — Análise do módulo `dashboard-medidor`
-- [ ] **Arqueólogo** — Análise do módulo `geradores-python`
-- [ ] **Arqueólogo** — Análise do módulo `testes`
-- [ ] **Arqueólogo** — Análise do módulo `simulador-dse-demo`
+- [x] ✅ **Arqueólogo** — Análise do módulo `dashboard-medidor`
+- [x] ✅ **Arqueólogo** — Análise do módulo `geradores-python`
+- [x] ✅ **Arqueólogo** — Análise do módulo `testes`
+- [x] ✅ **Arqueólogo** — Análise do módulo `simulador-dse-demo`
 
 ## Fase 3: Interpretação 🧠
 

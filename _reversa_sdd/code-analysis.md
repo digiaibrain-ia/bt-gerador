@@ -201,3 +201,82 @@ Rotas: `GET/POST /api/ensaio/modo` (só manual: "trava desligada"), `POST /api/e
 - 🟡 Limites já conhecidos no BACKLOG (P3-B1, P3-E2 `limpar` sem janela de confirmação, P3-E4 ~4 s por chamada).
 
 ### Confiança: 🟢 DB2100, RNC e dev-logs lidos / 🟡 demais rotas
+
+---
+
+## 6. Módulo `dashboard-medidor`  (`dashboard/src/`, `dashboard/build/build.js`, `dashboard/modulos-fonte/`, `dashboard/ferramentas/`)
+
+**Propósito 🟢:** tela do operador (celular/tablet/PC) para medir, comandar chaves e registrar o ensaio. É **um único `.html` autônomo** montado de `dashboard/src/`. Versão vigente: **1.10.231 (19/11/2026)** (`versao.json`).
+
+### Estrutura 🟢
+- `build.js` v0.2: lê `src/index.html` (esqueleto com marcadores `<!--@raw lista -->` = sumário dos módulos), cola o texto **sem alterar byte**, troca `@@VERSAO@@`/`@@DATA@@`; `--expect-version` falha se a tag Git diferir de `versao.json`; `--saida` escolhe o destino.
+- 9 CSS, **40 módulos** `js/principal/01..40` (ordem numérica = ordem de carga, escopo global compartilhado) + 10 módulos em `js/` (`00_armazenamento_seguro`, `01_rodizio_chaves`, `02_api_cards`, `03_modo_operador`, `04_bancos_visiveis`, `05_janelas`, `06_paginas_embutidas`, `07_dica_ui`, `08_pacote_ia`, `09_central_registros`, `10_balao_icone_info`); 4 módulos vêm de `modulos-fonte/`.
+- ~8,5 mil linhas só em `js/principal`.
+- Testes de integridade: `tests/build_modular.test.js` (HTML entregue = build do `src`; sem órfãos; sem `@@`), `catch_vazio.test.js`, `modulos_entregues.test.js`. CI roda isso e publica Release na tag `medidor-v*`.
+- Os `gerar_medidor_v1.10.NNN*.py` (trocas de texto sobre o HTML anterior) **não valem mais** para versões novas (desde 1.10.227).
+
+### Comunicação 🟢 (fetch)
+`dseUrl()` (`GET /api/gerador`), `/api/chaves/<banco>…`, `/api/ensaio/…`, `/api/logs/<banco>`, `/api/gerador/capacidade` (POST), `/api/rnc/saude`. URL do servidor informada pelo operador, **sem IP no código**, guardada em `medidor.srvUrl` (localStorage). Três modos deduzidos: `real` | `demoLocal` | `demoPlc` — "não existe PLC simulado" fora do Demo.
+- `CMD_URL = ''`: o comando de start/stop do gerador **está desligado** (só funciona no demo; `cmdGerador` recusa sem URL).
+
+### Regras de negócio no front 🟢/🟡
+- Etapas do ensaio (`ETAPAS`): 0 % (2 min aquecimento), 30 % (1), 50 % (1), 100 % (5), 107 % (2), 0 % final (1); tolerância `TOL` e estabilidade 1,5–4,5 s sorteada.
+- Dado mais velho que `MAX_IDADE = 10` s = sem dado. Alarme da água: atenção 90 °C, crítico 95 °C — 🟡 marcados como **PROVISÓRIOS** pela engenharia.
+- Tempo do ensaio só conta com o gerador operando; gerador desligar no meio **descarta** o ensaio (amostras do Registro já gravadas ficam); popup Setup aberto trava o INICIAR.
+- Rodízio de chaves (`01_rodizio_chaves.js`, funções puras): sugere chaves de menor erro, desempata por desgaste, mexe o mínimo; plano de entrada escalonado (`ligaAntes`, `janelaDesligaS`). kW por chave: BC400 = 5,5,10,10,10,10,50×7. É o protótipo do futuro FB (mãe/filhos).
+- Relatório PDF com "Valores de Referência (ISO 8528 e ISO 3046)" e avaliação do ensaio.
+- Modos: operador, discreto, dev/observação, **robô operador secreto** (`40_robo_operador_secreto.js`, testes).
+
+### Pontos de atenção
+- 🟡 O robô e o modo dev fazem parte do HTML de produção; confirmar que ficam ocultos/inertes em campo (ver licoes `bt2-licoes-teste-robo`).
+- 🟡 `dashboard/ferramentas/` guarda 7 versões do medidor (1.10.134, 226–231) + utilitários (`gerenciador_logs`, `grafico_ensaio`, `mapa_fbs`, `rnc_*`, `api_cards_visor`, `amostras_simulador`).
+- 🟡 Escopo global compartilhado nos 50 módulos: risco de colisão de nomes; mitigado por testes de build, não por isolamento.
+- 🔴 Não li os 50 módulos linha a linha; análise por sumário, cabeçalhos e amostras.
+
+### Confiança: 🟡 (estrutura e contrato 🟢; regras internas amostradas)
+
+---
+
+## 7. Módulo `geradores-python`  (`nodered/gerador/`, `plc/bt2/gerador/`, `dashboard/gerador/`, `scripts/`)
+
+**Propósito 🟢:** a regra do projeto é "mudança vai para versão nova, gerada por script". Cada script parte da versão anterior e **não sobrescreve** nada.
+- `nodered/gerador/gerar_fluxos_portao3_v0.1.py` (lido): insere em toda rota `post/put/patch/delete` o nó **"guarda escrita (D3)"**: Origin (ou Referer) da mesma origem do `Host` ou em `BT2_ORIGENS_OK`; sem Origin e sem Referer → bloqueia; `Content-Type` JSON obrigatório; bloqueio = HTTP 403 `D3_…`. Lista de trocas `(origem → destino)`: chaves 3.1→3.2, 550/595 1.2→1.3, registro 1.6→1.7, dev-logs 1.1→1.2, simulador v6→v7.
+- Outros: `gerar_capacidade_c1/c2/c2b`, `gerar_dse_plc_ensaio_v4`, `gerar_fluxos_fase4*`, `gerar_fluxos_portao2/3/4*`.
+- `plc/bt2/gerador/`: `gerar_banco_v0.2/0.3.py` (+ `bancos_bt2_v0.2/0.3.json`) gera DBs e `fc_chamadasBancos_BT2`; `gerar_entrega_1200_v0.5..0.17.py` e `entrega_et200`.
+- `dashboard/gerador/`: gerador de catálogo, mapa de FBs, medidor v1.10.168–181 (obsoletos).
+- `scripts/pacote/gerar_pacote_implantacao_v1.10..1.21.py`: monta o pacote **.zip** (o PC de produção não acessa o GitHub); `scripts/metodo/verifica_fluxos_padrao_v0.1.py`, `verifica_metodo_v0.1.py`.
+- 🟡 Sem `requirements.txt`; uso aparente de biblioteca padrão (`json`, `os`). 🔴 Não executei os geradores (somente leitura).
+- 🟡 A pasta guarda dezenas de versões antigas: serve de auditoria, mas aumenta o risco de rodar o gerador errado.
+
+### Confiança: 🟡
+
+---
+
+## 8. Módulo `testes`  (`tests/`)
+
+**Propósito 🟢:** provar, **sem tocar em PLC/DSE/Node-RED reais**, que regras e contratos se mantêm.
+| Suíte | Conteúdo |
+|---|---|
+| `tests/*.test.js` | build modular, catch vazio, módulos entregues, RNC core (v1.1), versões |
+| `tests/integracao/` (77 arquivos) | Node-RED **real** + PLC simulado em memória (`plc_simulado.js`, nós S7 de teste); `f1..f11` (leitura, comando, banco, setup por tensão, vigia, fila, registro, logs, simulador, contrato HTML×rotas, front×back); `concorrencia/`, `fase4/`, `fase5/`, `revisao/`, `seguranca/`; `trava_producao.js` + `t0_trava_producao.test.js` (**falha se apontar para alvo de produção**) |
+| `tests/e2e/` (30) | Playwright no medidor: alarmes, modo operador, patamar, pacote IA, RNC, mapa de FBs, geradores ideais, perfil de combustível |
+| `tests/fb/` | oráculo por força bruta do rodízio, FB mãe com relógio falso, regra do ET200 "nada religa sozinho" transcrita do SCL e conferida contra o texto |
+| `tests/plc_modelo/` | modelo JS da supervisão de chaves e do lote com máscara; confere comentários marcados |
+| `tests/propriedades/` (fast-check 3.23.2), `tests/mutacao/` (Stryker 8.7.1) | módulos puros do medidor (capacidade C2 etc.) |
+| `tests/serie/`, `tests/fixtures/` | decodificação de número de série (MWM) e dados |
+- Execução: `node --test` (integração com `BT2_AMBIENTE_TESTE=local`, concorrência 1, timeout 120 s).
+- Regra do CLAUDE.md: teste que falha vira `todo` com ID e gravidade, nunca é apagado/enfraquecido. 🟡 Convenção a conferir nos arquivos `todo`.
+- 🔴 O que **não** está provado: PLC real, ET200 real, TIA, DSE real (só bancada). Os testes de SCL são **transcrições em JS** do SCL (`plc_modelo`), não o SCL compilado. 🟡
+
+### Confiança: 🟡
+
+---
+
+## 9. Módulo `simulador-dse-demo`  (`nodered/flows/bt2/simulador-dse-demo-v7.json`)
+
+**Propósito 🟢:** simular o DSE e a resposta dos bancos para teste e demo. **NUNCA vai para o PC de produção** (CLAUDE.md).
+- 9 nós: `POST /api/simulador/dse` (liga/desliga DSE simulado), `s7 out` "grava DB2000/DB3x00 (simulador)", `s7 in` "lê cb.ligar/sb.ligada dos 4 bancos (cíclico 200 ms)", `calcula potência + feedback simulado`, guarda D3 (v7 = v6 + guarda).
+- Conexão `PLC da Carga (Simulador DSE)`: pretende falar com um PLC de **bancada**; 🔴 não confirmei o que impede apontar para produção no próprio fluxo (a trava está nos testes: `t0_trava_producao`, e no CLAUDE.md).
+- 🟡 Escreve nos mesmos DBs (DB2000 e DB3x00) que o fluxo real escreve: **ligar os dois ao mesmo PLC sobrescreve dados reais**. Risco principal do módulo.
+
+### Confiança: 🟡
