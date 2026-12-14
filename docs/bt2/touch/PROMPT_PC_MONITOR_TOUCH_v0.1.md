@@ -22,6 +22,20 @@ Etapas seguintes (uma por vez): estrutura base + JSON → coluna esquerda/tensõ
 Aguarde o Reginaldo colar trechos do HTML, JSON e tags.
 ```
 
+
+## Decisões do Reginaldo (14/12/2026) — valem para a sessão nova
+1. **Tensão:** usar a rota que já existe (`POST /api/chaves/{56|400}/tensao`, escreve `TensaoSel` no DB3002/3102). **Sem sinais novos, sem mudar PLC nem Node-RED.** Consequência a deixar clara na tela e no relatório: o retorno é a **releitura** de `tensaoSel` no GET; não existe sinal "tensão realmente trocada" vindo do banco (isso só nasce com `tensaoAtual`, mudança de PLC, fora desta fase).
+2. **Separado e independente:** o HTML roda em **outro PC** (o touch) e o quiosque funciona **em paralelo e sem depender** do PC BT2 para abrir a tela. Tudo do touch fica separado (HTML próprio, JSON próprio, nada compartilhado em runtime com o medidor principal).
+
+### O que isso muda (a decidir na Etapa 1 — nada foi alterado)
+Hoje o Node-RED do PC BT2 só aceita comando (POST) quando o `Origin`/`Referer` é o mesmo host da página ou está em `BT2_ORIGENS_OK` (variável da aba); e **não envia cabeçalhos CORS**. Logo, uma página servida pelo PC touch **não consegue** chamar o Node-RED do PC BT2 diretamente. Três caminhos:
+| Caminho | Como | Mexe em produção? |
+|---|---|---|
+| **A (recomendado)** | PC touch roda um servidor local mínimo (estático + proxy `/api/*` para o PC BT2, reescrevendo `Origin`/`Host` para o do PC BT2). O navegador só fala com o próprio touch | **Não**: só o PC touch muda. O IP do PC BT2 fica em arquivo de ambiente local do touch, fora do Git |
+| B | Habilitar CORS no Node-RED do PC BT2 + pôr a origem do touch em `BT2_ORIGENS_OK` | **Sim** (settings/aba do PC de produção): backup + OK explícito |
+| C | Quiosque abre direto a página servida pelo PC BT2 (plano de 11/12) | Não, mas **não é independente** (some se o PC BT2 cair) |
+Pendente: confirmar A com o Reginaldo (e se o PC touch tem Node.js/Python para o servidor local).
+
 ## Mapa preliminar (feito nesta sessão, só leitura — a conferir na Etapa 1)
 | Peça | Onde está hoje | Reaproveitar? |
 |---|---|---|
@@ -36,8 +50,8 @@ Aguarde o Reginaldo colar trechos do HTML, JSON e tags.
 **Já existe rota de tensão:** `POST /api/chaves/{56|400}/tensao {tensao:220|380|440}` escreve `TensaoSel` (1/2/3) no DB3002/3102 ("Setup por tensão", chaveamento de calibração) e o GET devolve `tensaoSel`. O plano de 11/12 propõe **sinais novos** `tensaoSolic`/`tensaoAtual` (DBs v0.4 + FC de simulação + rota nova) — **isso é mudança de PLC e Node-RED**: decidir na Etapa 1 se o card usa a rota existente (só HTML, sem retorno real) ou os sinais novos (versão nova, backup, OK).
 
 ## Perguntas para a Etapa 1
-1. O botão de tensão deve reutilizar `TensaoSel` (rota que já existe) ou ter sinais novos `tensaoSolic`/`tensaoAtual`?
+1. ~~Tensão: rota existente ou sinais novos?~~ **Decidido: rota existente.**
 2. Qual tag é o retorno da tensão efetivamente selecionada (hoje não existe; no plano é `tensaoAtual` lida do banco)?
-3. As duas estações (PC BT2 e touch) comandando o mesmo banco: vale "último comando" (risco aceito no plano de 11/12) ou o touch só opera com o PC BT2 sem ensaio?
+3. Caminho A, B ou C acima? As duas estações (PC BT2 e touch) comandando o mesmo banco: vale "último comando" (risco aceito no plano de 11/12) ou o touch só opera com o PC BT2 sem ensaio?
 4. O touch fica só BC56/BC400 ou também BC550/BC595?
 5. "Liga Comando" = `LigarBanco` (cbBanco.ligar) ou outro sinal?
