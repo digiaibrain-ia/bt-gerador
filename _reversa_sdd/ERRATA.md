@@ -18,3 +18,6 @@ Lógica dos blocos, regras de domínio, API Node-RED, DEC/PRM e achados A1, A3�
 
 ## Ação recomendada (para a sessão principal, por versão nova e com OK do Reginaldo)
 Corrigir na origem os textos desatualizados (cabeçalhos SCL/DB, nomes antigos no SCL, MANIFESTO, ANALISE_CONCLUSAO, IMPLANTACAO_ROTEIRO, PRM-001, pendências 12–14 da planilha v7.3 etc.) e registrar a prova da compilação/teste (data, versão do TIA, blocos, resultado).
+
+## Revisão 2 (14/12/2026)
+A primeira análise foi feita na branch errada (versões antigas). A releitura sobre `ccr-68cbfbdf-kpqokp` (commit `b7fca32`) está em `REVISAO_2_RESPOSTA.md`: **onde ela contradiz este `_reversa_sdd/`, vale a REVISAO_2**. Pontos principais: capacidade (R-11) não existe mais nos 4 fluxos; R-03/R-04 inertes no ET200; A9 superado; versões vigentes são v3.21 / v1.19; 41 módulos JS (não 50); não existe bit de "ensaio em curso".
