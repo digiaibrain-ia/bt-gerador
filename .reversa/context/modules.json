@@ -118,6 +118,99 @@
         "R = V²/(kW·1000)"
       ],
       "complexity": "medium"
+    },
+    {
+      "name": "plc-comunicacao-et200-1200",
+      "path": "plc/bt2/comunicacao_et200 + plc/bt2/plc_carga_1200",
+      "purpose": "Telegrama PUT/GET 1515 <-> ET200/1200 com vida, intertravamento e supervisao SB/CB",
+      "primary_files": [
+        "plc/bt2/comunicacao_et200/fb101_ComEt200_v0.8.scl",
+        "plc/bt2/comunicacao_et200/fb_supervisaoChaves16_v0.1.scl",
+        "plc/bt2/plc_carga_1200/fb_bancoCarga16_v0.4.scl"
+      ],
+      "functions": [
+        {
+          "name": "fb101_ComEt200",
+          "file": "plc/bt2/comunicacao_et200/fb101_ComEt200_v0.8.scl",
+          "params": [
+            "Hab",
+            "ID_Conexao",
+            "RemotoCmd",
+            "RemotoFb",
+            "TempoVida",
+            "Pausa",
+            "CiclosGraca"
+          ],
+          "returns": "ComOk, SeletoraAuto, SbLigada, HabResp, FalhaRetorno, ContatorColado",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "fb_supervisaoChaves16",
+          "file": "plc/bt2/comunicacao_et200/fb_supervisaoChaves16_v0.1.scl",
+          "params": [
+            "NumChaves",
+            "TempoRetornoMs",
+            "ComOk"
+          ],
+          "returns": "Permite, FalhaRetorno, ContatorColado",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "fb_bancoEt200_16",
+          "file": "plc/bt2/comunicacao_et200/fb_bancoEt200_16_v0.3.scl",
+          "params": [
+            "NumChaves",
+            "SeletoraEntrada",
+            "TempoPerdaMs"
+          ],
+          "returns": "saidas das contatoras",
+          "confidence": "confirmed"
+        }
+      ],
+      "entities": [
+        {
+          "name": "ComBCxx PEDIDO/RESPOSTA",
+          "fields": [
+            {
+              "name": "cmd/vida1515/ligarBanco/habPed/seq",
+              "type": "10 B",
+              "required": true
+            },
+            {
+              "name": "fbk/vidaET/seletoraAuto/habResp/eco/falhas",
+              "type": "14 B",
+              "required": true
+            }
+          ],
+          "confidence": "confirmed"
+        }
+      ],
+      "business_rules": [
+        {
+          "description": "SB some -> CB cai em T=2s, falha travada, rearme so por novo comando",
+          "location": "fb_supervisaoChaves16_v0.1.scl",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Sem vida do ET200 por 3 s: ComOk FALSE, banco desligado, sem religamento automatico",
+          "location": "fb101_ComEt200_v0.8.scl REGION 0/4",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "FC4 do ET200 nao esta no repositorio",
+          "location": "fb_bancoEt200_16_v0.3.scl",
+          "confidence": "inferred"
+        }
+      ],
+      "dependencies": [
+        "plc-bancos-cargas"
+      ],
+      "algorithms": [
+        "maquina de estados PUT/GET",
+        "eco seq/seq-1 com wrap",
+        "ticks de 100 ms"
+      ],
+      "complexity": "high"
     }
   ]
 }

@@ -32,3 +32,20 @@ Tamanho do array: 16 (BC56/BC400/BC550), 32 (BC595: 18 reais + 14 reserva). Offs
 | `setupV.setupData[1..3,1..N]` | DTL | |
 | `setupV.setupOk[1..3,1..N]` | Bool | |
 | `selV.tensaoSel` | Int | 0 = não informado; escrito pelo HTML/Node-RED |
+
+## plc-comunicacao-et200-1200 — telegramas PUT/GET (BC56/BC400, 16 chaves, v0.4/FB101 v0.8)
+| Sentido | Campo | Tipo | Observação |
+|---|---|---|---|
+| PEDIDO 1515→banco (10 B) | `cmd[1..16]` | Bool | Comando das chaves, já intertravado |
+| | `vida1515` | Int | 0..32767, +1 por ciclo |
+| | `ligarBanco` | Bool | DBX4.0 |
+| | `habPed[1..16]` | Bool | Habilitação pedida |
+| | `seq` | Int | 1..32767 (wrap) |
+| RESPOSTA banco→1515 (14 B) | `fbk[1..16]` | Bool | Contato auxiliar REAL (nunca cópia do comando) |
+| | `vidaET` | Int | +1 por ciclo no banco (`fc_vidaET`) |
+| | `seletoraAuto` | Bool | 1 bit (1 = Auto) |
+| | `habResp[1..16]` | Bool | Confirmação da habilitação |
+| | `eco` | Int | Segue `seq` (ou `seq−1`) |
+| | `falhaRetorno[]`, `contatorColado[]` | Bool | Travadas até novo comando |
+Parâmetros FB101: `TempoVida=T#3S`, `Pausa=T#100MS`, `CiclosGraca=3`. Saídas: `ComOk`, `SeletoraAuto`, `StatusPut/Get`, `FalhaPut/Get`, `RespEcoOk`, `HabResp`, `FalhaRetorno`, `ContatorColado`.
+DB de competência (1200→1515, 8 B): liberado, contator geral, intertravamento, ventilador, alarmes, vida.

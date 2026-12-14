@@ -29,10 +29,10 @@
     },
     "archaeologist": {
       "modules_analyzed": [
-        "plc-bancos-cargas"
+        "plc-bancos-cargas",
+        "plc-comunicacao-et200-1200"
       ],
       "modules_pending": [
-        "plc-comunicacao-et200-1200",
         "nodered-chaves-api",
         "nodered-dse-gateway",
         "nodered-registro-ensaio",

@@ -45,3 +45,48 @@
 - 🟡 Todos os bancos usam a **mesma** conexão S7 `W#16#100` (decisão do operador 03/11/2026).
 
 ### Confiança do módulo: 🟢 lógica / 🔴 execução em PLC real
+
+---
+
+## 2. Módulo `plc-comunicacao-et200-1200`  (`plc/bt2/comunicacao_et200/`, `plc/bt2/plc_carga_1200/`, `plc/bt2/MANIFESTO_PLC_1515_BT2.md`)
+
+**Propósito 🟢:** troca de sinais entre o PLC 1515 (comando/ensaio) e o PLC do banco de carga (hoje ET200 IM151-8, família S7-300; depois S7-1200 real) por S7 PUT/GET, com vida (heartbeat), intertravamento e supervisão do retorno das contatoras.
+
+### Blocos vigentes 🟢
+| Onde roda | Bloco | Versão | Papel |
+|---|---|---|---|
+| 1515 | `fb101_ComEt200` | v0.8 | Cliente PUT/GET, 16 chaves, 1 instância por banco |
+| 1515 | `fb103_ComEt200_32` | v0.3 | Idem, 32 chaves (BC595) |
+| 1515 | `fb104_Com1200Espelho` / `fb105_Com1200Espelho32` | v0.1 / v0.2 | Canal LENTO (1 s): PUT do espelho do DB de chaves (196 B) e GET do DB de competência (8 B) |
+| ET200 | `fb_bancoEt200_16` / `_32` | v0.3 / v0.2 | Lado servidor: vida, perda de comunicação, saídas |
+| ET200/1200 | `fb_supervisaoChaves16` (`_1200` v0.1, `32_1200` v0.2) | v0.1 | Regra "SB some → CB cai" |
+| ET200 | `fc_vidaET` | v0.2 | Incrementa `vidaET` em DB38/DB39 |
+| ET200 | `db38_db39_ComEt200` v0.4, `db40_ComBC595_32`, `db41_ComBC550` | | Telegramas (PEDIDO 10 B / RESPOSTA 14 B em 16 chaves) |
+| 1200 | `fb_bancoCarga16/32`, `fc_chamadasBanco*`, `tipos_ComBanco*`, `dbs_Banco*` | v0.4 | Equivalente do ET200 no S7-1200 (DB_ANY, PEEK/POKE) |
+| ET200 | `fb_watchdogComEt200_RASCUNHO_v0.1` | | Rascunho, fora de uso |
+
+### Fluxo do FB101 v0.8 🟢
+Máquina de estados: `0 PUT → 1 aguarda → 2 GET → 3 aguarda NDR → 4 pausa (100 ms)` e volta.
+- **REGION 0 — intertravamento (todo ciclo, antes do PUT):** `SeletoraAuto = ComOk AND rx.seletoraAuto`. Fora de Auto ou sem comunicação → `LigarBanco := FALSE`. `LigarBanco = FALSE` → zera todos os `CbLigar`. Chave com falha travada e comando por ≥ `CiclosGraca` (3) ciclos → `CbLigar := FALSE`.
+- **REGION 4 — saídas:** `ComOk = Hab AND jaLeu AND NOT tVida.Q` (sem vida nova do ET200 por `TempoVida` = 3 s → perdeu). Com ComOk, copia `fbk`, `habResp` (só se eco fresco), `falhaRetorno`, `contatorColado`. Sem ComOk: `SbLigada`/`HabResp` zerados; falhas ficam travadas.
+- **Eco:** `ecoOk = eco = seq OR eco = seq−1 OR (seq = 1 AND eco = 32766)`; `seq` e `vida` voltam a 1/0 antes de 32767.
+
+### Fluxo do lado do banco 🟢
+- `fb_bancoEt200_16`: vida do 1515 parada por `TempoPerdaMs` (2 s < 3 s do 1515) → `ComOk = FALSE` e todas as saídas FALSE; religar exige comando cair a FALSE e subir de novo (`_bloq[i]`); saída só liga com `Permite[i]`.
+- `fb_supervisaoChaves16` (por chave, T = 2 s por contagem de ticks de 100 ms, sem TON_TIME): **falha de retorno** (saída=1, aux=0 por T) e **contator colado** (saída=0, aux=1 por T) → falha TRAVADA, `Permite=0`; rearme só por borda de subida de `Cmd` com `AuxIn=0`. `Eco := Seq`; sem ComOk `HabResp=0`.
+- `fb_bancoCarga16` (1200): `IntertravamentoOk` nasce FALSE (estado seguro); saída = `Cmd AND banco liberado AND NOT bloqueada AND Permite`.
+
+### Regras de negócio e constantes 🟢
+- T retorno SB = 2 s (decisão do Reginaldo, bancada 06/11/2026); TempoVida 1515 = 3 s; perda no ET200 = 2 s; pausa PUT/GET = 100 ms; canal lento = 1 s.
+- Falha nunca rearma sozinha; religamento nunca é automático.
+- Carregar ET200 e 1515 **juntos** (telegrama antigo 4 B com FB novo não fecha).
+- Todos os bancos usam a mesma conexão S7 `W#16#100`.
+
+### Pontos de atenção
+- 🔴 Todos "RASCUNHO, NÃO compilado, NÃO testado no PLC". Tipo `Remote` em `VAR_INPUT`, `P#DBn.DBX4.0 BYTE 196` como VARIANT e limite ~212 B por job estão "a confirmar no TIA".
+- 🟡 O FC4 do ET200 (mapa das E/S físicas) **não está no repositório**; o FB do ET200 só o substitui se o mapa for entregue.
+- 🟡 Com fio da seletora solto o bit lê FALSE = Manual (lado seguro, sem alarme; decisão D1).
+- 🟡 `MANIFESTO_PLC_1515_BT2.md` lista FB100 v0.3 / FB101 v0.7 como "no PLC"; os arquivos vigentes são v0.4 / v0.8. OB1, FC100 e DB52 ainda **faltam exportar** (`db52_BancoTeste2_DSE` é fonte de `ledManual`, `potenciaKw`, `tensaoL*`).
+- 🟡 Nomes `DB38/DB39` (remotos no ET200) não mudam com a renumeração do 1515.
+
+### Confiança: 🟢 lógica / 🔴 execução real
