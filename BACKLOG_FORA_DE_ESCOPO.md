@@ -318,3 +318,6 @@ Nada foi alterado em PLC, Node-RED ou producao. Todos aguardam decisao/OK do Reg
 - **BK-TEST-01 (Media):** nao ha teste de paridade PLC x Node-RED para "banco ligado"/seletora.
 - **BK-DOC-03 (Baixa):** `ID_Conexao := W#16#0 /* A PREENCHER */` nos `chamadas_*_ET200`; registrar o ID real (sem IP).
 - **BK-REV-01 (Baixa):** `_reversa_sdd/adrs/005-fail-safe:-005.md` tem ":" no nome (nao faz checkout no Windows); o `_reversa_sdd` cita versoes antigas.
+
+## BK-IP-01 (Media) - IPs de equipamentos no Git (14/12/2026)
+Achado ao registrar o PC Monitor Touch (cujo IP NAO foi gravado): ha enderecos `172.17.x.x` no repositorio, por exemplo `nodered/flows/arquivo/cliente-156-dse-plc-carga-v2.json`, `tests/integracao/trava_producao.js`, `dashboard/dist/medidor_gerador_v1.10.126.html`, `dashboard/ferramentas/gerenciador_logs_v1.8.html` e as copias antigas em `dashboard/ferramentas/arquivo/`. Os testes de trava usam o endereco de proposito; os demais violam a regra "IP so em variavel do PM2". Nao corrigido (fora do escopo); decidir o que apagar/anonimizar e se o historico do Git precisa de limpeza.
