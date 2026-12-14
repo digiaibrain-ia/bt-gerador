@@ -1,4 +1,4 @@
-# PC Monitor Touch — pedido e prompt da nova sessão — v0.1 (14/12/2026)
+# TOTEM MODE (PC Monitor Touch) — pedido e prompt da nova sessão — v0.1 (14/12/2026)
 
 > **IP do PC touch: NÃO está neste arquivo (regra do projeto).** O Reginaldo informa na sessão; vai para variável de ambiente do PM2/arquivo local (`BT2_ORIGENS_OK`, modelo em `nodered/config/pc-bt2.env.example`), nunca para o Git.
 > Antes: ler `CLAUDE.md` e `docs/bt2/passagem/PASSAGEM_SESSAO_2026-12-14_v0.1.md`. Já existe um plano de 11/12 (`docs/bt2/migracao/PLANO_ESTACAO_TOUCH_BC56_BC400_v0.1.md`, só plano, aguardando OK) — **partir dele**.
@@ -34,7 +34,7 @@ Hoje o Node-RED do PC BT2 só aceita comando (POST) quando o `Origin`/`Referer` 
 | **A (recomendado)** | PC touch roda um servidor local mínimo (estático + proxy `/api/*` para o PC BT2, reescrevendo `Origin`/`Host` para o do PC BT2). O navegador só fala com o próprio touch | **Não**: só o PC touch muda. O IP do PC BT2 fica em arquivo de ambiente local do touch, fora do Git |
 | B | Habilitar CORS no Node-RED do PC BT2 + pôr a origem do touch em `BT2_ORIGENS_OK` | **Sim** (settings/aba do PC de produção): backup + OK explícito |
 | C | Quiosque abre direto a página servida pelo PC BT2 (plano de 11/12) | Não, mas **não é independente** (some se o PC BT2 cair) |
-Pendente: confirmar A com o Reginaldo (e se o PC touch tem Node.js/Python para o servidor local).
+**Decidido (14/12): caminho A.** O Reginaldo vai instalar **Node.js** no PC touch (ao menos para testar e validar); o servidor local do totem é um script Node.js simples (sem pacotes extras se possível). A comunicação é pelos fluxos `chaves-56/400-api-v3.19` e pelos DB3000 e DB3100 que já existem.
 
 ## Mapa preliminar (feito nesta sessão, só leitura — a conferir na Etapa 1)
 | Peça | Onde está hoje | Reaproveitar? |
@@ -52,6 +52,6 @@ Pendente: confirmar A com o Reginaldo (e se o PC touch tem Node.js/Python para o
 ## Perguntas para a Etapa 1
 1. ~~Tensão: rota existente ou sinais novos?~~ **Decidido: rota existente.**
 2. Qual tag é o retorno da tensão efetivamente selecionada (hoje não existe; no plano é `tensaoAtual` lida do banco)?
-3. Caminho A, B ou C acima? As duas estações (PC BT2 e touch) comandando o mesmo banco: vale "último comando" (risco aceito no plano de 11/12) ou o touch só opera com o PC BT2 sem ensaio?
+3. ~~Caminho A, B ou C?~~ **Decidido: A.** As duas estações (PC BT2 e touch) comandando o mesmo banco: vale "último comando" (risco aceito no plano de 11/12) ou o touch só opera com o PC BT2 sem ensaio?
 4. O touch fica só BC56/BC400 ou também BC550/BC595?
 5. "Liga Comando" = `LigarBanco` (cbBanco.ligar) ou outro sinal?
