@@ -95,7 +95,7 @@ Máquina de estados: `0 PUT → 1 aguarda → 2 GET → 3 aguarda NDR → 4 paus
 
 ## 3. Módulo `nodered-chaves-api`  (`nodered/flows/bt2/chaves-{56,400,550,595}-api-*.json`, gerados por `nodered/gerador/*.py`)
 
-**Propósito 🟢:** API HTTP por banco de carga entre o dashboard HTML e o DB do PLC 1515. Vigentes: `chaves-56-api-v3.13`, `chaves-400-api-v3.12`, `chaves-550-api-v1.13`, `chaves-595-api-v1.13` (+ v1.x anteriores só como histórico). Os 4 fluxos têm a mesma estrutura (119 nós no 56 e no 550); mudam DB, número de chaves e prefixo. Amostra lida em profundidade: **BC56 v3.13**. 🟡 os outros três foram verificados só por contagem de nós e rotas.
+**Propósito 🟢:** API HTTP por banco de carga entre o dashboard HTML e o DB do PLC 1515. Vigentes: `chaves-56-api-v3.13`, `chaves-400-api-v3.12`, `chaves-550-api-v1.13`, `chaves-595-api-v1.13` (+ v1.x anteriores só como histórico). Os 4 fluxos têm a mesma estrutura (119 nós no 56 e no 550); mudam DB, número de chaves e prefixo. Amostra lida em profundidade: **BC56 v3.13**. 🟢 os outros três foram comparados função a função com o BC56 na revisão: diferem só em prefixo de contexto (`chv400_` etc.), número do DB (3100/3200/3300 e 3102/3202/3302) e nº de chaves (limites de índice 13/13/12/18; vigia varre 1..32 no BC595).
 
 ### Rotas HTTP 🟢 (prefixo `/api/chaves/<banco>`)
 `GET /` (estado em cache), `POST /habilitar`, `/selecionar`, `/salvar`, `/usarKwReal`, `/limpar`, `/ligar`, `/banco` (ligar/desligar o banco), `/tensao`, `/lote`; `GET /api/logs/<banco>`.
@@ -132,10 +132,10 @@ Máquina de estados: `0 PUT → 1 aguarda → 2 GET → 3 aguarda NDR → 4 paus
 - 🟡 `rTeoricoOhm` segue na resposta, mas o PLC grava 0,0 desde a v0.3.
 - 🟡 O código usa o banco ligado como pré-condição, mas essa regra também existe no PLC (FB101 REGION 0): defesa em dupla camada, mas **duplicada** em dois lugares (risco de divergência).
 - 🔴 Capacidade em modo `recusar` não foi validada em bancada (texto do próprio arquivo: precisa carga desacoplada e OK do Reginaldo).
-- 🟡 Fluxos 400/550/595 não lidos função a função; a equivalência com o 56 é por contagem de nós/rotas.
+- 🟢 Fluxos 400/550/595 conferidos contra o 56 por comparação automática (ver `confidence-report.md`).
 - 🟡 Versões `v3.6..v3.13` coexistem em `nodered/flows/bt2/`; só a mais alta é a vigente por convenção (confirmar com o `docs/padroes` mapa de versões).
 
-### Confiança: 🟢 BC56 / 🟡 demais bancos
+### Confiança: 🟢 (4 bancos)
 
 ---
 

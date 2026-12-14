@@ -8,16 +8,15 @@
   "doc_level": "completo",
   "output_folder": "_reversa_sdd",
   "forward_folder": "_reversa_forward",
-  "phase": "interpretacao",
+  "phase": "concluido",
   "completed": [
     "reconhecimento",
-    "escavacao"
-  ],
-  "pending": [
+    "escavacao",
     "interpretacao",
     "geracao",
     "revisao"
   ],
+  "pending": [],
   "checkpoints": {
     "scout": {
       "completed_at": "2026-12-14T00:00:00Z",
@@ -41,6 +40,44 @@
       ],
       "modules_pending": [],
       "completed_at": "2026-12-14T00:00:00Z"
+    },
+    "detective": {
+      "completed_at": "2026-12-14T00:00:00Z",
+      "files": [
+        "_reversa_sdd/domain.md",
+        "_reversa_sdd/state-machines.md",
+        "_reversa_sdd/permissions.md",
+        "_reversa_sdd/adrs/"
+      ]
+    },
+    "architect": {
+      "completed_at": "2026-12-14T00:00:00Z",
+      "files": [
+        "_reversa_sdd/architecture.md",
+        "_reversa_sdd/c4-context.md",
+        "_reversa_sdd/c4-containers.md",
+        "_reversa_sdd/c4-components.md",
+        "_reversa_sdd/erd-complete.md",
+        "_reversa_sdd/traceability/spec-impact-matrix.md"
+      ]
+    },
+    "writer": {
+      "completed_at": "2026-12-14T00:00:00Z",
+      "files": [
+        "9 units",
+        "_reversa_sdd/openapi/bt2-node-red-api.yaml",
+        "_reversa_sdd/user-stories/",
+        "_reversa_sdd/traceability/code-spec-matrix.md"
+      ]
+    },
+    "reviewer": {
+      "completed_at": "2026-12-14T00:00:00Z",
+      "files": [
+        "_reversa_sdd/confidence-report.md",
+        "_reversa_sdd/gaps.md",
+        "_reversa_sdd/questions.md",
+        "_reversa_sdd/ACHADOS_PARA_SESSAO_PRINCIPAL.md"
+      ]
     }
   },
   "engines": [

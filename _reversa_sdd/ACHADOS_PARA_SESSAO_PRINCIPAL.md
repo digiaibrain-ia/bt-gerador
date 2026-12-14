@@ -1,6 +1,6 @@
 # Achados do Reversa para a sessão principal
 
-> Gerado em 2026-12-14 pelo Arqueólogo (módulos analisados: `plc-bancos-cargas`, `plc-comunicacao-et200-1200`, `nodered-chaves-api`).
+> Versão FINAL, gerada no fim do Reversa (2026-12-14), após os 9 módulos, Detetive, Arquiteto, Redator e Revisor. Substitui a versão parcial anterior.
 > **Objetivo:** cada item abaixo é uma observação lida no código. O Reversa **não sabe** se é erro ou decisão consciente que faltou escrever na documentação. A sessão principal (que conhece o histórico) deve classificar cada um.
 > Nada foi alterado em arquivo de produção. Escala: 🟢 confirmado no código · 🟡 inferido · 🔴 lacuna.
 
@@ -18,15 +18,20 @@ Para cada item: ler **O que vi**, conferir **Evidência**, responder **Perguntas
 | A6 | `MANIFESTO_PLC_1515_BT2.md` desatualizado (FB100 v0.3 / FB101 v0.7) | Baixa | Não |
 | A7 | Intertravamento "banco ligado" duplicado (PLC e Node-RED) | Média | Não |
 | A8 | `rTeoricoOhm` ainda exposto pela API, sempre 0,0 | Baixa | Não |
-| A9 | Capacidade em modo `registrar` (não recusa) | Média | Sim (decisão) |
-| A10 | Só o BC56 foi lido a fundo nos fluxos de chaves | Limite da análise | — |
+| A9 | Capacidade em modo `registrar` (não recusa) | Média | Decisão documentada (DEC-008, DEC-009) |
+| A10 | ~~Só o BC56 foi lido a fundo~~ RESOLVIDO: 4 fluxos comparados por função | — | — |
 | A11 | Várias versões vigentes lado a lado | Baixa | — |
+| A12 | PLC lê `db52_BancoTeste2_DSE`; Node-RED grava `DB2000` | Baixa (renumeração planejada) | Sim (roteiros de implantação) |
+| A13 | PRM-001 (ET200: retorno = própria saída) × `fb_supervisaoChaves16` (contato auxiliar real) | Média | Não |
+| A14 | Robô operador e modo dev dentro do HTML de produção | Baixa/Média | Não |
+| A15 | Simulador grava nos mesmos DBs do fluxo real; trava só por regra e teste | Média | Parcial |
 
 ---
 
 ## A1. `EnsaioAtivo := FALSE` fixo nas chamadas
 **O que vi 🟢:** o FB100/FB102 tem uma trava: se `EnsaioAtivo = TRUE`, zera `CbLigar` de todas as chaves (REGION 2). Mas o `fc_chamadasBancos_BT2_v0.2.scl` chama os 4 bancos com `EnsaioAtivo := FALSE` e o comentário `// TODO: tag real do DB "Dados do ensaio"`.
 **Evidência:** `plc/bt2/bancos_cargas/fc_chamadasBancos_BT2_v0.2.scl:22` (e a mesma linha repetida para BC400, BC595, BC550); `fb100_setupChaves_v0.4.scl` REGION 2; `BACKLOG_FORA_DE_ESCOPO.md:99` ("a tag real ainda não existe no PLC").
+**Já documentado:** é item 5 de `docs/bt2/ANALISE_CONCLUSAO_2026-11-10.md`, consta em `PROTECAO_COMANDOS_PERSISTENTES_CB.md` e no BACKLOG. **Classificação sugerida: PENDENTE CONHECIDO** (falta só a tag).
 **Por que importa:** na prática a trava "ensaio em andamento desliga as chaves do Setup" **nunca dispara**. O Setup (calibração) pode acionar chave durante um ensaio, se o HTML/Node-RED permitir.
 **Hipóteses:**
 - (a) Decisão provisória: o DB "Dados do ensaio" ainda não existe, e a proteção está só no Node-RED/HTML (ex.: vigia, validações).
@@ -85,19 +90,37 @@ Para cada item: ler **O que vi**, conferir **Evidência**, responder **Perguntas
 **Pergunta:** o contrato `CONTRATO_HTTP_HTML_NODERED_CHAVES.md` declara o campo como obrigatório/obsoleto?
 
 ## A9. Capacidade em modo `registrar`
+**Classificação sugerida: DECISÃO documentada** em `docs/bt2/decisoes/DEC-008` e `DEC-009` (Reginaldo, 19/11/2026): único limite 110 %, `registrar` por padrão, `recusar` só após bancada e ~1 semana de log.
 **O que vi 🟢:** o arquivo de capacidade vem com `"modo": "registrar"`; só `recusar` bloqueia ligar acima de 110 % de `kw100`. `kw100` e `degrau.max_kw` são `null` (limite não avaliado). O texto diz: só mudar após bancada com carga desacoplada e OK do Reginaldo.
 **Hipótese:** decisão consciente, bem documentada. Incluído só para constar que o limite **não protege hoje**.
 **Pergunta:** há data prevista para a validação?
 
-## A10. Limite da análise
-Só o fluxo **BC56 v3.13** foi lido função a função. BC400 v3.12, BC550 v1.13 e BC595 v1.13 foram conferidos por contagem de nós e rotas (mesma estrutura). Se houver divergência real entre eles, ela não foi vista. Os fluxos são gerados por script (`nodered/gerador/*.py`), o que reduz o risco, mas não o elimina.
+## A10. (resolvido) Equivalência dos 4 fluxos de chaves
+O Revisor comparou automaticamente BC400, BC550 e BC595 com o BC56 função a função: só mudam o prefixo de contexto, o número do DB (3000/3100/3200/3300 e 3002/3102/3202/3302), o nº de chaves (limites 13/13/12/18; vigia varre 1..32 no BC595) e textos. Nenhuma regra divergente.
 
 ## A11. Várias versões lado a lado
 `nodered/flows/bt2/` guarda `chaves-56-api-v3.7..v3.13` etc. e `plc/bt2/` guarda `entrega_1200_v0.5..v0.17`. Assumi como vigente a **maior versão** e tratei as outras como histórico. Se algum banco estiver rodando versão anterior em produção, o `docs/padroes/` (mapa de versões) deve dizer; ainda não cruzei.
 
 ---
 
+## A12. PLC lê `db52_BancoTeste2_DSE`, Node-RED grava `DB2000`
+**O que vi 🟢:** `fc_chamadasBancos_BT2` (e o FB100) usam `"db52_BancoTeste2_DSE".potenciaKw/ledManual/tensaoL*`; o fluxo `cliente-156-dse-plc-ensaio-v4.0` escreve em `DB2000` (`db2000_BancoTeste2_DSE`).
+**Explicação provável 🟡→🟢:** a Etapa 1 do PLC renumera `DB52 → 2000, DB53 → 2100, DB150 → 3000...` (`docs/bt2/migracao/IMPLANTACAO_ROTEIRO_v0.10/0.11.md`). Os fluxos já nascem na numeração nova; o SCL do FC ainda cita `db52` (e o fluxo de chaves usa DB3000, que ainda não existe no PLC real). Regra do CLAUDE.md: "PLC e Node-RED mudam juntos".
+**Pergunta:** o FC será regerado com `db2000_...` na Etapa 1, ou o nome simbólico `db52_BancoTeste2_DSE` é mantido (a numeração muda, o nome não)? **Classificação sugerida: PENDENTE CONHECIDO / FALSO ALARME** conforme a resposta.
+
+## A13. Retorno da contatora no ET200: PRM-001 × `fb_supervisaoChaves16`
+**O que vi 🟢:** `docs/bt2/promessas/PRM-001*.md` diz que no ET200 "o retorno da contatora é a própria saída (provisório): não detecta contator travado ou colado; só a 1200, com contato auxiliar real, terá isso". Já `fb_supervisaoChaves16_v0.1` e `fb_bancoEt200_16_v0.3` (06/11/2026, Fase 4) tratam `fbk` como "contato auxiliar REAL" e detectam falha de retorno e contator colado.
+**Hipótese:** o PRM-001 descreve o ET200 **validado na bancada** (antes da Fase 4), e o rascunho da Fase 4 ainda não foi para o ET200; ou o PRM ficou desatualizado.
+**Perguntas:** o ET200 tem contato auxiliar real ligado hoje? A bancada de 06/11 ("com o retorno SB bloqueado o comando ficou em 1; ao voltar o SB a chave LIGOU SOZINHA") foi no ET200 real?
+**Impacto:** define se R-03/R-04 (SB some → CB cai; contator colado) valem hoje ou só depois da carga do pacote Fase 4.
+
+## A14. Robô operador e modo dev no HTML de produção
+`40_robo_operador_secreto.js` e `39_dev_observacao.js` fazem parte do build do medidor. **Pergunta:** ficam inertes/ocultos em campo? (Lições `bt2-licoes-teste-robo`.) **Classificação:** a definir.
+
+## A15. Simulador e DBs reais
+`simulador-dse-demo-v7` grava `DB2000` e `DB3x00`, os mesmos do fluxo real. A trava contra produção está no CLAUDE.md e em `tests/integracao/t0_trava_producao`, mas **não vi** verificação no pacote de implantação. **Pergunta:** `scripts/pacote/gerar_pacote_implantacao_*` exclui o simulador?
+
 ## O que NÃO foi feito (por regra do projeto)
 - Nenhum arquivo de produção, PLC, Node-RED ou DSE foi alterado.
-- O plano de correção dos itens A1, A3 e A4 está proposto na conversa e aguarda o **OK** do Reginaldo. Nova versão (nunca sobrescrever), gerada por script em `nodered/gerador/` ou `plc/bt2/gerador/`.
+- O plano de correção dos itens A1, A3 e A4 está proposto na conversa e aguarda o **OK** do Reginaldo (A1 depende da tag real; A3/A4 só rótulo/comentário). Nova versão (nunca sobrescrever), gerada por script em `nodered/gerador/` ou `plc/bt2/gerador/`.
 - Achados fora do escopo deveriam ir para `BACKLOG_FORA_DE_ESCOPO.md`; deixei só neste documento até a sessão principal classificar.
