@@ -8,9 +8,9 @@
 
 ## Fase 1: Reconhecimento 🔍
 
-- [ ] **Scout** — Mapeamento de estrutura de pastas e tecnologias
-- [ ] **Scout** — Análise de dependências e gerenciadores de pacotes
-- [ ] **Scout** — Identificação de entry points, CI/CD e configurações
+- [x] ✅ **Scout** — Mapeamento de estrutura de pastas e tecnologias
+- [x] ✅ **Scout** — Análise de dependências e gerenciadores de pacotes
+- [x] ✅ **Scout** — Identificação de entry points, CI/CD e configurações
 
 ## Decisão de organização das specs 🗂️
 
@@ -20,7 +20,15 @@
 
 > O Reversa preenche esta seção com os módulos reais após o Scout concluir o reconhecimento.
 
-- [ ] **Arqueólogo** — Análise dos módulos identificados pelo Scout
+- [ ] **Arqueólogo** — Análise do módulo `plc-bancos-cargas`
+- [ ] **Arqueólogo** — Análise do módulo `plc-comunicacao-et200-1200`
+- [ ] **Arqueólogo** — Análise do módulo `nodered-chaves-api`
+- [ ] **Arqueólogo** — Análise do módulo `nodered-dse-gateway`
+- [ ] **Arqueólogo** — Análise do módulo `nodered-registro-ensaio`
+- [ ] **Arqueólogo** — Análise do módulo `dashboard-medidor`
+- [ ] **Arqueólogo** — Análise do módulo `geradores-python`
+- [ ] **Arqueólogo** — Análise do módulo `testes`
+- [ ] **Arqueólogo** — Análise do módulo `simulador-dse-demo`
 
 ## Fase 3: Interpretação 🧠
 

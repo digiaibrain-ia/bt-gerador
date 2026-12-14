@@ -1,0 +1,129 @@
+{
+  "generated_at": "2026-12-14T00:00:00Z",
+  "project_root": "/home/user/bt-gerador",
+  "languages": [
+    {
+      "name": "SCL",
+      "extensions": [
+        ".scl",
+        ".db"
+      ],
+      "file_count": 349
+    },
+    {
+      "name": "JavaScript",
+      "extensions": [
+        ".js"
+      ],
+      "file_count": 262
+    },
+    {
+      "name": "Python",
+      "extensions": [
+        ".py"
+      ],
+      "file_count": 189
+    },
+    {
+      "name": "HTML",
+      "extensions": [
+        ".html"
+      ],
+      "file_count": 179
+    },
+    {
+      "name": "JSON (fluxos Node-RED)",
+      "extensions": [
+        ".json"
+      ],
+      "file_count": 148
+    },
+    {
+      "name": "Markdown",
+      "extensions": [
+        ".md"
+      ],
+      "file_count": 702
+    }
+  ],
+  "primary_language": "SCL + JavaScript",
+  "frameworks": [
+    {
+      "name": "Node-RED",
+      "version": "desconhecida",
+      "source": "nodered/flows"
+    },
+    {
+      "name": "Siemens TIA/SCL",
+      "version": "desconhecida",
+      "source": "plc/bt2"
+    },
+    {
+      "name": "fast-check",
+      "version": "3.23.2",
+      "source": "tests/propriedades/package.json"
+    },
+    {
+      "name": "Stryker",
+      "version": "8.7.1",
+      "source": "tests/mutacao/package.json"
+    }
+  ],
+  "package_manager": "npm",
+  "entry_points": [
+    {
+      "path": "dashboard/build/build.js",
+      "type": "build_entry"
+    },
+    {
+      "path": "nodered/flows/bt2/servidor-deepsea-api-gerador-v3_8.json",
+      "type": "server_flow"
+    },
+    {
+      "path": "plc/bt2/bancos_cargas/fc_chamadasBancos_BT2_v0.2.scl",
+      "type": "plc_entry"
+    }
+  ],
+  "config_files": [
+    "config/pc-bt2.env.example"
+  ],
+  "ci_cd": [
+    ".github/workflows/build-release.yml"
+  ],
+  "database_hints": [
+    {
+      "path": "plc/bt2/bancos_cargas/*.db",
+      "type": "plc_data_blocks"
+    }
+  ],
+  "test_framework": "node --test",
+  "test_file_count": 81,
+  "modules": [
+    "plc-bancos-cargas",
+    "plc-comunicacao-et200-1200",
+    "nodered-chaves-api",
+    "nodered-dse-gateway",
+    "nodered-registro-ensaio",
+    "dashboard-medidor",
+    "geradores-python",
+    "testes",
+    "simulador-dse-demo"
+  ],
+  "total_files": 2154,
+  "organization_suggestion": {
+    "granularity": "module",
+    "rationale": "Pastas e fluxos separados por domínio (plc, nodered, dashboard, testes) e por banco de carga.",
+    "signals": [
+      {
+        "type": "top_level_domain_folders",
+        "evidence": [
+          "plc/bt2/",
+          "nodered/flows/bt2/",
+          "dashboard/",
+          "tests/"
+        ]
+      }
+    ],
+    "features": []
+  }
+}

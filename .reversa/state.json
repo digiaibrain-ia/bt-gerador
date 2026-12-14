@@ -8,7 +8,7 @@
   "doc_level": "completo",
   "output_folder": "_reversa_sdd",
   "forward_folder": "_reversa_forward",
-  "phase": null,
+  "phase": "reconhecimento",
   "completed": [],
   "pending": [
     "reconhecimento",
@@ -17,7 +17,16 @@
     "geracao",
     "revisao"
   ],
-  "checkpoints": {},
+  "checkpoints": {
+    "scout": {
+      "completed_at": "2026-12-14T00:00:00Z",
+      "files": [
+        "_reversa_sdd/inventory.md",
+        "_reversa_sdd/dependencies.md",
+        ".reversa/context/surface.json"
+      ]
+    }
+  },
   "engines": [
     "claude-code"
   ],
