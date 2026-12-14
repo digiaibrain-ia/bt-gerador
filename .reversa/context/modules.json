@@ -314,6 +314,177 @@
         "quarentena + reafirmacao"
       ],
       "complexity": "high"
+    },
+    {
+      "name": "nodered-dse-gateway",
+      "path": "nodered/flows/bt2 (servidor-deepsea, cliente-156/31)",
+      "purpose": "Unico cliente Modbus do DSE; API GET /api/gerador; copia para DB2000 do PLC de Ensaio",
+      "primary_files": [
+        "nodered/flows/bt2/servidor-deepsea-api-gerador-v3_8.json",
+        "nodered/flows/bt2/cliente-156-dse-plc-ensaio-v4.0.json"
+      ],
+      "functions": [
+        {
+          "name": "agenda leituras (por familia)",
+          "file": "servidor-deepsea-api-gerador-v3_8.json",
+          "params": [
+            "tick 1 s"
+          ],
+          "returns": "pedidos FC03",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "decodifica blocos",
+          "file": "servidor-deepsea-api-gerador-v3_8.json",
+          "params": [
+            "bloco, registradores"
+          ],
+          "returns": "gerador_raw",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "monta JSON",
+          "file": "servidor-deepsea-api-gerador-v3_8.json",
+          "params": [
+            "gerador_raw"
+          ],
+          "returns": "200/503 JSON",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "mapeia JSON -> DB2000",
+          "file": "cliente-156-dse-plc-ensaio-v4.0.json",
+          "params": [
+            "resposta HTTP"
+          ],
+          "returns": "escritas S7",
+          "confidence": "confirmed"
+        }
+      ],
+      "entities": [
+        {
+          "name": "DB2000 BancoTeste2_DSE",
+          "fields": [
+            {
+              "name": "Reais[42]",
+              "type": "Real",
+              "required": true
+            },
+            {
+              "name": "Heartbeat",
+              "type": "DInt",
+              "required": true
+            }
+          ],
+          "confidence": "confirmed"
+        }
+      ],
+      "business_rules": [
+        {
+          "description": "ok = blocos A e B lidos ha <= 10 s, senao 503",
+          "location": "monta JSON",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Falha grava so status; medidas ficam no ultimo valor bom",
+          "location": "mapeia JSON -> DB2000",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Servidor DSE somente leitura FC03",
+          "location": "agenda leituras",
+          "confidence": "confirmed"
+        }
+      ],
+      "dependencies": [
+        "plc-bancos-cargas"
+      ],
+      "algorithms": [
+        "decodificacao GenComm 32 bits e sentinelas"
+      ],
+      "complexity": "high"
+    },
+    {
+      "name": "nodered-registro-ensaio",
+      "path": "nodered/flows (registro-ensaio, dev-logs, capacidade, rnc)",
+      "purpose": "Snapshot do ensaio no DB2100, logs dev, kW a 100%, RNC em arquivo",
+      "primary_files": [
+        "nodered/flows/bt2/registro-ensaio-db2100-api-v1.10.json",
+        "nodered/flows/rnc-api-v1.2.json",
+        "nodered/flows/bt2/dev-logs-api-v1.3.json"
+      ],
+      "functions": [
+        {
+          "name": "valida preenchimento",
+          "file": "registro-ensaio-db2100-api-v1.10.json",
+          "params": [
+            "campos"
+          ],
+          "returns": "400 | segue",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "RNC · atende as rotas",
+          "file": "rnc-api-v1.2.json",
+          "params": [
+            "req"
+          ],
+          "returns": "evento jsonl",
+          "confidence": "confirmed"
+        }
+      ],
+      "entities": [
+        {
+          "name": "DB2100 snapshot",
+          "fields": [
+            {
+              "name": "preenchValido",
+              "type": "Bool",
+              "required": true
+            }
+          ],
+          "confidence": "confirmed"
+        },
+        {
+          "name": "RNC evento",
+          "fields": [
+            {
+              "name": "rnc_id",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "rev",
+              "type": "int",
+              "required": true
+            }
+          ],
+          "confidence": "confirmed"
+        }
+      ],
+      "business_rules": [
+        {
+          "description": "preenchValido sobe por ultimo",
+          "location": "monta escritas por variavel",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "RNC so libera com reteste APROVADO",
+          "location": "rnc_core_v1.2",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "abrir RNC exige idempotency_key",
+          "location": "rnc_core_v1.2",
+          "confidence": "confirmed"
+        }
+      ],
+      "dependencies": [],
+      "algorithms": [
+        "event sourcing",
+        "fila serial write-read-verify"
+      ],
+      "complexity": "high"
     }
   ]
 }

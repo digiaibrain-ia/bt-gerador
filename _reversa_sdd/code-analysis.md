@@ -136,3 +136,68 @@ Máquina de estados: `0 PUT → 1 aguarda → 2 GET → 3 aguarda NDR → 4 paus
 - 🟡 Versões `v3.6..v3.13` coexistem em `nodered/flows/bt2/`; só a mais alta é a vigente por convenção (confirmar com o `docs/padroes` mapa de versões).
 
 ### Confiança: 🟢 BC56 / 🟡 demais bancos
+
+---
+
+## 4. Módulo `nodered-dse-gateway`  (`nodered/flows/bt2/servidor-deepsea-api-gerador-v3_8.json`, `cliente-156-dse-plc-carga-v3`, `cliente-156-dse-plc-ensaio-v4.0`, `cliente-31-seletor-plc-db2000-v4`)
+
+**Propósito 🟢:** Node-RED é o **único cliente Modbus** do controlador DSE; expõe `GET /api/gerador` (JSON) e, num segundo fluxo, copia esse JSON para o `DB2000` do PLC de Ensaio (1515).
+
+### Servidor DSE (v3.8) 🟢 — **somente leitura (FC03)**
+- `agenda leituras (por família)`: a cada 1 s decide quais blocos de registradores estão no prazo (A e B = 2 s; demais 2–60 s; v3.5 testou 1 s e foi revertida). Não repete pedido de bloco sem resposta (até 30 s). Parâmetros: `DSE_MODELO` (ex.: 4520), `DSE_UNIT_ID` (10). Tabela `FAMS/MOD`: modelo → família (alarmes nomeados e mapa de LEDs "A" 71xx–73xx / "B" 74xx–8xxx).
+- `decodifica blocos`: regras GenComm v2.267. 32 bits: endereço menor = palavra alta; **sentinelas** (0xFFFF, 0x7FFF, 0xFFFFFFFF…) viram `null`, nunca número; alarmes da página 154 em nibbles; relógio sem "Z".
+- `diagnóstico e tentativas`: blocos essenciais A e B nunca são suspensos; opcional com 3 falhas seguidas → nova tentativa em 60 s, só conta falha se o enlace está vivo.
+- `monitor de queda`: só emite mensagem na **transição** (queda/volta); lembrete a cada 5 min.
+- `monta JSON`: calcula médias, desequilíbrio (null abaixo de 50 V ou 5 A), converte unidades. **`ok = blocos A e B lidos há ≤ 10 s` → HTTP 200; senão 503** (mesmo corpo). Blocos opcionais > 30 s viram `null`.
+- Cliente Modbus: nó de configuração `gen_cli` (host/porta não estão no JSON versionado; vêm do Node-RED de produção 🔴 não verificável aqui).
+
+### Clientes que gravam no PLC 🟢
+- Seletor: `modo` (`auto` | `off` | `once`), começa **DESLIGADO**; `auto` repete a cada 2 s.
+- `mapeia JSON -> DB2000` (REGRA DE OURO, fail-safe): dado **fresco** (HTTP 200, `ok`, idade ≤ 10 s) grava tudo; qualquer falha grava **só** status, seletor/erros e heartbeat; as medidas ficam com o último valor bom e a tela deve olhar `statusLeituraOk`.
+- Variáveis do DB2000 (não otimizado): `Bits_Status` BYTE0, `Bits_Dados` BYTE1, `Ints_Modo` INT4, `Ints_Seletor` INT8, `Dint_Heartbeat` DINT12, `Dint_Horas` DINT16, `Ints_Cont` INT24, **42 REAIS a partir de DBD28** (ordem fixa, não reordenar), `Str_Modo` S196, `Str_Modelo` S214, `Str_Alarme` S228, `Str_Relogio` S290.
+- v4.0 (14/11/2026): só nomes e textos; "DB2000 fica no PLC de Ensaio (1515), não no PLC de Carga; código idêntico à v3 (provado por script)". O `cliente-31` é o antigo, no outro PC.
+
+### Pontos de atenção
+- 🟡 O PLC (FB100, via FC) lê `db52_BancoTeste2_DSE.ledManual/potenciaKw/tensaoL*`, mas o Node-RED escreve em **DB2000** (`db2000_BancoTeste2_DSE`). Parece renumeração DB52→DB2000 ainda **não refletida no código SCL** (ver achado A12).
+- 🟡 `Bits_Status` grava o BYTE inteiro: o clique em `auto` grava 4 e apaga `LeituraOk`/`Http200` até o próximo ciclo (documentado no código).
+- 🟡 Há três clientes quase idênticos (.31, .156 carga, .156 ensaio): risco de dois escreverem o mesmo DB se ligados juntos (começam desligados).
+- 🔴 IP/porta do DSE e do PLC fora do Git (correto); não dá para validar a topologia pelo repositório.
+
+### Confiança: 🟢 lógica / 🔴 topologia de rede
+
+---
+
+## 5. Módulo `nodered-registro-ensaio`  (`registro-ensaio-db2100-api-v1.10`, `registro-ensaio-db53-api-v1.4`, `dev-logs-api-v1.3`, `gerador-capacidade-api-v1.0`, `nodered/flows/rnc-api-v1.2`, `teste-s7-isolado-v0.1`)
+
+**Propósito 🟢:** gravar no PLC o **snapshot do ensaio** (DB2100), receber logs de desenvolvimento, receber o kW a 100 % do gerador e manter o **RNC** (registro de não conformidade) em arquivo.
+
+### registro-ensaio DB2100 v1.10 🟢
+Rotas: `GET/POST /api/ensaio/modo` (só manual: "trava desligada"), `POST /api/ensaio/snap/preenchimento`, `POST /api/ensaio/snap/etapa`, `GET /api/ensaio/snap`, `POST /api/ensaio/snap/limpar`. Mesma estrutura de **fila uma-por-vez + escrita/leitura/conferência** do módulo de chaves.
+- **preenchimento:** `campos.serie` normalizada **no servidor** (remove espaços e `*`, `Ø/ø/∅ → 0`, maiúsculas — "não confia no cliente"); `origemDados` ∈ {manual, ns}; `ns` sanitizado (ASCII, tamanhos máximos). Equipamentos por grupo (motor, alternador, controlador, retificador, RAT, bateria) × (fabricante, modelo, série).
+- **etapa:** exige `confirmado:true`, `indice` 1..6, `etapa` numérica (% alvo) e 13 valores (`cargaReal, potencia, tempMotor, Va, Vb, Vc, Ia, Ib, Ic, rpm, bateria, tEstab, cronometro`; número finito ou `null`).
+- **limpar:** exige `confirmado:true`.
+- **Ordem de gravação (P3-B1):** os dados são gravados e conferidos primeiro; só depois sobe `preenchValido`; o bit `etapaNSalva` vai por último. O consumidor deve ler o snapshot **só com `preenchValido = TRUE`**. Dados em si não são atômicos (limite de arquitetura registrado no BACKLOG).
+- Mapa DB2100: `preenchValido` X0.0, `serie` S2.20, `versao` S24.12, `data` S38.10, `fase` S50.12, `preenchNums` REAL64.4, equipamentos S80…S454, etapas 1..6 a cada 56 bytes (`Salva` X476.0, `Perc` INT478, `Vals` REAL480.13, …).
+- v1.4 do DB53 é a versão **anterior** (mesmo contrato, DB53 no PLC dos bancos).
+
+### dev-logs v1.3 🟢
+`POST /api/dev/log-evento` (lote ≤ 200 eventos, texto ≤ 400, objeto ≤ 1500 caracteres), buffer circular de **5000** eventos em memória (`flow`), dedup por sessão+`n` (janela de 500), `GET /api/dev/logs?desde=<seq>`, `POST /api/dev/logs/limpar`. Não toca PLC.
+
+### gerador-capacidade v1.0 🟢
+`POST/GET /api/gerador/capacidade`: o medidor informa o kW a 100 % do gerador (teto 1000, validade 180 s); alimenta o limite do módulo de chaves.
+
+### RNC v1.2 🟢 (arquivo `rnc.jsonl`, sem PLC/chave/DSE)
+- Fonte única de verdade: **log de eventos imutáveis** (event sourcing); estado recalculado do histórico.
+- Estados: `ABERTA → EM_REPARO → AGUARDANDO_RETESTE → LIBERADO`; reteste reprovado volta a `EM_REPARO`.
+- Regras: `rev` velha recusada; não pula estado; reparo exige ação e responsável; **só libera com reteste APROVADO**; série só fica liberada quando **todas** as RNCs dela estão LIBERADO.
+- Idempotência (v1.2): `abrir` exige `idempotency_key` (8–100 caracteres); mesma chave + mesmo conteúdo = 200 `repetido:true`; mesma chave + conteúdo diferente = 409 `CHAVE_REUTILIZADA`.
+- Serial: regex padrão `^[A-Z0-9]{15,30}$` — 🟡 **assumida** a partir de um exemplo de 23 caracteres. Bancos `BT1`/`BT2`; contexto do ensaio ≤ 8000 caracteres; fotos por `rnc_id`.
+- Núcleo `rnc_core_v1.2.js` é colado pelo gerador no fluxo **e** usado nos testes (`tests/rnc_core_v1.1.test.js`).
+
+### Pontos de atenção
+- 🟡 RNC e dev-logs ficam em arquivo/memória no PC; SQL Server é "futuro" (CLAUDE.md): nada a fazer agora.
+- 🟡 Buffer do dev-logs é volátil: reiniciar o Node-RED perde os eventos.
+- 🟡 `registro-ensaio-db53-api-v1.4` e `db2100-api-v1.10` expõem as mesmas rotas: **não podem estar ativos juntos** (conflito de URL). Confirmar qual está em produção.
+- 🟡 Limites já conhecidos no BACKLOG (P3-B1, P3-E2 `limpar` sem janela de confirmação, P3-E4 ~4 s por chamada).
+
+### Confiança: 🟢 DB2100, RNC e dev-logs lidos / 🟡 demais rotas

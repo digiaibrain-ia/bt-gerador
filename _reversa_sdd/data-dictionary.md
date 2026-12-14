@@ -63,3 +63,21 @@ DB de competência (1200→1515, 8 B): liberado, contator geral, intertravamento
 | `chv56_html_ts`, `chv56_start_ts`, `chv56_wd_last` | Vigia do HTML |
 Variáveis de ambiente: `PLC_IP`, `WD_HTML_S` (30), `CONF_JANELA_MS` (2000), `QUARENTENA_MS` (10000).
 Arquivo de capacidade: `modo` (registrar|recusar), `pctLim` 110, `gerador.kw100/kw100_max 1000/validade_s 180`, `degrau.max_kw/janela_s 10`, `bancos.{56,400,595,550}.{db,chaves_kw[]}`.
+
+## nodered-dse-gateway — DB2000 `db2000_BancoTeste2_DSE` (não otimizado, escritor único: Node-RED)
+| Campo | Endereço | Tipo | Observação |
+|---|---|---|---|
+| `Bits_Status` | DBB0 | Byte | bit2 = statusAutomatico (4 = automático); LeituraOk/Http200 reescritos a cada ciclo |
+| `Bits_Dados` | DBB1 | Byte | bits de dado (falha ECU, servidor online) |
+| `Ints_Modo` | DBW4 | Int×2 | |
+| `Ints_Seletor` | DBW8 | Int | 0 off · 1 auto · 2 última foi leitura única; DBW10 = erros consecutivos |
+| `Dint_Heartbeat` | DBD12 | DInt | incrementa a cada gravação |
+| `Dint_Horas` | DBD16 | DInt×2 | |
+| `Ints_Cont` | DBW24 | Int×2 | |
+| `Reais` | DBD28 | Real×42 | `tensaoL1L2, L2L3, L3L1, tensaoFFMedia, …` (ordem fixa) |
+| `Str_Modo/Modelo/Alarme/Relogio` | S196 / S214 / S228 / S290 | String | relógio com 19 caracteres |
+JSON público `/api/gerador`: medidas em engenharia, `ok`, idades por bloco, `diag`, desequilíbrios.
+
+## nodered-registro-ensaio — DB2100 (snapshot do ensaio)
+Ver mapa em `code-analysis.md` §5. Etapa N (1..6): `etapaNSalva` Bool, `etapaNPerc` Int, `etapaNVals` Real×13 (13 grandezas listadas), bloco de 56 bytes. Equipamentos: 6 grupos × {Fabricante, Modelo, Serie} (String[20]).
+RNC (evento): `{event_id, rnc_id, serial, event, timestamp, actor, rev, schema_version, banco, idem?, data:{…}}`.

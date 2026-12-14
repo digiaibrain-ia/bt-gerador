@@ -31,11 +31,11 @@
       "modules_analyzed": [
         "plc-bancos-cargas",
         "plc-comunicacao-et200-1200",
-        "nodered-chaves-api"
+        "nodered-chaves-api",
+        "nodered-dse-gateway",
+        "nodered-registro-ensaio"
       ],
       "modules_pending": [
-        "nodered-dse-gateway",
-        "nodered-registro-ensaio",
         "dashboard-medidor",
         "geradores-python",
         "testes",
