@@ -15,7 +15,7 @@ Para cada item: ler **O que vi**, conferir **Evidência**, responder **Perguntas
 | A1 | `EnsaioAtivo` fixo em `FALSE` nas chamadas | Alta (segurança) | Sim (linha 99) |
 | A2 | CORRIGIDO: cabeçalhos "não compilado/não testado" estão desatualizados (blocos já compilados e testados) | Média (documentação enganosa) | Não |
 | A3 | Rótulo de versão do `fc_chamadasBancos_BT2` inconsistente | Baixa | Não |
-| A4 | Comentários do FB100 citam DB154/DB162 (numeração antiga) | Baixa | Não |
+| A4 | Comentários do FB100 citam DB154/DB162 (numeração anterior, já migrada) | Baixa | Não |
 | A5 | FC4 do ET200 não está no repositório | Média | Não confirmado |
 | A6 | `MANIFESTO_PLC_1515_BT2.md` desatualizado (FB100 v0.3 / FB101 v0.7) | Baixa | Não |
 | A7 | Intertravamento "banco ligado" duplicado (PLC e Node-RED) | Média | Não |
@@ -60,8 +60,8 @@ Para cada item: ler **O que vi**, conferir **Evidência**, responder **Perguntas
 ## A4. Comentários do FB100 citam `DB154 / DB162` e `db150 / db158`
 **O que vi 🟢:** o cabeçalho do `fb100_setupChaves_v0.4.scl` diz "INSTANCIAS: DB154 = BC56 (db150_BC56_Chaves), DB162 = BC400 (db158_...)". O FC vigente usa `db3004i_BC56_SetupChaves`, `db3104i_BC400_SetupChaves`, etc.
 **Evidência:** `fb100_setupChaves_v0.4.scl` linhas 11 e 14; `fc_chamadasBancos_BT2_v0.2.scl`.
-**Hipótese:** o comentário é histórico (o FB100 é o mesmo antes e depois da renumeração) e foi deixado de propósito até o PLC real migrar. O `MANIFESTO` confirma que o PLC real ainda está na numeração antiga (DB150…).
-**Pergunta:** os comentários devem refletir a numeração **do PLC de hoje** (antiga) ou **a de destino** (DB3xxx)? Enquanto a migração não acontece, os dois estão "certos" em momentos diferentes.
+**Hipótese:** o comentário é histórico (o FB100 é o mesmo antes e depois da renumeração) e ficou sem atualizar. CORREÇÃO: a numeração já está atualizada no PLC (Reginaldo, 14/12/2026), então o comentário está **desatualizado**, não "certo para o PLC de hoje".
+**Pergunta:** atualizar os comentários para a numeração vigente (DB3xxx) em versão nova do FB100? **Classificação sugerida: DOCUMENTAÇÃO DESATUALIZADA.**
 **Impacto:** só leitura/manual; sem efeito na lógica.
 
 ## A5. FC4 do ET200 não está no repositório
