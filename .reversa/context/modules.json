@@ -1,0 +1,123 @@
+{
+  "generated_at": "2026-12-14T00:00:00Z",
+  "modules": [
+    {
+      "name": "plc-bancos-cargas",
+      "path": "plc/bt2/bancos_cargas",
+      "purpose": "Setup de chaves dos bancos BC56/BC400/BC595/BC550 no PLC 1515 (FB100/FB102, FC de chamadas, DBs)",
+      "primary_files": [
+        "plc/bt2/bancos_cargas/fb100_setupChaves_v0.4.scl",
+        "plc/bt2/bancos_cargas/fb102_setupChaves32_v0.2.scl",
+        "plc/bt2/bancos_cargas/fc_chamadasBancos_BT2_v0.2.scl"
+      ],
+      "functions": [
+        {
+          "name": "fb100_setupChaves",
+          "file": "plc/bt2/bancos_cargas/fb100_setupChaves_v0.4.scl",
+          "params": [
+            "NumChaves",
+            "GeradorOperando",
+            "EnsaioAtivo",
+            "kWMedido",
+            "Va/Vb/Vc",
+            "TensaoSel",
+            "ChaveSelecionada",
+            "ComandoSalvar"
+          ],
+          "returns": "BaseKW, BaseOK, SalvarRecusado",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "fb102_setupChaves32",
+          "file": "plc/bt2/bancos_cargas/fb102_setupChaves32_v0.2.scl",
+          "params": [
+            "idem FB100, arrays 1..32"
+          ],
+          "returns": "idem",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "fc_chamadasBancos_BT2",
+          "file": "plc/bt2/bancos_cargas/fc_chamadasBancos_BT2_v0.2.scl",
+          "params": [],
+          "returns": "Void",
+          "confidence": "confirmed"
+        }
+      ],
+      "entities": [
+        {
+          "name": "db<BC>_Chaves",
+          "fields": [
+            {
+              "name": "cb.ligar",
+              "type": "Array[Bool]",
+              "required": true
+            },
+            {
+              "name": "sb.ligada",
+              "type": "Array[Bool]",
+              "required": true
+            },
+            {
+              "name": "setup.*",
+              "type": "struct",
+              "required": true
+            },
+            {
+              "name": "sbRet",
+              "type": "struct",
+              "required": false
+            }
+          ],
+          "confidence": "confirmed"
+        },
+        {
+          "name": "db<BC>_SetupPorTensao",
+          "fields": [
+            {
+              "name": "setupV",
+              "type": "struct",
+              "required": true
+            },
+            {
+              "name": "selV.tensaoSel",
+              "type": "Int",
+              "required": true
+            }
+          ],
+          "confidence": "confirmed"
+        }
+      ],
+      "business_rules": [
+        {
+          "description": "Ruído: kW real > 0,05 para validar calibração",
+          "location": "fb100_setupChaves_v0.4.scl REGION 3",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Salvar recusado se TensaoSel fora de 1..3",
+          "location": "fb100 REGION 3",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Chave desabilitada/reserva nunca fica comandada",
+          "location": "fb100 REGION 2",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "EnsaioAtivo fixo FALSE no FC (TODO)",
+          "location": "fc_chamadasBancos_BT2_v0.2.scl",
+          "confidence": "inferred"
+        }
+      ],
+      "dependencies": [
+        "plc-comunicacao-et200-1200"
+      ],
+      "algorithms": [
+        "média exponencial 0,8/0,2 da base kW",
+        "R = V²/(kW·1000)"
+      ],
+      "complexity": "medium"
+    }
+  ]
+}

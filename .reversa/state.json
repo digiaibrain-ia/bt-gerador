@@ -8,10 +8,11 @@
   "doc_level": "completo",
   "output_folder": "_reversa_sdd",
   "forward_folder": "_reversa_forward",
-  "phase": "reconhecimento",
-  "completed": [],
+  "phase": "escavacao",
+  "completed": [
+    "reconhecimento"
+  ],
   "pending": [
-    "reconhecimento",
     "escavacao",
     "interpretacao",
     "geracao",
@@ -24,6 +25,21 @@
         "_reversa_sdd/inventory.md",
         "_reversa_sdd/dependencies.md",
         ".reversa/context/surface.json"
+      ]
+    },
+    "archaeologist": {
+      "modules_analyzed": [
+        "plc-bancos-cargas"
+      ],
+      "modules_pending": [
+        "plc-comunicacao-et200-1200",
+        "nodered-chaves-api",
+        "nodered-dse-gateway",
+        "nodered-registro-ensaio",
+        "dashboard-medidor",
+        "geradores-python",
+        "testes",
+        "simulador-dse-demo"
       ]
     }
   },

@@ -20,7 +20,7 @@
 
 > O Reversa preenche esta seção com os módulos reais após o Scout concluir o reconhecimento.
 
-- [ ] **Arqueólogo** — Análise do módulo `plc-bancos-cargas`
+- [x] ✅ **Arqueólogo** — Análise do módulo `plc-bancos-cargas`
 - [ ] **Arqueólogo** — Análise do módulo `plc-comunicacao-et200-1200`
 - [ ] **Arqueólogo** — Análise do módulo `nodered-chaves-api`
 - [ ] **Arqueólogo** — Análise do módulo `nodered-dse-gateway`
