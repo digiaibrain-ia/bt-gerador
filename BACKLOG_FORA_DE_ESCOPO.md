@@ -304,3 +304,17 @@ Falha tambem com o medidor 1.10.245 (nao foi causada pela 1.10.246): o medidor c
 - Log 11/12 (UTC): 3x 504 ("sem confirmacao do PLC em 2000 ms") + 5x 503 (quarentena "Habilitada5/12 sem confirmacao"), TODOS em habilitar; chaves BC56 5 e 12, BC400 12 (repetidas). Ligar/lote/banco: 0 falhas de transporte (so 409 de regra).
 - Indicio: confirmacao de volta (HabResp/eco do ET200) nao chegou; nao e tempo do clique (a gravacao e enfileirada). Nao provado: falta a bancada (ver Habilitada5/12 no ET200). Logs de 09/12 e 10/12 sem 5xx.
 - Passo 2 (so com OK): comando em lote por mascara com sequencia e eco, em versao nova.
+
+## Achados da revisao do Reversa (14/12/2026) - detalhe em `docs/bt2/auditoria/REVISAO_REVERSA_v0.1.md`
+Nada foi alterado em PLC, Node-RED ou producao. Todos aguardam decisao/OK do Reginaldo.
+- **BK-ENS-01 (Alta):** `EnsaioAtivo` fixo FALSE. NAO ligar a tag real no FB100: `EnsaioAtivo=TRUE` zera todos os `CbLigar` e derrubaria a carga do ensaio. Nao existe bit de ensaio no PLC; o Node-RED nao bloqueia selecionar/salvar; so o HTML bloqueia o Setup. Decidir: so Node-RED, bit novo so do Setup (FB100 v0.5), ou aceitar com carga desacoplada.
+- **BK-DOC-01 (Alta, documentacao):** registro versionado da prova no PLC (data, versao do TIA, blocos, resultado) e lista do que e rascunho de proposito (FB108, FB105/106, DB2100 v0.5, BC550/595, 1200). Cabecalhos "RASCUNHO/nao compilado" estao desatualizados.
+- **BK-DOC-02 (Media):** atualizar `CLAUDE.md` (ordem item 2 e checklist v0.8), `MANIFESTO_PLC_1515_BT2`, `ANALISE_CONCLUSAO`, roteiro v0.12, PRM-001, planilha v7.9. Pedir OK antes.
+- **BK-CAP-FB-02 (Media):** BC56/BC400 sem guarda de capacidade no fluxo (BK-CAP-FB-01) e sem FB no PLC: hoje so no medidor. PRM-004/DEC-008/DEC-009 superados para esses bancos.
+- **BK-ET-01 (Media):** FC4 do ET200: confirmar remocao das networks que escrevem `Resistencia n`/`Ligar Banco` (escritor unico = fb3) e exportar o FC4.
+- **BK-ET-02 (Media):** retorno da contatora no ET200 = propria saida; `fb1_supervisaoChaves16` inerte (R-03/R-04 so valem com contato auxiliar real).
+- **BK-GEN-01 (Baixa):** `gerar_banco_v0.3.py` gera `fc_chamadasBancos_BT2` com titulo v0.2 e `VERSION : 0.1`.
+- **BK-MET-01 (Baixa):** `verifica_metodo_v0.1.py` acusa 124 violacoes (101 antes da limpeza de 12/12); referencia pastas apagadas.
+- **BK-TEST-01 (Media):** nao ha teste de paridade PLC x Node-RED para "banco ligado"/seletora.
+- **BK-DOC-03 (Baixa):** `ID_Conexao := W#16#0 /* A PREENCHER */` nos `chamadas_*_ET200`; registrar o ID real (sem IP).
+- **BK-REV-01 (Baixa):** `_reversa_sdd/adrs/005-fail-safe:-005.md` tem ":" no nome (nao faz checkout no Windows); o `_reversa_sdd` cita versoes antigas.
