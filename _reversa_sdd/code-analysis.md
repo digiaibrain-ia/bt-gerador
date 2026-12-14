@@ -90,3 +90,49 @@ Máquina de estados: `0 PUT → 1 aguarda → 2 GET → 3 aguarda NDR → 4 paus
 - 🟡 Nomes `DB38/DB39` (remotos no ET200) não mudam com a renumeração do 1515.
 
 ### Confiança: 🟢 lógica / 🔴 execução real
+
+---
+
+## 3. Módulo `nodered-chaves-api`  (`nodered/flows/bt2/chaves-{56,400,550,595}-api-*.json`, gerados por `nodered/gerador/*.py`)
+
+**Propósito 🟢:** API HTTP por banco de carga entre o dashboard HTML e o DB do PLC 1515. Vigentes: `chaves-56-api-v3.13`, `chaves-400-api-v3.12`, `chaves-550-api-v1.13`, `chaves-595-api-v1.13` (+ v1.x anteriores só como histórico). Os 4 fluxos têm a mesma estrutura (119 nós no 56 e no 550); mudam DB, número de chaves e prefixo. Amostra lida em profundidade: **BC56 v3.13**. 🟡 os outros três foram verificados só por contagem de nós e rotas.
+
+### Rotas HTTP 🟢 (prefixo `/api/chaves/<banco>`)
+`GET /` (estado em cache), `POST /habilitar`, `/selecionar`, `/salvar`, `/usarKwReal`, `/limpar`, `/ligar`, `/banco` (ligar/desligar o banco), `/tensao`, `/lote`; `GET /api/logs/<banco>`.
+
+### Conexão com o PLC 🟢
+- 2 endpoints S7: `${PLC_IP}:102` rack 0 slot 1 — DB3000 a 200 ms (cb, sb, setup, sbRet) e DB3002 a 1000 ms (setup por tensão). IP vem de variável de ambiente (nada de IP no Git).
+- Leitura cíclica alimenta cache em `flow` (`chv56_live`, `chv56_tens`); o GET responde do cache.
+
+### Fila de escrita 🟢 (uma gravação por vez)
+1. Cada requisição vira `reqId`, entra na fila (`chv56_fila_ocupado/espera`); trava velha (> 10 s) é liberada.
+2. **Prioridade:** "desligar banco" e o job interno `ZERAR` furam a fila e **cancelam** comandos já aceitos que dependem do banco ligado (P3-A1), com resposta aos cancelados.
+3. Escreve variável a variável, espera 450 ms (> ciclo S7 de 200 ms), **lê de volta e confere** (`confere leitura x escrita`).
+4. Janela de confirmação `CONF_JANELA_MS` (2000 ms): leitura que não bate refaz; no fim vira **504 "incerto"** e as variáveis entram em **quarentena** (`QUARENTENA_MS` 10000).
+5. **Reafirmação (P3-A5):** a cada 1 s, se um comando de segurança aceito na quarentena foi desfeito por escrita tardia, reescreve o mesmo comando (idempotente).
+6. Frescor da leitura (P3-E1) por rota: recusa se a leitura está velha.
+
+### Validações por rota 🟢
+| Rota | Regras |
+|---|---|
+| habilitar | índice inteiro 1..13; `habilitada` booleano |
+| selecionar | índice 0..13; se >0: precisa de leitura, **banco ligado (409)**, chave habilitada |
+| salvar | `confirmado:true`; chave selecionada; DB3002 lido há ≤ 5 s; `TensaoSel` 1..3 (409) |
+| ligar | índice 1..13; desligar sempre permitido; ligar exige banco ligado, chave habilitada, sem Setup em andamento; recusa 409 `CONTATOR_COLADO`, `SEM_ECO`, `HAB_NAO_CONFIRMADA` |
+| banco, tensao, lote, limpar, usarKwReal | validação própria (🟡 não detalhada) |
+
+### Segurança ativa no Node-RED 🟢
+- **Vigia "HTML sumiu":** sem consulta do HTML por `WD_HTML_S` (30 s) e com algum `CbLigar` ou banco ligado, zera `CbLigar1..16` pela fila (só com leitura ≤ 2,5 s, fila livre, 5 s entre tentativas). Não mexe em Habilitada, Setup, kW real, Salvar nem ChaveSel.
+- **Capacidade (C1/C2, 19/11/2026):** arquivo `capacidade` (espelho de `setup.nominal[]`); modo padrão **`registrar`** (só anota). Em modo `recusar`, recusa **ligar** com 409 se passar de `kw100 × pctLim/100` (110 %); fail-open; desligar nunca é recusado; degrau `max_kw/janela_s` ainda `null`.
+
+### Resposta do GET 🟢
+`habilitada, ligada, cbLigar, habResp, falhaRetorno, contatorColado, respEcoOk, setupOk, kwReal, rMedidoOhm, rTeoricoOhm(0), nominal, chaveSel, usarKwReal, bancoLigado…` (valores arredondados a 2 casas).
+
+### Pontos de atenção
+- 🟡 `rTeoricoOhm` segue na resposta, mas o PLC grava 0,0 desde a v0.3.
+- 🟡 O código usa o banco ligado como pré-condição, mas essa regra também existe no PLC (FB101 REGION 0): defesa em dupla camada, mas **duplicada** em dois lugares (risco de divergência).
+- 🔴 Capacidade em modo `recusar` não foi validada em bancada (texto do próprio arquivo: precisa carga desacoplada e OK do Reginaldo).
+- 🟡 Fluxos 400/550/595 não lidos função a função; a equivalência com o 56 é por contagem de nós/rotas.
+- 🟡 Versões `v3.6..v3.13` coexistem em `nodered/flows/bt2/`; só a mais alta é a vigente por convenção (confirmar com o `docs/padroes` mapa de versões).
+
+### Confiança: 🟢 BC56 / 🟡 demais bancos

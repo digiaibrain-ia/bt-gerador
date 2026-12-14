@@ -22,7 +22,7 @@
 
 - [x] ✅ **Arqueólogo** — Análise do módulo `plc-bancos-cargas`
 - [x] ✅ **Arqueólogo** — Análise do módulo `plc-comunicacao-et200-1200`
-- [ ] **Arqueólogo** — Análise do módulo `nodered-chaves-api`
+- [x] ✅ **Arqueólogo** — Análise do módulo `nodered-chaves-api`
 - [ ] **Arqueólogo** — Análise do módulo `nodered-dse-gateway`
 - [ ] **Arqueólogo** — Análise do módulo `nodered-registro-ensaio`
 - [ ] **Arqueólogo** — Análise do módulo `dashboard-medidor`

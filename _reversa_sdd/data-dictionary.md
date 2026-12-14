@@ -49,3 +49,17 @@ Tamanho do array: 16 (BC56/BC400/BC550), 32 (BC595: 18 reais + 14 reserva). Offs
 | | `falhaRetorno[]`, `contatorColado[]` | Bool | Travadas até novo comando |
 Parâmetros FB101: `TempoVida=T#3S`, `Pausa=T#100MS`, `CiclosGraca=3`. Saídas: `ComOk`, `SeletoraAuto`, `StatusPut/Get`, `FalhaPut/Get`, `RespEcoOk`, `HabResp`, `FalhaRetorno`, `ContatorColado`.
 DB de competência (1200→1515, 8 B): liberado, contator geral, intertravamento, ventilador, alarmes, vida.
+
+## nodered-chaves-api — contexto de fluxo (BC56; prefixo `chv56_`)
+| Chave `flow` | Conteúdo |
+|---|---|
+| `chv56_live`, `chv56_live_ts` | Última leitura do DB3000 (+ instante) |
+| `chv56_tens`, `chv56_tens_ts` | Leitura do DB3002 (setup por tensão) |
+| `chv56_fila_ocupado`, `chv56_fila_espera` | Fila de escrita (uma por vez) |
+| `chv56_req_cache` | `reqId → {req,res}` HTTP pendentes |
+| `chv56_ctx` | Contexto da gravação corrente (rota, vars, t0, lerAgora) |
+| `chv56_quar` | Variáveis em quarentena (`ate`, rota, reqId) |
+| `chv56_reafirma` | Comandos de segurança a reafirmar |
+| `chv56_html_ts`, `chv56_start_ts`, `chv56_wd_last` | Vigia do HTML |
+Variáveis de ambiente: `PLC_IP`, `WD_HTML_S` (30), `CONF_JANELA_MS` (2000), `QUARENTENA_MS` (10000).
+Arquivo de capacidade: `modo` (registrar|recusar), `pctLim` 110, `gerador.kw100/kw100_max 1000/validade_s 180`, `degrau.max_kw/janela_s 10`, `bancos.{56,400,595,550}.{db,chaves_kw[]}`.

@@ -211,6 +211,109 @@
         "ticks de 100 ms"
       ],
       "complexity": "high"
+    },
+    {
+      "name": "nodered-chaves-api",
+      "path": "nodered/flows/bt2",
+      "purpose": "API HTTP por banco (56/400/550/595) entre HTML e DB do PLC 1515, com fila de escrita, confirmacao, quarentena, vigia e capacidade",
+      "primary_files": [
+        "nodered/flows/bt2/chaves-56-api-v3.13.json",
+        "nodered/flows/bt2/chaves-400-api-v3.12.json",
+        "nodered/flows/bt2/chaves-550-api-v1.13.json",
+        "nodered/flows/bt2/chaves-595-api-v1.13.json"
+      ],
+      "functions": [
+        {
+          "name": "fila (uma gravacao por vez)",
+          "file": "chaves-56-api-v3.13.json",
+          "params": [
+            "msg._rota",
+            "msg.payload"
+          ],
+          "returns": "msg na fila / cancelados",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "confere leitura x escrita",
+          "file": "chaves-56-api-v3.13.json",
+          "params": [
+            "leitura S7"
+          ],
+          "returns": "200 | retenta | 504 incerto",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "vigia: HTML sumiu -> ZERAR cbLigar",
+          "file": "chaves-56-api-v3.13.json",
+          "params": [],
+          "returns": "job ZERAR",
+          "confidence": "confirmed"
+        },
+        {
+          "name": "limite de capacidade e degrau (C2)",
+          "file": "chaves-56-api-v3.13.json",
+          "params": [
+            "msg.payload.ligar"
+          ],
+          "returns": "segue | 409",
+          "confidence": "confirmed"
+        }
+      ],
+      "entities": [
+        {
+          "name": "contexto flow chv<banco>_*",
+          "fields": [
+            {
+              "name": "live",
+              "type": "object",
+              "required": true
+            },
+            {
+              "name": "fila_espera",
+              "type": "array",
+              "required": true
+            },
+            {
+              "name": "quar",
+              "type": "map",
+              "required": false
+            }
+          ],
+          "confidence": "confirmed"
+        }
+      ],
+      "business_rules": [
+        {
+          "description": "Desligar banco fura a fila e cancela comandos dependentes",
+          "location": "chaves-56-api-v3.13.json fila",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Sem HTML por 30 s zera CbLigar",
+          "location": "chaves-56-api-v3.13.json vigia",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Sem confirmacao em 2 s: 504 incerto e quarentena de 10 s",
+          "location": "confere leitura x escrita",
+          "confidence": "confirmed"
+        },
+        {
+          "description": "Capacidade em modo registrar por padrao; recusar so apos bancada",
+          "location": "arquivo de capacidade",
+          "confidence": "confirmed"
+        }
+      ],
+      "dependencies": [
+        "plc-bancos-cargas",
+        "plc-comunicacao-et200-1200"
+      ],
+      "algorithms": [
+        "fila serial com prioridade",
+        "write-read-verify com janela",
+        "quarentena + reafirmacao"
+      ],
+      "complexity": "high"
     }
   ]
 }
