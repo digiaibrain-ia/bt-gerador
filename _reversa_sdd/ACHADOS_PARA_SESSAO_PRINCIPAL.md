@@ -23,7 +23,7 @@ Para cada item: ler **O que vi**, conferir **Evidência**, responder **Perguntas
 | A9 | Capacidade em modo `registrar` (não recusa) | Média | Decisão documentada (DEC-008, DEC-009) |
 | A10 | ~~Só o BC56 foi lido a fundo~~ RESOLVIDO: 4 fluxos comparados por função | — | — |
 | A11 | Várias versões vigentes lado a lado | Baixa | — |
-| A12 | CORRIGIDO: SCL cita `db52_...`, Node-RED grava `DB2000`; estado atual da numeração do PLC NÃO provado | A definir | Sim (roteiros) |
+| A12 | CORRIGIDO: SCL cita `db52_...` e Node-RED grava `DB2000`; estado atual da numeração do PLC NÃO provado | A definir | Sim (roteiros) |
 | A13 | PRM-001 (ET200: retorno = própria saída) × `fb_supervisaoChaves16` (contato auxiliar real) | Média | Não |
 | A14 | Robô operador e modo dev dentro do HTML de produção | Baixa/Média | Não |
 | A15 | Simulador grava nos mesmos DBs do fluxo real; trava só por regra e teste | Média | Parcial |
