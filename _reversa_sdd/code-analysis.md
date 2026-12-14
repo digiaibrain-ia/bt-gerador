@@ -19,7 +19,7 @@
 | `db3002/3102/3202/3302_*_SetupPorTensao_v0.2.db` | Calibração por chaveamento 220/380/440 V |
 | `db2100_BancoTeste2_SnapManual_v0.2.db` | Snapshot manual do ensaio (ver módulo registro) |
 | `chamadas_BC*_v0.3.scl`, `exemplo_chamada_fb100_v0.3.scl` | Chamadas individuais/exemplo |
-| `db150/152/158/160_*` e `db53_*` | Numeração ANTIGA (pré-migração DB150→DB3000); histórico |
+| `db150/152/158/160_*` e `db53_*` | Numeração ANTIGA (DB150→DB3000); histórico. 🟡 O estado atual do PLC quanto à numeração não está provado no repositório |
 
 ### Fluxo de controle do FB100 🟢 (4 REGIONs por ciclo)
 1. **kW sem carga (BaseKW):** no desligar do gerador (borda de descida de `GeradorOperando`) zera `BaseOK/BaseKW`. Com gerador operando **e nenhuma chave ligada (SB)**: 1ª leitura = `kWMedido`; depois média exponencial `BaseKW = 0,8·BaseKW + 0,2·kW`.
@@ -39,12 +39,12 @@
 - 🟡 `EnsaioAtivo := FALSE` fixo no FC (`TODO: tag real do DB "Dados do ensaio"`): o intertravamento por ensaio **não está ativo** no código vigente.
 - 🟡 `GeradorOperando` vem de `db52_BancoTeste2_DSE.ledManual`; RESET de BaseOK é assumido ("a confirmar").
 - 🟡 Retorno de `RD_SYS_T` não tratado.
-- 🔴 Todos os blocos dizem **"NÃO compilado no TIA / não testado"**; offsets "a conferir no TIA".
-- 🟡 Inconsistência de rótulo: título do FC diz v0.2, `VERSION : 0.1`; comentários do FB100 ainda citam instâncias DB154/DB162 (numeração antiga) enquanto o FC usa `db3004i_...`.
+- 🟡 Os cabeçalhos dizem **"NÃO compilado no TIA / não testado"** e "offsets a conferir", mas o Reginaldo confirmou (14/12/2026) que **todos os blocos já foram compilados e testados no PLC**. Texto dos cabeçalhos DESATUALIZADO; não é risco de execução.
+- 🟡 Inconsistência de rótulo: título do FC diz v0.2, `VERSION : 0.1`; comentários do FB100 citam instâncias DB154/DB162 enquanto o FC usa `db3004i_...` (comentário histórico ou desatualizado).
 - 🟡 FB101/FB103 (comunicação) e `sbRet` vêm do módulo `plc-comunicacao-et200-1200`.
 - 🟡 Todos os bancos usam a **mesma** conexão S7 `W#16#100` (decisão do operador 03/11/2026).
 
-### Confiança do módulo: 🟢 lógica / 🔴 execução em PLC real
+### Confiança do módulo: 🟢 lógica / 🟡 execução (compilado e testado no PLC por confirmação do Reginaldo; registro não está no repositório)
 
 ---
 
@@ -83,13 +83,13 @@ Máquina de estados: `0 PUT → 1 aguarda → 2 GET → 3 aguarda NDR → 4 paus
 - Todos os bancos usam a mesma conexão S7 `W#16#100`.
 
 ### Pontos de atenção
-- 🔴 Todos "RASCUNHO, NÃO compilado, NÃO testado no PLC". Tipo `Remote` em `VAR_INPUT`, `P#DBn.DBX4.0 BYTE 196` como VARIANT e limite ~212 B por job estão "a confirmar no TIA".
+- 🟡 Cabeçalhos dizem "RASCUNHO, NÃO compilado, NÃO testado no PLC"; confirmado pelo Reginaldo que já foram compilados e testados. As dúvidas listadas nos cabeçalhos (tipo `Remote` em `VAR_INPUT`, `P#DBn.DBX4.0 BYTE 196` como VARIANT, limite ~212 B) provavelmente já foram resolvidas; falta atualizar o texto.
 - 🟡 O FC4 do ET200 (mapa das E/S físicas) **não está no repositório**; o FB do ET200 só o substitui se o mapa for entregue.
 - 🟡 Com fio da seletora solto o bit lê FALSE = Manual (lado seguro, sem alarme; decisão D1).
 - 🟡 `MANIFESTO_PLC_1515_BT2.md` lista FB100 v0.3 / FB101 v0.7 como "no PLC"; os arquivos vigentes são v0.4 / v0.8. OB1, FC100 e DB52 ainda **faltam exportar** (`db52_BancoTeste2_DSE` é fonte de `ledManual`, `potenciaKw`, `tensaoL*`).
 - 🟡 Nomes `DB38/DB39` (remotos no ET200) não mudam com a renumeração do 1515.
 
-### Confiança: 🟢 lógica / 🔴 execução real
+### Confiança: 🟢 lógica / 🟡 execução (testado no PLC por confirmação do Reginaldo)
 
 ---
 
@@ -266,7 +266,7 @@ Rotas: `GET/POST /api/ensaio/modo` (só manual: "trava desligada"), `POST /api/e
 | `tests/serie/`, `tests/fixtures/` | decodificação de número de série (MWM) e dados |
 - Execução: `node --test` (integração com `BT2_AMBIENTE_TESTE=local`, concorrência 1, timeout 120 s).
 - Regra do CLAUDE.md: teste que falha vira `todo` com ID e gravidade, nunca é apagado/enfraquecido. 🟡 Convenção a conferir nos arquivos `todo`.
-- 🔴 O que **não** está provado: PLC real, ET200 real, TIA, DSE real (só bancada). Os testes de SCL são **transcrições em JS** do SCL (`plc_modelo`), não o SCL compilado. 🟡
+- 🟡 Os testes automáticos de SCL são **transcrições em JS** do SCL (`plc_modelo`), não o SCL compilado. A prova no PLC real foi feita fora do repositório (confirmação do Reginaldo, 14/12/2026); o registro não está versionado.
 
 ### Confiança: 🟡
 

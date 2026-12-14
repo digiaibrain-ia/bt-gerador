@@ -4,6 +4,8 @@
 > **Objetivo:** cada item abaixo é uma observação lida no código. O Reversa **não sabe** se é erro ou decisão consciente que faltou escrever na documentação. A sessão principal (que conhece o histórico) deve classificar cada um.
 > Nada foi alterado em arquivo de produção. Escala: 🟢 confirmado no código · 🟡 inferido · 🔴 lacuna.
 
+> **ERRATA (14/12/2026):** a 1ª versão deste documento e de `_reversa_sdd/` afirmou que os blocos eram "não compilados/não testados" e que o PLC "ainda usava a numeração antiga". O Reginaldo corrigiu: **todos os blocos já foram compilados e testados no PLC**. Ver `ERRATA.md`.
+
 ## Como usar
 Para cada item: ler **O que vi**, conferir **Evidência**, responder **Perguntas** e marcar a **Classificação**: `ERRO` · `DECISÃO (documentar)` · `PENDENTE CONHECIDO` · `FALSO ALARME`.
 
@@ -11,7 +13,7 @@ Para cada item: ler **O que vi**, conferir **Evidência**, responder **Perguntas
 | # | Achado | Gravidade provável | Já no BACKLOG? |
 |---|---|---|---|
 | A1 | `EnsaioAtivo` fixo em `FALSE` nas chamadas | Alta (segurança) | Sim (linha 99) |
-| A2 | Blocos "não compilados / não testados" e offsets "a conferir" | Alta (risco de implantação) | Parcial |
+| A2 | CORRIGIDO: cabeçalhos "não compilado/não testado" estão desatualizados (blocos já compilados e testados) | Média (documentação enganosa) | Não |
 | A3 | Rótulo de versão do `fc_chamadasBancos_BT2` inconsistente | Baixa | Não |
 | A4 | Comentários do FB100 citam DB154/DB162 (numeração antiga) | Baixa | Não |
 | A5 | FC4 do ET200 não está no repositório | Média | Não confirmado |
@@ -21,7 +23,7 @@ Para cada item: ler **O que vi**, conferir **Evidência**, responder **Perguntas
 | A9 | Capacidade em modo `registrar` (não recusa) | Média | Decisão documentada (DEC-008, DEC-009) |
 | A10 | ~~Só o BC56 foi lido a fundo~~ RESOLVIDO: 4 fluxos comparados por função | — | — |
 | A11 | Várias versões vigentes lado a lado | Baixa | — |
-| A12 | PLC lê `db52_BancoTeste2_DSE`; Node-RED grava `DB2000` | Baixa (renumeração planejada) | Sim (roteiros de implantação) |
+| A12 | CORRIGIDO: SCL cita `db52_...`, Node-RED grava `DB2000`; estado atual da numeração do PLC NÃO provado | A definir | Sim (roteiros) |
 | A13 | PRM-001 (ET200: retorno = própria saída) × `fb_supervisaoChaves16` (contato auxiliar real) | Média | Não |
 | A14 | Robô operador e modo dev dentro do HTML de produção | Baixa/Média | Não |
 | A15 | Simulador grava nos mesmos DBs do fluxo real; trava só por regra e teste | Média | Parcial |
@@ -42,15 +44,11 @@ Para cada item: ler **O que vi**, conferir **Evidência**, responder **Perguntas
 3. É aceitável ir à bancada com a trava inativa (carga desacoplada)?
 **Se for erro:** nova versão por script (`gerar_banco_v0.4.py` → `fc_chamadasBancos_BT2_v0.3.scl`) ligando a tag real; precisa do **nome do DB e do campo**.
 
-## A2. Blocos "RASCUNHO, NÃO compilado no TIA, NÃO testado no PLC"; offsets "a conferir"
-**O que vi 🟢:** FB100 v0.4, FB102 v0.2, FB101 v0.8, FB103, FB104/105, `fb_bancoEt200_*`, `fb_supervisaoChaves16`, `fb_bancoCarga*` e os DBs gerados trazem o aviso. Os DBs trazem "OFFSETS (calculados; CONFERIR na coluna Deslocamento do TIA)". Pontos abertos: tipo `Remote` em `VAR_INPUT`, `P#DBn.DBX4.0 BYTE 196` como VARIANT, limite ~212 B por job PUT/GET.
-**Evidência:** cabeçalhos de `fb101_ComEt200_v0.8.scl`, `fb104_Com1200Espelho_v0.1.scl`, `db3000_BC56_Chaves_v0.3.db`.
-**Por que importa:** o Node-RED v3.13 já usa offsets fixos do DB3000/DB3002 (ex.: `DB3002,INT1356`, `DB3000,X0.0`). Se o TIA calcular offsets diferentes dos "calculados", leituras e **escritas** vão para o endereço errado.
-**Hipótese:** é a etapa normal antes da bancada (checklist `docs/bt2/migracao/CHECKLIST_BANCADA_v0.1.md`), não um defeito.
-**Perguntas:**
-1. Algum destes blocos já foi compilado no TIA depois desses comentários? Se sim, o aviso está desatualizado.
-2. Há registro (print/exportação) dos offsets reais do DB3000 e DB3002?
-**Observação:** isso só se resolve com TIA e bancada. Não alterar o texto antes do resultado.
+## A2. (CORRIGIDO) Cabeçalhos "NÃO compilado / NÃO testado / offsets a conferir"
+**Correção do próprio Reversa:** na primeira versão tratei esses avisos como risco de execução. O Reginaldo informou em 14/12/2026 que **todos os blocos já foram compilados e testados no PLC**. Logo o problema real é outro: **o texto dos cabeçalhos (SCL e DBs), dos DEC/PRM (ex.: PRM-001 "1200 nunca compilou") e dos documentos de análise está desatualizado** e faria qualquer leitor futuro concluir, falsamente, que o PLC não foi testado.
+**Evidência (texto desatualizado):** cabeçalhos de `fb101_ComEt200_v0.8.scl`, `fb104_Com1200Espelho_v0.1.scl`, `db3000_BC56_Chaves_v0.3.db` ("OFFSETS (calculados; CONFERIR...)"); `ANALISE_CONCLUSAO_2026-11-10.md` ("rascunho, não compilado no TIA"); PRM-001.
+**Classificação sugerida: DOCUMENTAÇÃO DESATUALIZADA.** A sessão principal deve registrar a prova (data, versão do TIA, o que foi testado) e atualizar os textos por versão nova, conforme as regras do projeto.
+**Perguntas:** quais blocos/versões exatamente foram compilados e testados e quando? Os offsets finais conferidos no TIA coincidem com os "calculados" nos comentários?
 
 ## A3. `fc_chamadasBancos_BT2`: título v0.2, `VERSION : 0.1`
 **O que vi 🟢:** arquivo `..._v0.2.scl`, `TITLE = fc_chamadasBancos_BT2 v0.2`, mas `VERSION : 0.1`; o comentário interno diz "v0.1 (03/11/2026)".
@@ -103,14 +101,14 @@ O Revisor comparou automaticamente BC400, BC550 e BC595 com o BC56 função a fu
 
 ---
 
-## A12. PLC lê `db52_BancoTeste2_DSE`, Node-RED grava `DB2000`
-**O que vi 🟢:** `fc_chamadasBancos_BT2` (e o FB100) usam `"db52_BancoTeste2_DSE".potenciaKw/ledManual/tensaoL*`; o fluxo `cliente-156-dse-plc-ensaio-v4.0` escreve em `DB2000` (`db2000_BancoTeste2_DSE`).
-**Explicação provável 🟡→🟢:** a Etapa 1 do PLC renumera `DB52 → 2000, DB53 → 2100, DB150 → 3000...` (`docs/bt2/migracao/IMPLANTACAO_ROTEIRO_v0.10/0.11.md`). Os fluxos já nascem na numeração nova; o SCL do FC ainda cita `db52` (e o fluxo de chaves usa DB3000, que ainda não existe no PLC real). Regra do CLAUDE.md: "PLC e Node-RED mudam juntos".
-**Pergunta:** o FC será regerado com `db2000_...` na Etapa 1, ou o nome simbólico `db52_BancoTeste2_DSE` é mantido (a numeração muda, o nome não)? **Classificação sugerida: PENDENTE CONHECIDO / FALSO ALARME** conforme a resposta.
+## A12. (CORRIGIDO) `db52_BancoTeste2_DSE` no SCL × `DB2000` no Node-RED
+**O que vi 🟢:** `fc_chamadasBancos_BT2` usa `"db52_BancoTeste2_DSE"...`; o fluxo `cliente-156-dse-plc-ensaio-v4.0` escreve em `DB2000`. Os roteiros de implantação planejam `DB52 → 2000`.
+**Correção:** na primeira versão afirmei que "o PLC real ainda usa a numeração antiga". **Isso não está provado**: só existe o `MANIFESTO_PLC_1515_BT2.md` de 02/11/2026, e o Reginaldo informou em 14/12/2026 que os blocos já foram compilados e testados. O estado atual da numeração do PLC é **desconhecido para o Reversa**.
+**Pergunta:** a Etapa 1 (renumeração) já foi feita no PLC real? O nome simbólico `db52_BancoTeste2_DSE` do FC é mantido de propósito (nome ≠ número) ou ficou para trás? **Classificação sugerida: a definir pela sessão principal** (o FC precisa estar coerente com o PLC atual).
 
 ## A13. Retorno da contatora no ET200: PRM-001 × `fb_supervisaoChaves16`
 **O que vi 🟢:** `docs/bt2/promessas/PRM-001*.md` diz que no ET200 "o retorno da contatora é a própria saída (provisório): não detecta contator travado ou colado; só a 1200, com contato auxiliar real, terá isso". Já `fb_supervisaoChaves16_v0.1` e `fb_bancoEt200_16_v0.3` (06/11/2026, Fase 4) tratam `fbk` como "contato auxiliar REAL" e detectam falha de retorno e contator colado.
-**Hipótese:** o PRM-001 descreve o ET200 **validado na bancada** (antes da Fase 4), e o rascunho da Fase 4 ainda não foi para o ET200; ou o PRM ficou desatualizado.
+**Hipótese:** o PRM-001 pode estar desatualizado (também diz "1200 nunca compilou", o que o Reginaldo desmentiu); ele descreve o ET200 **validado na bancada** (antes da Fase 4), e o rascunho da Fase 4 ainda não foi para o ET200; ou o PRM ficou desatualizado.
 **Perguntas:** o ET200 tem contato auxiliar real ligado hoje? A bancada de 06/11 ("com o retorno SB bloqueado o comando ficou em 1; ao voltar o SB a chave LIGOU SOZINHA") foi no ET200 real?
 **Impacto:** define se R-03/R-04 (SB some → CB cai; contator colado) valem hoje ou só depois da carga do pacote Fase 4.
 

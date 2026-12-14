@@ -27,4 +27,4 @@ Então sb.ligada e a potência simulada refletem a chave
 - RF-02: Must
 - RF-03: Could
 
-> Confiança: requisitos extraídos do código e dos DEC/PRM (🟢). Critérios de aceite sugeridos pelo Reversa (🟡). Nunca provados em PLC real (🔴).
+> Confiança: requisitos extraídos do código e dos DEC/PRM (🟢). Critérios de aceite sugeridos pelo Reversa (🟡). Prova em PLC real: os blocos já foram compilados e testados no PLC (confirmação do Reginaldo, 14/12/2026); o registro dessa prova não está no repositório (🟡).

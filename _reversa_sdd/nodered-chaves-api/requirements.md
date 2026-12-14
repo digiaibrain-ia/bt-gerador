@@ -40,4 +40,4 @@ Então HTTP 504 incerto e as variáveis entram em quarentena de 10 s
 - RF-05: Must
 - RF-06: Should
 
-> Confiança: requisitos extraídos do código e dos DEC/PRM (🟢). Critérios de aceite sugeridos pelo Reversa (🟡). Nunca provados em PLC real (🔴).
+> Confiança: requisitos extraídos do código e dos DEC/PRM (🟢). Critérios de aceite sugeridos pelo Reversa (🟡). Prova em PLC real: os blocos já foram compilados e testados no PLC (confirmação do Reginaldo, 14/12/2026); o registro dessa prova não está no repositório (🟡).

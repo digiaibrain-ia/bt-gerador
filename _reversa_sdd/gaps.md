@@ -2,7 +2,7 @@
 
 ## Crítico
 - G1 Tag de "ensaio ativo" inexistente → trava do FB100/102 inativa. (Conhecido.)
-- G2 Nenhum SCL compilado no TIA; offsets e tipos (`Remote`, VARIANT de 196 B) a confirmar.
+- G2 (CORRIGIDO) Os cabeçalhos dos SCL/DBs dizem 'não compilado/não testado', mas o Reginaldo confirmou que todos os blocos já foram compilados e testados no PLC. A lacuna real é de **documentação**: cabeçalhos e registro da prova estão desatualizados.
 - G3 FC4 do ET200 e OB1/FC100/DB52/DB20 fora do repositório; a proteção do BC56/BC400 no ET200 depende deles.
 
 ## Moderado

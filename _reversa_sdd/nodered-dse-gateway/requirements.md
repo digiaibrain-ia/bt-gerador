@@ -37,4 +37,4 @@ Então 503 e o DB2000 mantém as últimas medidas, com statusLeituraOk=0
 - RF-04: Should
 - RF-05: Must
 
-> Confiança: requisitos extraídos do código e dos DEC/PRM (🟢). Critérios de aceite sugeridos pelo Reversa (🟡). Nunca provados em PLC real (🔴).
+> Confiança: requisitos extraídos do código e dos DEC/PRM (🟢). Critérios de aceite sugeridos pelo Reversa (🟡). Prova em PLC real: os blocos já foram compilados e testados no PLC (confirmação do Reginaldo, 14/12/2026); o registro dessa prova não está no repositório (🟡).

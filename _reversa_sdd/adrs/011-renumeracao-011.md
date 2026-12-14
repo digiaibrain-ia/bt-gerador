@@ -13,4 +13,4 @@ Renumeracao dos DBs e fluxo novo juntos.
 🟡 Não registradas no repositório para este item, exceto onde citado em `docs/bt2/decisoes/` (DEC-xxx).
 
 ## Consequências
-Ate a migracao, PLC real ainda usa numeracao antiga e os arquivos novos referem DB3xxx.
+Os arquivos novos usam DB3xxx/DB2000. O estado do PLC real nao e afirmado aqui: o repositorio so tem o MANIFESTO de 02/11/2026 (numeracao antiga) e o Reginaldo informou em 14/12/2026 que os blocos ja foram compilados e testados no PLC.

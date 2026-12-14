@@ -5,8 +5,8 @@
 ## Resultado por unit
 | Unit | Arquivos canônicos | Confiança geral | Observação |
 |---|---|---|---|
-| plc-bancos-cargas | 3 + questions + legacy-mapping | 🟢 lógica / 🔴 execução | SCL não compilado no TIA |
-| plc-comunicacao-et200-1200 | idem | 🟢 / 🔴 | 1200 nunca compilou; FC4 fora do repo |
+| plc-bancos-cargas | 3 + questions + legacy-mapping | 🟢 lógica / 🟡 execução | Cabeçalhos dizem 'não compilado'; Reginaldo confirmou compilado e testado no PLC |
+| plc-comunicacao-et200-1200 | idem | 🟢 / 🟡 | FC4 fora do repo; blocos compilados e testados (Reginaldo) |
 | nodered-chaves-api | idem | 🟢 BC56 e 🟢 equivalência verificada nos 4 | Reclassificado de 🟡: diferenças só em prefixo, nº de DB e nº de chaves (limites 13/13/12/18 conferidos) |
 | nodered-dse-gateway | idem | 🟢 / 🔴 rede | |
 | nodered-registro-ensaio | idem | 🟢 DB2100, RNC, dev-logs / 🟡 DB53 | |

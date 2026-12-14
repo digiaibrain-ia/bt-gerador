@@ -16,7 +16,7 @@ Segurança em camadas: PLC do banco (fail-safe) → FB101 do 1515 (intertravamen
 | # | Dívida | Gravidade | Conf. |
 |---|---|---|---|
 | D1 | `EnsaioAtivo` fixo FALSE (tag inexistente); já listada em `ANALISE_CONCLUSAO_2026-11-10.md` | Alta | 🟢 |
-| D2 | SCL e DBs "não compilados no TIA"; offsets a conferir; modelos JS em vez do SCL | Alta | 🟢 |
+| D2 | (CORRIGIDA) Cabeçalhos de SCL/DBs dizem "não compilado/não testado", mas os blocos já foram compilados e testados no PLC (Reginaldo, 14/12/2026). Dívida real: **documentação/cabeçalhos desatualizados** e prova não versionada | Média | 🟡 |
 | D3 | FC4 do ET200 e OB1/FC100/DB52/DB20 fora do repositório | Média | 🟢 |
 | D4 | 50 módulos JS em escopo global compartilhado | Média | 🟡 |
 | D5 | Regras duplicadas (PLC, Node-RED, HTML) sem teste de paridade explícito (há `f11_front_contra_back`) | Média | 🟡 |

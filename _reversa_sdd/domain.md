@@ -51,4 +51,4 @@
 - Tag real de "ensaio ativo" no PLC (já registrada: `ANALISE_CONCLUSAO_2026-11-10.md` item 5).
 - Alarme da água 90/95 °C provisório; kW a 100 % de cada gerador (catálogo) e 110 % contra datasheet.
 - Regex do serial RNC assumida (23 caracteres de exemplo).
-- Comportamento real com PLC/ET200/TIA: só bancada.
+- Registro versionado da prova no PLC real (os blocos foram compilados e testados, confirmado pelo Reginaldo em 14/12/2026, mas o repositório não guarda esse resultado).
