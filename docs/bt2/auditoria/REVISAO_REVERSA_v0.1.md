@@ -143,7 +143,7 @@ E um **aviso padrão** em cada `.scl/.db` do pacote, gerado pelo script do pacot
 | Reversa | Real hoje | Evidência |
 |---|---|---|
 | chaves-56 **v3.13**, chaves-400 **v3.12** (leu e comparou) | **v3.21** (v3.19 de rollback) | `nodered/flows/bt2/`; mudanças 3.14–3.21 incluem reescrita, janela do lote, sem C1/C2, sem quarentena em habilitar |
-| chaves-550/595 **v1.13** | **v1.19** | pacote v1.82 `01_nodered/importar` |
+| chaves-550/595 **v1.13** | **v3.19** (a pasta do pacote usa `chaves-550/595-api-v3.19`; as v1.19 ainda existem no repositório, mas não vão no pacote) | pacote v1.82 `01_nodered/importar` |
 | registro DB53 **v1.4** ("qual está ativo?", G7) | **DB2100 v1.10** (DB53 foi renumerado para DB2100; v1.4 apagado em 12/12) | planilha Mapa_BT2; BK-NS-02 (v1.13 aguardando OK) |
 | `entrega_1200_v0.5…0.17`, `fb104_Com1200Espelho` | **removidos em 12/12** (pedido do Reginaldo) | commit `3d2b13b` |
 | pacote `gerar_pacote_implantacao_v1.10..1.21` | **v1.82** (único gerador que sobrou) | `scripts/pacote/` |
@@ -208,7 +208,7 @@ Não discuto o fato. Registro **o que contradiz** para o Reginaldo decidir se "t
 | FB105/FB106 lote por máscara (`entrega_lote_v0.1`, "rascunho 21/11") | planilha: "(rascunho 21/11)"; não está no print | sim |
 | DB2100 v0.5 + registro v1.13 | BK-NS-02: "aplicar… **nada aplicado**"; o TIA mostra `db2100_…SnapManual_v0.2.db` | sim |
 | `fb109_tempoEtapas` | repositório v0.7; TIA (print 11/12) **v0.5** | sim (versão) |
-| BC550/BC595 no PLC (DB3200/3300, FB102/FB103, remoto DB40/41) | planilha: "A CRIAR"; sem print; os fluxos v1.19 estão no pacote | sim |
+| BC550/BC595 no PLC (DB3200/3300, FB102/FB103, remoto DB40/41) | planilha: "A CRIAR"; sem print; os fluxos v3.19 estão no pacote | sim |
 | FB104 `putDseCarga` | rascunho; sem registro | não sei |
 | Todo o PLC de carga 1200 | PRM-001 "nunca compilou"; pendências 12–14 abertas; **removido do repositório em 12/12** | sim, se "todos" incluir a 1200 |
 | ET200: `fb1…fb5`, `fc5`, `db38/39`, `db41i`, `db42i` | planilha v7.8 "em uso (confirmado 09/12)" + print 11/12 | **não** — consistente |
@@ -322,3 +322,8 @@ Não discuto o fato. Registro **o que contradiz** para o Reginaldo decidir se "t
 | Itens da seção 3.1/3.2 (contagens) | `grep`; contagem de "arquivos com aviso" inclui históricos |
 
 **Limites desta revisão:** não rodei o Reversa novamente; não li `catalogo/`, `variaveis/` nem os módulos JS por inteiro; não executei bancada, TIA, PLC, ET200, DSE nem Node-RED de produção; as classificações A7, A8, A11 e A14 vêm de leitura de código/documento, sem teste novo.
+
+---
+## Correção (14/12/2026, depois da resposta do Reversa)
+- **Erro meu:** escrevi "BC550/BC595 v1.19" como vigentes e que "ainda trazem C1/C2". O pacote usa `chaves-550-api-v3.19` e `chaves-595-api-v3.19`. Conferido: nos 4 fluxos do pacote (56/400 v3.21, 550/595 v3.19) não há C2/recusar (só o texto do espelho de capacidade no cache). O "v1.18 ainda trazem C1/C2" do BACKLOG (BK-CAP-FB-01) é histórico.
+- A resposta do Reversa (`REVISAO_2_RESPOSTA.md`) foi analisada sobre `v1.19` nos BC550/595; a conclusão D1 dele ("confirmação mais fraca no 550/595") **não vale** para o v3.19 do pacote e não foi conferida. Por decisão do Reginaldo (14/12), o trabalho do Reversa é desconsiderado.
