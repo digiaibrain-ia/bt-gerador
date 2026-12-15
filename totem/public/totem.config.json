@@ -1,0 +1,31 @@
+{
+  "versao": "0.1",
+  "bancos": [
+    { "id": "56", "nome": "BC 56 kW", "rota": "56",
+      "chavesKw": [5,5,5,5,5,4,4,4,4,4,4,4,3], "tensoes": [220,380,440],
+      "dbComando": 3000, "dbTensao": 3002 },
+    { "id": "400", "nome": "BC 400 kW", "rota": "400",
+      "chavesKw": [5,5,10,10,10,10,50,50,50,50,50,50,50], "tensoes": [220,380],
+      "dbComando": 3100, "dbTensao": 3102 }
+  ],
+  "rotas": {
+    "ler":       { "m": "GET",  "p": "/api/chaves/{rota}" },
+    "ligar":     { "m": "POST", "p": "/api/chaves/{rota}/ligar" },
+    "lote":      { "m": "POST", "p": "/api/chaves/{rota}/lote" },
+    "banco":     { "m": "POST", "p": "/api/chaves/{rota}/banco" },
+    "habilitar": { "m": "POST", "p": "/api/chaves/{rota}/habilitar" },
+    "tensao":    { "m": "POST", "p": "/api/chaves/{rota}/tensao" }
+  },
+  "parametros": {
+    "pollMs": 1000,
+    "leituraVelhaMs": 2500,
+    "timeoutGetMs": 6000,
+    "timeoutPostMs": 10000,
+    "tensaoPiscaMaxMs": 8000
+  },
+  "regras": {
+    "verdeSoComRetorno": true,
+    "bloquearComandoSemLeitura": true,
+    "tensaoNaoAtendidaDesabilita": true
+  }
+}
