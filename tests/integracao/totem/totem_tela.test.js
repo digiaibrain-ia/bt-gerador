@@ -5,6 +5,8 @@ const test = require('node:test'), assert = require('node:assert');
 const { chromium } = require('playwright');
 const { criaServidor } = require('../../../totem/servidor/totem-server.js');
 
+const seg = t => { const a = t.split(':').map(Number); return a.length === 3 ? a[0] * 3600 + a[1] * 60 + a[2] : a[0] * 60 + a[1]; };   // relogio 'mm:ss' -> segundos
+
 test('tela 1024x768: cronometro, etapas, dados do ensaio e tensao (so animacao)', async () => {
   const srv = criaServidor({ alvo: '', porta: 0, timeoutMs: 500, log: () => { } });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
@@ -44,6 +46,21 @@ test('tela 1024x768: cronometro, etapas, dados do ensaio e tensao (so animacao)'
     assert.match(await p.textContent('#etLbl'), /Etapa 2 de 6/);
     await p.clock.runFor(70000);
     assert.strictEqual(await p.textContent('#clk'), '03:00'); assert.strictEqual(await p.textContent('#bIni'), 'PRÓXIMA ETAPA');
+    // cronometro LIVRE: conta para cima, independente do Ensaio (que continua parado em 03:00 aguardando toque)
+    await p.click('#abLivre');
+    assert.strictEqual(await p.locator('#stages').isVisible(), false);
+    assert.strictEqual(await p.textContent('#clk'), '00:00');
+    await p.click('#bIni'); await p.clock.runFor(65000);
+    const l1 = seg(await p.textContent('#clk')); assert.ok(l1 >= 64 && l1 <= 65, 'livre ' + l1);
+    assert.strictEqual(await p.locator('#abLivre.roda').count(), 1);
+    await p.click('#abEnsaio'); assert.strictEqual(await p.textContent('#clk'), '03:00');
+    assert.strictEqual(await p.locator('#abLivre.roda').count(), 1);   // livre segue correndo em segundo plano
+    await p.clock.runFor(10000); await p.click('#abLivre');
+    const l2 = seg(await p.textContent('#clk')); assert.ok(l2 >= 74 && l2 <= 75, 'livre ' + l2);
+    await p.click('#bPau'); const congel = await p.textContent('#clk'); await p.clock.runFor(5000); assert.strictEqual(await p.textContent('#clk'), congel);
+    await p.click('#bZer'); assert.strictEqual(await p.textContent('#clk'), '00:00');
+    await p.screenshot({ path: (process.env.TOTEM_PNG || '/tmp/totem_tela.png').replace('.png', '_livre.png') });
+    await p.click('#abEnsaio');
     // tensao: um OU outro, lembrada, e NUNCA envia nada
     await p.click('#tens button[data-v="380"]'); await p.click('#tens button[data-v="220"]');
     assert.strictEqual(await p.locator('#tens button.on').count(), 1);
