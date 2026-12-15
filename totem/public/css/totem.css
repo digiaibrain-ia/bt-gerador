@@ -34,3 +34,7 @@ dialog{border:0;border-radius:12px;padding:0;width:520px;box-shadow:0 8px 40px #
 .jb input{font-size:16px;font-family:inherit;padding:10px;border:2px solid #c9cfd9;border-radius:8px}
 .jb .acoes{display:flex;gap:8px;justify-content:flex-end}.jb .acoes button{padding:12px 22px;border-radius:9px;border:1px solid #c9cfd9;background:#e3e8ee;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}
 .jb .acoes button.pri{background:var(--ok);color:#fff;border-color:#1d6d41}
+
+@keyframes piscaVerde{0%,100%{background:#2e9a5f;border-color:#1d6d41;color:#fff}50%{background:#eafff2;border-color:#2e9a5f;color:#1d6d41}}
+.btns button.pede{animation:piscaVerde 1.1s ease-in-out infinite;border-width:2px}
+.btns button:disabled{opacity:.45}

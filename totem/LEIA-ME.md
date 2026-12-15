@@ -1,4 +1,4 @@
-# Totem BT2 (PC touch) — v0.2 (Etapa 3: coluna esquerda)
+# Totem BT2 (PC touch) — v0.3 (Etapa 3: coluna esquerda; etapa só avança por toque)
 
 Servidor local Node.js (tela + proxy para o Node-RED do PC BT2). **Não altera PC BT2, PLC nem Node-RED.** A tela tem a coluna esquerda (etapas, dados do ensaio, tensão). O painel de chaves vem na Etapa 4. Atualização por cima: pare `pm2 stop totem-bt2`, copie os arquivos novos sobre `C:\BT2\totem` (mantenha o `totem.env`) e `pm2 restart totem-bt2`.
 

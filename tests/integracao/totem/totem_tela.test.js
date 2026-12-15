@@ -14,6 +14,7 @@ test('tela 1024x768: cronometro, etapas, dados do ensaio e tensao (so animacao)'
     const p = await b.newPage({ viewport: { width: 1024, height: 768 } });
     const erros = []; p.on('pageerror', e => erros.push(e.message));
     const posts = []; p.on('request', r => { if (r.method() === 'POST') posts.push(r.url()); });
+    await p.clock.install();
     await p.goto('http://127.0.0.1:' + porta + '/');
     await p.waitForSelector('#st5');
     assert.strictEqual(await p.locator('.st').count(), 6);
@@ -23,12 +24,26 @@ test('tela 1024x768: cronometro, etapas, dados do ensaio e tensao (so animacao)'
     const dim = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight]);
     assert.deepStrictEqual(dim, [1024, 768]);
     // cronometro: INICIAR corre, PAUSAR para, ZERAR volta
-    await p.click('#bIni'); await p.waitForTimeout(1600);
+    await p.click('#bZer'); await p.click('#bIni'); await p.clock.runFor(1600);
     const t1 = await p.textContent('#clk'); assert.notStrictEqual(t1, '00:00');
     assert.strictEqual(await p.getAttribute('#lamp', 'class'), 'cont');
-    await p.click('#bPau'); const t2 = await p.textContent('#clk'); await p.waitForTimeout(1200);
+    await p.click('#bPau'); const t2 = await p.textContent('#clk'); await p.clock.runFor(1200);
     assert.strictEqual(await p.textContent('#clk'), t2);
     await p.click('#bZer'); assert.strictEqual(await p.textContent('#clk'), '00:00');
+    // avanco de etapa SO por toque: relogio para no fim da etapa 1 (02:00) e espera
+    await p.clock.runFor(130000);
+    assert.strictEqual(await p.textContent('#clk'), '00:00');   // ainda zerado: nao iniciou
+    await p.click('#bIni'); await p.clock.runFor(150000);
+    assert.strictEqual(await p.textContent('#clk'), '02:00');
+    assert.strictEqual(await p.textContent('#bIni'), 'PRÓXIMA ETAPA');
+    assert.match(await p.textContent('#etLbl'), /Etapa 1 cumprida/);
+    await p.clock.runFor(60000);
+    assert.strictEqual(await p.textContent('#clk'), '02:00');   // nao avanca sozinho
+    assert.strictEqual(await p.locator('#st0.cur').count(), 1);
+    await p.click('#bIni');
+    assert.match(await p.textContent('#etLbl'), /Etapa 2 de 6/);
+    await p.clock.runFor(70000);
+    assert.strictEqual(await p.textContent('#clk'), '03:00'); assert.strictEqual(await p.textContent('#bIni'), 'PRÓXIMA ETAPA');
     // tensao: um OU outro, lembrada, e NUNCA envia nada
     await p.click('#tens button[data-v="380"]'); await p.click('#tens button[data-v="220"]');
     assert.strictEqual(await p.locator('#tens button.on').count(), 1);
