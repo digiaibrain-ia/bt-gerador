@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pacote FINAL = pacote de VOLTA v0.3 - 15/12/2026 (v0.2 + DB2100 v0.5 e registro-ensaio v1.13: PS/NS, PN e NS String[40]).
+"""Pacote FINAL = pacote de VOLTA v0.3 - 15/12/2026 (v0.2 + DB2100 v0.6 (offsets da v0.5) e registro-ensaio v1.13: PS/NS, PN e NS String[40]).
 Reune as versoes que estavam funcionando (entrega ET200 v0.7 + fluxos v3.19). Blocos do ET200 saem com o NUMERO no nome (bloco e arquivo).
 Nao altera nada de producao; sem IP/senha/token. Uso: python3 scripts/pacote/gerar_pacote_volta_v0.3.py <pasta_de_saida> (nao sobrescreve)"""
 import hashlib, os, re, sys, zipfile
@@ -24,7 +24,7 @@ ORDEM (PLC e Node-RED mudam juntos):
  3. Node-RED: 03_NODERED/chaves-56-api-v3.19.json e chaves-400-api-v3.19.json, uma aba por vez (substitui as v3.20).
  4. HTML (04_HTML): medidor_gerador_v1.10.263.html (+ catalogo_modelos_v0.1.csv e grafico_ensaio_v0.13.html na mesma pasta que ele)
     e registro_tempos_chaves_v0.13.html (ferramenta de medicao, abre em localhost:1880). O modo DEV foi removido do medidor.
- 4b. DB2100 + registro (PS/NS, PN, NS): 02_1515/db2100_BancoTeste2_SnapManual_v0.5.db e 03_NODERED/registro-ensaio-db2100-api-v1.13.json
+ 4b. DB2100 + registro (PS/NS, PN, NS): 02_1515/db2100_BancoTeste2_SnapManual_v0.6.db e 03_NODERED/registro-ensaio-db2100-api-v1.13.json
     SO JUNTOS (offsets mudam). Se o 1515 ja tem o DB2100 v0.5 e o Node-RED ja roda a aba v1.13, pule. psns=DB2100,S1192.40  pn=S1234.40  ns=S1276.40
  5. Conferir: Ligar banco normal, habilitar e ligar uma chave, ventiladores ligados.
 Conferir o MANIFESTO.sha256 antes de aplicar. Fora do pacote: demais fluxos nao mudam.
@@ -41,7 +41,7 @@ def main():
     z = os.path.join(saida, 'pacote_volta_bt2_v0.3.zip')
     if os.path.exists(z): sys.exit('ja existe: ' + z)
     arq = {'LEIA-ME_VOLTA.txt': LEIA.encode('utf-8')}
-    arq['02_1515/db2100_BancoTeste2_SnapManual_v0.5.db'] = open(RAIZ + '/plc/bt2/bancos_cargas/db2100_BancoTeste2_SnapManual_v0.5.db', 'rb').read()
+    arq['02_1515/db2100_BancoTeste2_SnapManual_v0.6.db'] = open(RAIZ + '/plc/bt2/bancos_cargas/db2100_BancoTeste2_SnapManual_v0.6.db', 'rb').read()
     for n in P1515: arq['02_1515/' + n] = open(RAIZ + '/' + E + 'PLC_1515/' + n, 'rb').read()
     for n in PET: arq['01_ET200/' + nome_et(n)] = codigo_et(open(RAIZ + '/' + E + 'PLC_ET200/' + n, encoding='utf-8').read()).encode('utf-8')
     for n in FLUXOS: arq['03_NODERED/' + n] = open(RAIZ + '/nodered/flows/bt2/' + n, 'rb').read()
