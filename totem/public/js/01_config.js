@@ -2,10 +2,17 @@
 'use strict';
 const $ = id => document.getElementById(id);
 window.TOTEM = { cfg: null };
+window.TOTEM.semServidor = false;
 window.TOTEM.carrega = async function () {
-  const r = await fetch('totem.config.json', { cache: 'no-store' });
-  if (!r.ok) throw new Error('totem.config.json: HTTP ' + r.status);
-  window.TOTEM.cfg = await r.json();
+  try {
+    const r = await fetch('totem.config.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('totem.config.json: HTTP ' + r.status);
+    window.TOTEM.cfg = await r.json();
+  } catch (e) {
+    // pagina aberta direto do arquivo (file://): o navegador bloqueia o fetch. Usa a copia embutida so para PRE-VISUALIZAR a tela.
+    if (!window.TOTEM_CFG_EMBUTIDA) throw e;
+    window.TOTEM.cfg = window.TOTEM_CFG_EMBUTIDA; window.TOTEM.semServidor = true;
+  }
   return window.TOTEM.cfg;
 };
 /* guarda local com try/catch: o navegador pode bloquear o armazenamento */
