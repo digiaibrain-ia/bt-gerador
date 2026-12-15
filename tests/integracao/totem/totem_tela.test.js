@@ -76,3 +76,19 @@ test('tela 1024x768: cronometro, etapas, dados do ensaio e tensao (so animacao)'
     await p.screenshot({ path: process.env.TOTEM_PNG || '/tmp/totem_tela.png' });
   } finally { await b.close(); srv.closeAllConnections(); srv.close(); }
 });
+
+test('pre-visualizacao: aberta direto do arquivo (file://) a tela carrega e a copia embutida bate com o JSON', async () => {
+  const fs = require('fs'), path = require('path');
+  const pub = path.join(__dirname, '../../../totem/public');
+  const json = JSON.parse(fs.readFileSync(path.join(pub, 'totem.config.json'), 'utf8'));
+  const emb = fs.readFileSync(path.join(pub, 'js/00_config_embutida.js'), 'utf8');
+  assert.deepStrictEqual(JSON.parse(emb.slice(emb.indexOf('= ') + 2, emb.lastIndexOf(';'))), json, 'rode scripts/totem/gera_config_embutida.py');
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 1024, height: 768 } });
+    const erros = []; p.on('pageerror', e => erros.push(e.message));
+    await p.goto('file://' + path.join(pub, 'index.html')); await p.waitForSelector('#st5');
+    assert.match(await p.textContent('#bancos'), /Pré-visualização/);
+    assert.deepStrictEqual(erros, []);
+  } finally { await b.close(); }
+});
