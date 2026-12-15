@@ -11,5 +11,5 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
     for f in itens:
         t = f.read_text(encoding='utf-8')
         if ip.search(t.replace('127.0.0.1', '')): sys.exit('IP encontrado em ' + str(f))
-        z.write(f, dest.get(f, str(f.relative_to(R/'totem'))))
+        z.write(f, dest[f] if f in dest else str(f.relative_to(R/'totem')))
 print('Gerado:', out.relative_to(R))
