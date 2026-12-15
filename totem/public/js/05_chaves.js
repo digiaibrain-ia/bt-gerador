@@ -51,8 +51,8 @@
     b.elKw.firstChild.textContent = sem ? '— ' : fmtKw(soma) + ' ';
     const sel = sem ? null : d.seletora;
     b.elSel.textContent = 'Seletora: ' + (sem ? '—' : sel === 'auto' ? 'Automático' : sel === 'manual' ? 'Manual (local)' : 'sem sinal');
-    b.elSel.className = 'ind ' + (sel === 'auto' ? 'ok' : sem ? '' : 'al');
-    b.elLig.className = 'ind ' + (!sem && d.bancoLigado ? 'ok' : '');
+    b.elSel.className = 'ind sel ' + (sel === 'auto' ? 'ok' : sem ? '' : 'al');
+    b.elLig.className = 'ind lc ' + (!sem && d.bancoLigado ? 'ok' : '') + (b.pendBanco ? ' pend' : '') + (sem ? ' unk' : '');
     if (window.TOTEM.dialogoChaves) window.TOTEM.dialogoChaves.atualiza();
   }
   async function le(b) {
@@ -89,16 +89,29 @@
     catch (e) { msg(e.message); }
     finally { await le(b); delete b.pend[i]; pinta(b); }
   }
+  /* Liga Comando = POST /banco {ligar}. So vale como ligado quando a releitura (bancoLigado) confirma. Ligar exige comunicacao 1515-ET200 e
+     seletora em Auto (o fluxo e o PLC tambem recusam); desligar e sempre permitido. Na pre-visualizacao so simula na tela. */
+  async function toqueBanco(b) {
+    if (PREVIEW) { b.d.bancoLigado = !b.d.bancoLigado; pinta(b); return msg('Pré-visualização: Liga Comando simulado só na tela.'); }
+    if (semLeitura(b)) return msg('Sem leitura do PLC (' + b.cfg.nome + '): comando bloqueado.');
+    if (b.pendBanco) return;                                            // toque repetido enquanto envia
+    const quer = b.d.bancoLigado !== true;
+    if (quer && !liberado({ d: Object.assign({}, b.d, { bancoLigado: true }) })) return msg(motivo({ cfg: b.cfg, d: Object.assign({}, b.d, { bancoLigado: true }) }));
+    b.pendBanco = Date.now(); pinta(b);
+    try { await post(b, 'banco', { ligar: quer }); msg(''); }
+    catch (e) { msg(e.message); }
+    finally { await le(b); b.pendBanco = 0; pinta(b); }
+  }
   function monta(b) {
     const c = b.cfg, box = document.createElement('div'); box.className = 'bk';
-    box.innerHTML = '<div class="bkh"><h3>' + c.nome + '</h3><span class="ind">Seletora: —</span><span class="ind">Liga Comando</span><span class="kw"><b></b><small>kW ligados</small></span></div><div class="sw"></div>';
+    box.innerHTML = '<div class="bkh"><h3>' + c.nome + '</h3><span class="ind sel">Seletora: —</span><button type="button" class="ind lc">Liga Comando</button><span class="kw"><b></b><small>kW ligados</small></span></div><div class="sw"></div>';
     const sw = box.querySelector('.sw'); b.tiles = [];
     c.chavesKw.forEach((kw, i) => {
       const t = document.createElement('div'); t.className = 'tile off'; t.dataset.b = c.id; t.dataset.i = i;
       t.innerHTML = '<span class="n">' + (i + 1) + '</span><div class="kw">' + fmtKw(kw) + ' kW</div>' + SVG + '<div class="tag">DESLIG.</div>';
       sw.appendChild(t); b.tiles.push(t);
     });
-    b.elSel = box.querySelector('.ind:nth-of-type(1)'); b.elLig = box.querySelector('.ind:nth-of-type(2)'); b.elKw = box.querySelector('.kw');
+    b.elSel = box.querySelector('.sel'); b.elLig = box.querySelector('.lc'); b.elLig.dataset.b = c.id; b.elKw = box.querySelector('.kw');
     b.elKw.firstChild.textContent = '— ';
     return box;
   }
@@ -109,7 +122,10 @@
       const area = $('bancos'); area.innerHTML = '';
       cfg.bancos.forEach(c => { const b = B[c.id] = { cfg: c, d: null, ts: 0, erro: '', pend: {}, busy: false }; area.appendChild(monta(b)); });
       $('selo').hidden = !PREVIEW;
-      area.addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) toque(B[t.dataset.b], +t.dataset.i); });
+      area.addEventListener('click', e => {
+        const l = e.target.closest('.lc'); if (l) return toqueBanco(B[l.dataset.b]);
+        const t = e.target.closest('.tile'); if (t) toque(B[t.dataset.b], +t.dataset.i);
+      });
       if (PREVIEW) { cfg.bancos.forEach(c => { B[c.id].d = demo(c.id); B[c.id].ts = Date.now() + 1e12; pinta(B[c.id]); }); return; }
       cfg.bancos.forEach(c => { pinta(B[c.id]); le(B[c.id]); setInterval(() => le(B[c.id]), cfg.parametros.pollMs); });
     },

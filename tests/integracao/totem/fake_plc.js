@@ -30,6 +30,12 @@ function criaFakePlc(opts) {
         b.cbLigar[i] = j.ligar; setTimeout(() => { b.ligada[i] = j.ligar; }, estado.atrasoRetornoMs);
         return setTimeout(() => dur(200, { ok: true }), 150);
       }
+      if (rota === 'banco') {
+        if (j.ligar && !b.comEt200Ok) return dur(409, { ok: false, erro: 'sem comunicacao 1515-ET200 (FB101 ComOk = FALSE) - banco nao pode ligar' });
+        if (j.ligar && b.seletora !== 'auto') return dur(409, { ok: false, erro: 'seletora do banco BC' + m[1] + ' em Manual (local) - gire para Auto (remoto)' });
+        b.bancoLigado = j.ligar; if (!j.ligar) { b.cbLigar.fill(false); b.ligada.fill(false); }
+        return setTimeout(() => dur(200, { ok: true }), 150);
+      }
       if (rota === 'habilitar') {
         if (estado.geradorLigado) return dur(400, { ok: false, erro: 'gerador ligado: nao e possivel habilitar/desabilitar chaves' });
         b.habilitada[j.indice - 1] = j.habilitada; if (!j.habilitada) b.cbLigar[j.indice - 1] = false;
