@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=1024,initial-scale=1,user-scalable=no">
+<title>Totem BT2</title>
+<link rel="stylesheet" href="css/totem.css">
+</head><body>
+<div id="app">
+  <aside class="col">
+    <section class="card" id="cardEnsaio">
+      <div class="bar"><span>ETAPAS</span><button type="button" id="bDados" class="chip">Dados do ensaio</button></div>
+      <div id="resumoDados" class="resumo"></div>
+      <div class="clock"><b id="clk">00:00</b><span id="clkTot">/ 12:00</span></div>
+      <div class="btns">
+        <button type="button" id="bIni">INICIAR</button>
+        <button type="button" id="bPau">PAUSAR</button>
+        <button type="button" id="bZer">ZERAR</button>
+        <div id="lamp"></div>
+      </div>
+      <div class="stages" id="stages"></div>
+      <div class="sub"><span id="etLbl">Etapa 1 de 6</span></div>
+    </section>
+    <section class="card" id="cardTensao">
+      <div class="bar"><span>TENSÃO DO GERADOR</span></div>
+      <div class="tens" id="tens"></div>
+    </section>
+  </aside>
+  <main id="area">
+    <section class="card" id="cardBanco">
+      <div class="bar"><span>BANCO DE CARGAS</span><span class="chip off" id="bChaves">⚙ Chaves</span></div>
+      <div id="bancos" class="vazio">Chaves e bancos: Etapa 4</div>
+      <div id="lig" class="lig"><span id="s56">BC 56 …</span><span id="s400">BC 400 …</span></div>
+    </section>
+  </main>
+</div>
+<dialog id="dlgDados">
+  <div class="jt"><span>Dados do ensaio</span><button type="button" class="x" data-fecha aria-label="Fechar">✕</button></div>
+  <form method="dialog" class="jb" id="frmDados"></form>
+</dialog>
+<script src="js/01_config.js"></script>
+<script src="js/02_cronometro.js"></script>
+<script src="js/03_dados_ensaio.js"></script>
+<script src="js/04_tensao.js"></script>
+<script src="js/05_comunicacao.js"></script>
+<script src="js/99_main.js"></script>
+</body></html>

@@ -1,0 +1,56 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Sugestão visual — chaves do totem</title>
+<style>
+:root{--bg:#e9edf2;--card:#fff;--bar:#dfe4ec;--tx:#1b2430;--mut:#6b7686;--off:#c9cfd9;--on:#1f9d4a;--pend:#e8a400;--err:#c62828;--dis:#e3e6ea}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;width:1920px;height:1080px;background:var(--bg);font:20px system-ui,sans-serif;color:var(--tx);display:grid;grid-template-columns:420px minmax(0,1fr);gap:18px;padding:18px}
+.card{background:var(--card);border-radius:14px;box-shadow:0 1px 6px #0002;padding:16px}
+.col{display:flex;flex-direction:column;gap:18px}
+.bar{background:var(--bar);border-radius:10px;padding:10px 14px;font-weight:700;letter-spacing:.04em;font-size:16px}
+.tm{font-size:84px;font-weight:800;line-height:1}.tm small{font-size:30px;color:var(--mut);font-weight:500}
+.btns{display:flex;gap:10px;margin-top:12px}.btns div{flex:1;background:var(--bar);border-radius:10px;padding:16px 0;text-align:center;font-weight:700}
+.prog{display:flex;gap:4px;margin-top:14px}.prog i{height:22px;background:var(--bar);border-radius:3px;flex:1}
+.tens{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.tens b{display:block;text-align:center;padding:22px 0;border-radius:12px;font-size:28px;background:var(--off);color:#4b5563}
+.tens b.on{background:var(--on);color:#fff}.tens b.pisca{background:var(--pend);color:#fff;animation:p 1s infinite}.tens b.nao{background:var(--dis);color:#a8afba;text-decoration:line-through}
+@keyframes p{50%{opacity:.35}}
+.banco{background:var(--card);border-radius:14px;box-shadow:0 1px 6px #0002;padding:16px 18px;margin-bottom:18px}
+.cab{display:flex;align-items:center;gap:18px;margin-bottom:14px}
+.cab h2{margin:0;font-size:26px}.chip{padding:8px 16px;border-radius:999px;font-weight:700;font-size:18px;background:#dff3e6;color:#17803b}
+.chip.m{background:#fde7d3;color:#b45309}
+.lb{padding:14px 26px;border-radius:12px;font-weight:800;color:#fff;background:var(--on);font-size:20px}.lb.off{background:#5b6675}
+.tot{margin-left:auto;font-size:26px;font-weight:800}.tot small{font-weight:500;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:10px}
+.ch{margin-top:6px;border-radius:14px;background:#f4f6f9;border:2px solid #d5dae3;padding:8px 6px 10px;text-align:center;position:relative}
+.ch .kw{font-weight:800;font-size:22px}.ch .n{position:absolute;top:-9px;left:-4px;width:24px;height:24px;border-radius:50%;background:var(--bar);font-size:13px;font-weight:700;line-height:24px;color:var(--mut)}
+.ch svg{display:block;margin:10px auto 4px;width:80%;max-width:92px;height:auto;aspect-ratio:72/104}
+.sw-box{fill:#d9dde4;stroke:#aab1bd;stroke-width:3}.sw-lv{fill:#8b94a3;stroke:#6b7686;stroke-width:2}
+.ch.on{border-color:var(--on);background:#e8f6ed}.ch.on .sw-box{fill:#bfe6cc;stroke:var(--on)}.ch.on .sw-lv{fill:var(--on);stroke:#157a38}
+.ch.pend{border-color:var(--pend);background:#fff6df;animation:p 1s infinite}.ch.pend .sw-lv{fill:var(--pend)}
+.ch.err{border-color:var(--err);background:#fdeaea}.ch.err .sw-lv{fill:var(--err)}.ch.err .kw{color:var(--err)}
+.ch.dis{opacity:.45;background:var(--dis);border-style:dashed}
+.ch .lv{transition:transform .15s}.ch.on .lv,.ch.pend .lv{transform:translateY(-34px)}
+.ch .tag{height:24px;font-size:16px;font-weight:700;margin-top:2px}
+.on .tag{color:var(--on)}.pend .tag{color:#9a6b00}.err .tag{color:var(--err)}.dis .tag{color:var(--mut)}
+.leg{font-size:15px;color:var(--mut);display:flex;gap:22px;margin-top:6px}
+</style></head><body>
+<div class="col">
+  <div class="card"><div class="bar">CRONÔMETRO</div><div class="tm" style="margin-top:12px">00:00 <small>/ 12:00</small></div>
+    <div class="btns"><div>INICIAR</div><div>PAUSAR</div><div>ZERAR</div></div>
+    <div class="prog"><i></i><i></i><i></i><i style="flex:4"></i><i></i><i></i></div></div>
+  <div class="card"><div class="bar">IDENTIFICAÇÃO DA CARGA</div><div style="margin-top:12px;color:var(--mut)">(barra atual, sem etapas)</div></div>
+  <div class="card"><div class="bar">SOLICITAÇÃO DE TENSÃO</div>
+    <div style="margin:12px 0 0;font-weight:700">BC 56 kW</div><div class="tens" style="margin-top:6px"><b>220 V</b><b class="on">380 V</b><b>440 V</b></div>
+    <div style="margin:16px 0 0;font-weight:700">BC 400 kW</div><div class="tens" style="margin-top:6px"><b>220 V</b><b class="pisca">380 V</b><b class="nao">440 V</b></div></div>
+</div>
+<div id="p"></div>
+<script>
+const SVG=`<svg viewBox="0 0 72 104"><rect class="sw-box" x="8" y="6" width="56" height="92" rx="10"/><g class="lv"><rect class="sw-lv" x="14" y="56" width="44" height="34" rx="7"/><line x1="24" y1="68" x2="48" y2="68" stroke="#fff" stroke-width="3" stroke-linecap="round"/><line x1="24" y1="76" x2="48" y2="76" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g></svg>`;
+const mk=(kws,est,id,nome,sel,lig,tot)=>{
+ let h=`<div class="banco"><div class="cab"><h2>${nome}</h2><span class="chip ${sel?'':'m'}">⇄ Seletora: ${sel?'Automático':'Manual'}</span><span class="lb ${lig?'':'off'}">${lig?'Banco ligado':'Banco desligado'}</span><span class="tot">${tot} <small>kW ligados</small></span></div><div class="grid">`;
+ kws.forEach((k,i)=>{const e=est[i]||'';const t={on:'LIGADA',pend:'AGUARDA',err:'FALHA',dis:'DESAB.'}[e]||'DESLIG.';
+  h+=`<div class="ch ${e}"><span class="n">${i+1}</span><div class="kw">${k} kW</div>${SVG}<div class="tag">${t}</div></div>`});
+ return h+`</div></div>`};
+document.getElementById('p').innerHTML=
+ mk([5,5,5,5,5,4,4,4,4,4,4,4,3],['on','on','pend','','','','','','','','dis','dis','err'],'56','Banco de 56 kW',true,true,'10')+
+ mk([5,5,10,10,10,10,50,50,50,50,50,50,50],['on','','','','','','on','','','','','',''],'400','Banco de 400 kW',true,true,'55')+
+ `<div class="leg"><span>cinza = desligada (PLC confirma)</span><span>verde = ligada (retorno do PLC)</span><span>âmbar piscando = comando enviado, sem retorno</span><span>vermelho = falha / contator colado</span><span>tracejada = desabilitada</span></div>`;
+</script></body></html>
