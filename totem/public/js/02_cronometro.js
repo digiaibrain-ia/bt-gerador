@@ -1,41 +1,59 @@
-/* 02_cronometro.js — cronometro das etapas do ensaio (INDEPENDENTE do PC BT2 e do PLC).
-   Mesmo desenho do medidor: barra de etapas (alvo %, preenchimento, minutos), "Etapa N de M · nome".
-   Diferenca de proposito: o medidor so conta com a carga dentro da faixa (le o DSE); aqui nao ha leitura de carga,
-   entao a contagem e simples: INICIAR corre, PAUSAR para, ZERAR volta ao inicio do degrau ativo (como no medidor).
-   AVANCO DE ETAPA SO POR TOQUE DO OPERADOR (decisao do Reginaldo, 15/12/2026): ao cumprir o tempo da etapa o relogio PARA no fim dela,
-   o botao INICIAR vira "PRÓXIMA ETAPA" (pisca verde) e so o toque avanca. Na ultima etapa vira "FINALIZAR".
-   Depois de finalizado o ZERAR reinicia tudo. */
+/* 02_cronometro.js — dois cronometros do touch, INDEPENDENTES do PC BT2 e do PLC (sem leitura de carga):
+   • ENSAIO: barra de etapas igual a do medidor. INICIAR corre, PAUSAR para, ZERAR volta ao inicio da etapa ativa.
+     AVANCO DE ETAPA SO POR TOQUE DO OPERADOR (Reginaldo, 15/12/2026): cumprido o tempo, o relogio PARA no fim da etapa,
+     INICIAR vira "PRÓXIMA ETAPA" (pisca verde) e so o toque avanca; na ultima vira "FINALIZAR"; depois, ZERAR reinicia tudo.
+   • LIVRE: cronometro comum (conta para cima, sem etapas): INICIAR / PAUSAR / ZERAR.
+   Os dois contam em paralelo; trocar de aba nao para nenhum. Um ponto verde na aba mostra o que esta correndo. */
 'use strict';
 (function () {
-  const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-  let ETAPAS = [], T = { run: false, et: 0, el: 0, fim: false, aguarda: false, last: 0 };
+  const fmt = s => {
+    s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0');
+  };
+  let ETAPAS = [], modo = 'ensaio';
+  const novoE = () => ({ run: false, et: 0, el: 0, fim: false, aguarda: false });
+  let E = novoE(), L = { run: false, el: 0 }, ultimo = 0;
   const durS = i => ETAPAS[i].min * 60;
+  const totS = () => ETAPAS.reduce((a, e) => a + e.min * 60, 0);
 
   function desenha() {
-    let dec = 0; for (let i = 0; i < T.et; i++) dec += durS(i);
-    $('clk').textContent = fmt(T.fim ? ETAPAS.reduce((a, e) => a + e.min * 60, 0) : dec + T.el);
+    // abas: ponto verde no cronometro que esta correndo
+    $('abEnsaio').classList.toggle('a', modo === 'ensaio'); $('abLivre').classList.toggle('a', modo === 'livre');
+    $('abEnsaio').classList.toggle('roda', E.run && !E.aguarda && !E.fim); $('abLivre').classList.toggle('roda', L.run);
+    $('cardEnsaio').dataset.modo = modo;
+    const bi = $('bIni'), bp = $('bPau');
+    if (modo === 'livre') {
+      $('clk').textContent = fmt(L.el);
+      $('lamp').className = L.run ? 'cont' : '';
+      bi.textContent = 'INICIAR'; bi.classList.remove('pede'); bp.disabled = false;
+      return;
+    }
+    let dec = 0; for (let i = 0; i < E.et; i++) dec += durS(i);
+    $('clk').textContent = fmt(E.fim ? totS() : dec + E.el);
     ETAPAS.forEach((e, i) => {
       const s = $('st' + i);
-      s.className = 'st' + (i < T.et || (T.fim && i === T.et) ? ' done' : i === T.et ? ' cur' : '');
-      s.querySelector('i').style.width = i === T.et && !T.fim ? (T.el / durS(i) * 100) + '%' : '';
+      s.className = 'st' + (i < E.et || (E.fim && i === E.et) ? ' done' : i === E.et ? ' cur' : '');
+      s.querySelector('i').style.width = i === E.et && !E.fim ? (E.el / durS(i) * 100) + '%' : '';
     });
-    const l = $('etLbl');
-    const ult = T.et === ETAPAS.length - 1;
-    l.innerHTML = T.fim ? '<span class="pede">Etapas concluídas</span>'
-      : T.aguarda ? '<span class="pede">Etapa ' + (T.et + 1) + ' cumprida · toque em ' + (ult ? 'FINALIZAR' : 'PRÓXIMA ETAPA') + '</span>'
-      : 'Etapa ' + (T.et + 1) + ' de ' + ETAPAS.length + ' · ' + ETAPAS[T.et].nome;
-    $('lamp').className = T.run && !T.fim && !T.aguarda ? 'cont' : '';
-    const bi = $('bIni'); bi.textContent = T.aguarda ? (ult ? 'FINALIZAR' : 'PRÓXIMA ETAPA') : 'INICIAR'; bi.classList.toggle('pede', T.aguarda);
-    $('bPau').disabled = T.aguarda || T.fim;
+    const ult = E.et === ETAPAS.length - 1;
+    $('etLbl').innerHTML = E.fim ? '<span class="pede">Etapas concluídas</span>'
+      : E.aguarda ? '<span class="pede">Etapa ' + (E.et + 1) + ' cumprida · toque em ' + (ult ? 'FINALIZAR' : 'PRÓXIMA ETAPA') + '</span>'
+      : 'Etapa ' + (E.et + 1) + ' de ' + ETAPAS.length + ' · ' + ETAPAS[E.et].nome;
+    $('lamp').className = E.run && !E.fim && !E.aguarda ? 'cont' : '';
+    bi.textContent = E.aguarda ? (ult ? 'FINALIZAR' : 'PRÓXIMA ETAPA') : 'INICIAR'; bi.classList.toggle('pede', E.aguarda);
+    bp.disabled = E.aguarda || E.fim;
   }
   function passo() {
-    const agora = Date.now(), dt = Math.min((agora - T.last) / 1000, 5); T.last = agora;
-    if (T.run && !T.fim && !T.aguarda) {
-      T.el += dt;
-      if (T.el >= durS(T.et)) { T.el = durS(T.et); T.aguarda = true; T.run = false; }   // cumpriu o tempo: para e espera o toque
+    const agora = Date.now(), dt = Math.min((agora - ultimo) / 1000, 5); ultimo = agora;
+    if (L.run) L.el += dt;
+    if (E.run && !E.fim && !E.aguarda) {
+      E.el += dt;
+      if (E.el >= durS(E.et)) { E.el = durS(E.et); E.aguarda = true; E.run = false; }   // cumpriu o tempo: para e espera o toque
     }
     desenha();
   }
+  function muda(m) { modo = m; window.TOTEM.salva('cronModo', m); desenha(); }
+
   window.TOTEM.cronometro = {
     inicia(etapas) {
       ETAPAS = etapas;
@@ -45,20 +63,29 @@
         d.innerHTML = '<div class="t">' + e.alvo + '%</div><div class="b"><i></i></div><div class="m">' + e.min + '</div>';
         w.appendChild(d);
       });
-      $('clkTot').textContent = '/ ' + fmt(ETAPAS.reduce((a, e) => a + e.min * 60, 0));
+      $('clkTot').textContent = '/ ' + fmt(totS());
+      $('abEnsaio').onclick = () => muda('ensaio'); $('abLivre').onclick = () => muda('livre');
       $('bIni').onclick = () => {
-        if (T.fim) return;
-        if (T.aguarda) {                                   // toque do operador: avanca (ou finaliza)
-          T.aguarda = false;
-          if (T.et < ETAPAS.length - 1) { T.et++; T.el = 0; T.run = true; T.last = Date.now(); } else { T.fim = true; T.run = false; }
-        } else { T.run = true; T.last = Date.now(); }
+        if (modo === 'livre') { L.run = true; ultimo = Date.now(); }
+        else if (!E.fim) {
+          if (E.aguarda) {                                       // toque do operador: avanca (ou finaliza)
+            E.aguarda = false;
+            if (E.et < ETAPAS.length - 1) { E.et++; E.el = 0; E.run = true; } else { E.fim = true; E.run = false; }
+          } else E.run = true;
+          ultimo = Date.now();
+        }
         desenha();
       };
-      $('bPau').onclick = () => { T.run = false; desenha(); };
-      $('bZer').onclick = () => { if (T.fim) T = { run: false, et: 0, el: 0, fim: false, aguarda: false, last: Date.now() }; else { T.el = 0; T.aguarda = false; T.run = false; } desenha(); };
-      T.last = Date.now(); desenha();
+      $('bPau').onclick = () => { if (modo === 'livre') L.run = false; else E.run = false; desenha(); };
+      $('bZer').onclick = () => {
+        if (modo === 'livre') { L = { run: false, el: 0 }; }
+        else if (E.fim) E = novoE(); else { E.el = 0; E.aguarda = false; E.run = false; }
+        desenha();
+      };
+      modo = window.TOTEM.le('cronModo', 'ensaio') === 'livre' ? 'livre' : 'ensaio';
+      ultimo = Date.now(); desenha();
       setInterval(passo, 250);
     },
-    estado: () => ({ run: T.run, et: T.et, el: T.el, fim: T.fim, aguarda: T.aguarda })
+    estado: () => ({ modo, ensaio: Object.assign({}, E), livre: Object.assign({}, L) })
   };
 })();
