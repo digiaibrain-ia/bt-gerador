@@ -1,6 +1,6 @@
-# Totem BT2 (PC touch) — base v0.1 (Etapa 2)
+# Totem BT2 (PC touch) — v0.2 (Etapa 3: coluna esquerda)
 
-Servidor local Node.js (tela + proxy para o Node-RED do PC BT2). **Não altera PC BT2, PLC nem Node-RED.** A tela desta versão é só um teste de comunicação; a tela final vem nas Etapas 3 e 4.
+Servidor local Node.js (tela + proxy para o Node-RED do PC BT2). **Não altera PC BT2, PLC nem Node-RED.** A tela tem a coluna esquerda (etapas, dados do ensaio, tensão). O painel de chaves vem na Etapa 4. Atualização por cima: pare `pm2 stop totem-bt2`, copie os arquivos novos sobre `C:\BT2\totem` (mantenha o `totem.env`) e `pm2 restart totem-bt2`.
 
 ## Instalar no PC touch (PowerShell, como administrador)
 1. Node.js LTS: `winget install OpenJS.NodeJS.LTS` (feche e abra o PowerShell). Conferir: `node -v`

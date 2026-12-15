@@ -1,28 +1,45 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=1024,initial-scale=1,user-scalable=no">
 <title>Totem BT2</title>
-<style>
-body{margin:0;font:20px system-ui,sans-serif;background:#eef1f5;color:#1b2430;display:grid;place-items:center;min-height:100vh}
-main{background:#fff;border-radius:14px;padding:28px 36px;box-shadow:0 2px 10px #0002;min-width:340px}
-h1{margin:0 0 14px;font-size:24px}
-.l{display:flex;justify-content:space-between;gap:30px;padding:8px 0;border-top:1px solid #e3e7ee}
-.ok{color:#1c8a3c;font-weight:700}.er{color:#b3261e;font-weight:700}
-</style></head><body><main>
-<h1>Totem BT2 · base v0.1</h1>
-<div class="l"><span>BC 56 kW</span><span id="s56" class="er">…</span></div>
-<div class="l"><span>BC 400 kW</span><span id="s400" class="er">…</span></div>
-</main>
-<script>
-async function ler(id){
-  const e=document.getElementById('s'+id);
-  try{
-    const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
-    const r=await fetch('/api/chaves/'+id,{cache:'no-store',signal:c.signal});clearTimeout(t);
-    const j=await r.json().catch(()=>null);
-    if(r.ok&&j&&Array.isArray(j.habilitada)){e.textContent='lendo o PLC';e.className='ok'}
-    else{e.textContent=(j&&j.erro)||('erro '+r.status);e.className='er'}
-  }catch(x){e.textContent='sem resposta';e.className='er'}
-}
-function ciclo(){ler('56');ler('400')}
-ciclo();setInterval(ciclo,2000);
-</script></body></html>
+<link rel="stylesheet" href="css/totem.css">
+</head><body>
+<div id="app">
+  <aside class="col">
+    <section class="card" id="cardEnsaio">
+      <div class="bar"><span>ETAPAS</span><button type="button" id="bDados" class="chip">Dados do ensaio</button></div>
+      <div id="resumoDados" class="resumo"></div>
+      <div class="clock"><b id="clk">00:00</b><span id="clkTot">/ 12:00</span></div>
+      <div class="btns">
+        <button type="button" id="bIni">INICIAR</button>
+        <button type="button" id="bPau">PAUSAR</button>
+        <button type="button" id="bZer">ZERAR</button>
+        <div id="lamp"></div>
+      </div>
+      <div class="stages" id="stages"></div>
+      <div class="sub"><span id="etLbl">Etapa 1 de 6</span></div>
+    </section>
+    <section class="card" id="cardTensao">
+      <div class="bar"><span>TENSÃO DO GERADOR</span></div>
+      <div class="tens" id="tens"></div>
+    </section>
+  </aside>
+  <main id="area">
+    <section class="card" id="cardBanco">
+      <div class="bar"><span>BANCO DE CARGAS</span><span class="chip off" id="bChaves">⚙ Chaves</span></div>
+      <div id="bancos" class="vazio">Chaves e bancos: Etapa 4</div>
+      <div id="lig" class="lig"><span id="s56">BC 56 …</span><span id="s400">BC 400 …</span></div>
+    </section>
+  </main>
+</div>
+<dialog id="dlgDados">
+  <div class="jt"><span>Dados do ensaio</span><button type="button" class="x" data-fecha aria-label="Fechar">✕</button></div>
+  <form method="dialog" class="jb" id="frmDados"></form>
+</dialog>
+<script src="js/01_config.js"></script>
+<script src="js/02_cronometro.js"></script>
+<script src="js/03_dados_ensaio.js"></script>
+<script src="js/04_tensao.js"></script>
+<script src="js/05_comunicacao.js"></script>
+<script src="js/99_main.js"></script>
+</body></html>
