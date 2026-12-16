@@ -1,5 +1,5 @@
 {
-  "versao": "0.5",
+  "versao": "0.7",
   "bancos": [
     {
       "id": "56",
@@ -86,7 +86,9 @@
     "leituraVelhaMs": 2500,
     "timeoutGetMs": 6000,
     "timeoutPostMs": 10000,
-    "tensaoPiscaMaxMs": 8000
+    "tensaoPiscaMaxMs": 8000,
+    "semLeituraMs": 5000,
+    "mensagemMs": 6000
   },
   "regras": {
     "verdeSoComRetorno": true,

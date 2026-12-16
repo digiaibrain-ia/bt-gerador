@@ -27,9 +27,9 @@
   </aside>
   <main id="area">
     <section class="card" id="cardBanco">
-      <div class="bar"><span>BANCO DE CARGAS</span><span class="chip off" id="bChaves">⚙ Chaves</span></div>
-      <div id="bancos" class="vazio">Chaves e bancos: Etapa 4</div>
-      <div id="lig" class="lig"><span id="s56">BC 56 …</span><span id="s400">BC 400 …</span></div>
+      <div class="bar"><span>BANCO DE CARGAS</span><span class="selo" id="selo" hidden>PRÉ-VISUALIZAÇÃO</span><button type="button" id="bChaves" class="chip">⚙ Chaves</button></div>
+      <div id="bancos"></div>
+      <div id="msg" class="msg" role="status"></div>
     </section>
   </main>
 </div>
@@ -37,11 +37,16 @@
   <div class="jt"><span>Dados do ensaio</span><button type="button" class="x" data-fecha aria-label="Fechar">✕</button></div>
   <form method="dialog" class="jb" id="frmDados"></form>
 </dialog>
+<dialog id="dlgChaves">
+  <div class="jt"><span>Chaves · Habilitar/Desabilitar</span><div class="abas2" id="abBancos"></div><button type="button" class="x" data-fecha aria-label="Fechar">✕</button></div>
+  <div class="jb" id="listaChaves"></div>
+</dialog>
 <script src="js/00_config_embutida.js"></script>
 <script src="js/01_config.js"></script>
 <script src="js/02_cronometro.js"></script>
 <script src="js/03_dados_ensaio.js"></script>
 <script src="js/04_tensao.js"></script>
-<script src="js/05_comunicacao.js"></script>
+<script src="js/05_chaves.js"></script>
+<script src="js/06_dialogo_chaves.js"></script>
 <script src="js/99_main.js"></script>
 </body></html>
