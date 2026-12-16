@@ -15,7 +15,7 @@ function criaFakePlc(opts) {
     const b = estado[m[1]], rota = m[2];
     if (req.method === 'GET' && !rota) {
       if (estado.semLeitura) return dur(503, { ok: false, erro: 'PLC sem leitura recente (ha 9 s) - verifique rede/PLC' });
-      return dur(200, { flow: 'chaves-v2.5', banco: m[1], habilitada: b.habilitada, ligada: b.ligada, cbLigar: b.cbLigar, bancoLigado: b.bancoLigado,
+      return dur(200, { flow: opts.flow || 'chaves-v2.5', banco: m[1], habilitada: b.habilitada, ligada: b.ligada, cbLigar: b.cbLigar, bancoLigado: b.bancoLigado,
         comEt200Ok: b.comEt200Ok, seletora: b.comEt200Ok ? b.seletora : null, respEcoOk: b.respEcoOk, tensaoSel: 2 });
     }
     if (req.method !== 'POST') return dur(405, {});

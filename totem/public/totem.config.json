@@ -1,5 +1,5 @@
 {
-  "versao": "0.8",
+  "versao": "0.9",
   "bancos": [
     {
       "id": "56",
@@ -157,6 +157,10 @@
   },
   "chaves": {
     "modo": "local",
-    "_modos": "local = so animacao na tela, sem PLC e sem verificar comunicacao · plc = le e comanda o PLC pelo proxy"
+    "rotas": [
+      "local",
+      "teste"
+    ],
+    "_info": "rotas: local = so animacao · teste = Node-RED do totem + DBs de teste do PLC (/api-teste) · plc = PC BT2 (producao; so adicione quando liberado). modo = rota ao abrir pela 1a vez."
   }
 }

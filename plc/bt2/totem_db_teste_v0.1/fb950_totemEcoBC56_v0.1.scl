@@ -1,0 +1,58 @@
+// ============================================================================
+// fb950_totemEcoBC56 v0.1 (RASCUNHO, NAO COMPILADO) - ECO DO TOTEM (FB950). Copia de fb900_simBanco v0.1 apontando para o DB de TESTE do totem (db3950_TotemBC56_Chaves).
+// O QUE FAZ: le o COMANDO (cb.ligar[], cbBanco.ligar) que o Node-RED do totem escreveu e escreve o RETORNO (sb.ligada[]) no MESMO DB depois de AtrasoMs;
+//   habResp = eco da habilitacao; seletoraAuto / comEt200Ok / respEcoOk vem das entradas (padrao TRUE; mude para testar os bloqueios da tela).
+// NAO FAZ: nenhuma leitura de entrada fisica, nenhuma escrita em saida, nenhum acesso a DB de producao (DB3000/3100/3002/3102), nada de ET200 ou contator.
+// Por isso nao comanda carga: so valida pedido e resposta do totem.
+// ============================================================================
+FUNCTION_BLOCK "fb950_totemEcoBC56"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT
+      NumChaves        : Int  := 13;
+      AtrasoMs         : Time := T#300MS;
+      HabilitarNoInicio: Bool := TRUE;
+      Reinicia         : Bool;            // borda de subida refaz a 1a varredura
+      SeletoraAuto     : Bool := TRUE;    // FALSE = a tela do totem mostra Manual (testa o bloqueio)
+      ComEt200Ok       : Bool := TRUE;    // FALSE = a tela mostra sem comunicacao (testa o bloqueio)
+   END_VAR
+   VAR
+      tmr       : Array[1..16] of TON_TIME;
+      iniciou   : Bool;
+      reiniAnt  : Bool;
+      i         : Int;
+   END_VAR
+
+BEGIN
+   IF NOT #iniciou OR (#Reinicia AND NOT #reiniAnt) THEN
+      FOR #i := 1 TO 16 DO
+         "db3950_TotemBC56_Chaves".cb.ligar[#i]        := FALSE;
+         "db3950_TotemBC56_Chaves".sb.ligada[#i]       := FALSE;
+         "db3950_TotemBC56_Chaves".setup.habilitada[#i] := #HabilitarNoInicio AND (#i <= #NumChaves);
+         "db3950_TotemBC56_Chaves".setup.setupOk[#i]   := (#i <= #NumChaves);
+         "db3950_TotemBC56_Chaves".setup.kwReal[#i]    := "db3950_TotemBC56_Chaves".setup.nominal[#i];
+      END_FOR;
+      "db3950_TotemBC56_Chaves".cbBanco.ligar := FALSE;
+      #iniciou := TRUE;
+   END_IF;
+   #reiniAnt := #Reinicia;
+
+   FOR #i := 1 TO 16 DO
+      #tmr[#i](IN := "db3950_TotemBC56_Chaves".cb.ligar[#i] AND "db3950_TotemBC56_Chaves".cbBanco.ligar AND (#i <= #NumChaves),
+               PT := #AtrasoMs);
+      "db3950_TotemBC56_Chaves".sb.ligada[#i]            := #tmr[#i].Q;
+      "db3950_TotemBC56_Chaves".sbRet.habResp[#i]        := "db3950_TotemBC56_Chaves".setup.habilitada[#i];
+      "db3950_TotemBC56_Chaves".sbRet.falhaRetorno[#i]   := FALSE;
+      "db3950_TotemBC56_Chaves".sbRet.contatorColado[#i] := FALSE;
+   END_FOR;
+
+   "db3950_TotemBC56_Chaves".sbBanco.seletoraAuto := #SeletoraAuto;
+   "db3950_TotemBC56_Chaves".sbBanco.comEt200Ok   := #ComEt200Ok;
+   "db3950_TotemBC56_Chaves".sbRet.respEcoOk      := TRUE;
+
+   IF "db3950_TotemBC56_Chaves".setup.salvar
+      AND "db3950_TotemBC56_Chaves".setup.chaveSel >= 1
+      AND "db3950_TotemBC56_Chaves".setup.chaveSel <= INT_TO_UINT(#NumChaves) THEN
+      "db3950_TotemBC56_Chaves".setup.setupOk[UINT_TO_INT("db3950_TotemBC56_Chaves".setup.chaveSel)] := TRUE;
+   END_IF;
+END_FUNCTION_BLOCK

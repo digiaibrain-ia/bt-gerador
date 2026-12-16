@@ -5,12 +5,18 @@
    As regras de seguranca ficam no PLC e no Node-RED; aqui so se evita o toque que o fluxo ia recusar e se mostra o motivo devolvido.
    MODO LOCAL (cfg.chaves.modo = "local", padrao por enquanto — pedido do Reginaldo, 16/12/2026): as chaves funcionam SO NA TELA, com a animacao de ligar/desligar,
    sem ler o PLC, sem verificar comunicacao e sem enviar nada; um selo "SIMULACAO · SEM PLC" avisa que NAO comanda o banco real.
-   Modo "plc" sem servidor (pre-visualizacao, file://): dados de demonstracao e o TOQUE NAS CHAVES BLOQUEADO (nada e enviado). */
+   Modo "plc" sem servidor (pre-visualizacao, file://): dados de demonstracao e o TOQUE NAS CHAVES BLOQUEADO (nada e enviado).
+   ROTA DOS SINAIS (v0.2, pedido do Reginaldo, 16/12/2026): escolhida em ⚙ Chaves > "Rota dos sinais" entre as listadas em cfg.chaves.rotas:
+     local = so animacao (sem rede) · teste = Node-RED DO TOTEM -> DBs de TESTE do PLC (/api-teste/..., fluxo "totem-chaves", bloco que copia cb -> sb)
+     plc = PC BT2 (producao, /api/...; so aparece se constar em cfg.chaves.rotas, pede confirmacao). A tela de teste RECUSA a resposta se o fluxo nao for "totem-". */
 'use strict';
 (function () {
   const SVG = '<svg viewBox="0 0 72 104"><rect class="sw-box" x="8" y="6" width="56" height="92" rx="10"/><g class="lv"><rect class="sw-lv" x="14" y="56" width="44" height="34" rx="7"/><line x1="24" y1="68" x2="48" y2="68" stroke="#fff" stroke-width="3" stroke-linecap="round"/><line x1="24" y1="76" x2="48" y2="76" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g></svg>';
   const N = 13;   // chaves reais por banco (o PLC manda 16 posicoes; 3 sao reserva)
-  let CFG, PREVIEW = false, LOCAL = false, msgT = null;
+  let CFG, PREVIEW = false, LOCAL = false, ROTA = 'local', msgT = null, timers = [];
+  const NOMES_ROTA = { local: 'Simulação', teste: 'DB de teste', plc: 'PC BT2' };
+  const base = () => (ROTA === 'teste' ? '/api-teste/chaves/' : '/api/chaves/');
+  const alvoNome = () => (ROTA === 'teste' ? 'Node-RED do totem' : 'PC BT2');
   const B = {};   // id -> {cfg, d (ultimo GET ou null), ts, erro, pend:{idx:t0}, busy}
   const fmtKw = n => String(n).replace('.', ',');
 
@@ -65,20 +71,23 @@
   }
   async function le(b) {
     if (b.busy) return; b.busy = true;
+    const gen = b.gen;                                                 // se a rota mudar durante a leitura, o resultado e descartado
     try {
       const c = new AbortController(), t = setTimeout(() => c.abort(), CFG.parametros.timeoutGetMs);
-      const r = await fetch('/api/chaves/' + b.cfg.rota, { cache: 'no-store', signal: c.signal }); clearTimeout(t);
+      const r = await fetch(base() + b.cfg.rota, { cache: 'no-store', signal: c.signal }); clearTimeout(t);
       const j = await r.json().catch(() => null);
-      if (r.ok && j && Array.isArray(j.habilitada)) { b.d = j; b.ts = Date.now(); b.erro = ''; } else b.erro = (j && j.erro) || 'erro ' + r.status;
-    } catch (x) { b.erro = 'sem resposta'; }
+      if (gen !== b.gen) return;
+      if (ROTA === 'teste' && r.ok && j && !String(j.flow || '').startsWith('totem-')) b.erro = 'rota de teste respondeu um fluxo que não é do totem: bloqueado';   // guarda contra apontar o teste para a producao
+      else if (r.ok && j && Array.isArray(j.habilitada)) { b.d = j; b.ts = Date.now(); b.erro = ''; } else b.erro = (j && j.erro) || 'erro ' + r.status;
+    } catch (x) { if (gen === b.gen) b.erro = 'sem resposta'; }
     finally { b.busy = false; }
-    pinta(b);
+    if (gen === b.gen) { if (b.erro && b.erro !== b.erroMostrado) msg(b.cfg.nome + ': ' + b.erro); b.erroMostrado = b.erro; pinta(b); }
   }
   async function post(b, rota, corpo) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), CFG.parametros.timeoutPostMs);
     let r;
-    try { r = await fetch('/api/chaves/' + b.cfg.rota + '/' + rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: c.signal }); }
-    catch (x) { throw new Error(x.name === 'AbortError' ? 'Sem resposta do PC BT2: comando sem confirmação, confira o estado antes de repetir.' : 'PC BT2 fora do ar ou sem rede.'); }
+    try { r = await fetch(base() + b.cfg.rota + '/' + rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: c.signal }); }
+    catch (x) { throw new Error(x.name === 'AbortError' ? 'Sem resposta do ' + alvoNome() + ': comando sem confirmação, confira o estado antes de repetir.' : alvoNome() + ' fora do ar ou sem rede.'); }
     finally { clearTimeout(t); }
     const j = await r.json().catch(() => null);
     if (!r.ok || !j || j.ok !== true) throw new Error((j && j.erro) || 'O PLC não aceitou o comando (erro ' + r.status + ').');
@@ -139,21 +148,40 @@
     b.elKw.firstChild.textContent = '— ';
     return box;
   }
+  /* troca a rota dos sinais: descarta o estado anterior, para os GETs e recomeca (local = animacao; teste/plc = le pelo proxy) */
+  function aplicaRota(r) {
+    timers.forEach(clearInterval); timers = [];
+    ROTA = r; LOCAL = r === 'local'; PREVIEW = !LOCAL && window.TOTEM.semServidor;
+    window.TOTEM.salva('rota', r);
+    CFG.bancos.forEach(c => {
+      const b = B[c.id]; b.gen = (b.gen || 0) + 1; b.d = null; b.ts = 0; b.erro = ''; b.pend = {}; b.pendBanco = 0; b.busy = false;
+      if (LOCAL) { b.d = estadoLocal(c); b.ts = Date.now() + 1e12; }
+      else if (PREVIEW) { b.d = demo(c.id); b.ts = Date.now() + 1e12; }
+      pinta(b);
+      if (!LOCAL && !PREVIEW) { le(b); timers.push(setInterval(() => le(b), CFG.parametros.pollMs)); }
+    });
+    const selo = $('selo');
+    selo.hidden = r === 'plc' && !PREVIEW;
+    selo.textContent = PREVIEW ? 'PRÉ-VISUALIZAÇÃO' : r === 'local' ? 'SIMULAÇÃO · SEM PLC' : r === 'teste' ? 'TESTE · DB DO TOTEM' : '';
+    msg('');
+    if (window.TOTEM.dialogoChaves) window.TOTEM.dialogoChaves.atualiza();
+  }
+  const rotasPermitidas = cfg => (cfg.chaves && Array.isArray(cfg.chaves.rotas) && cfg.chaves.rotas.length ? cfg.chaves.rotas : ['local']).filter(r => NOMES_ROTA[r]);
   window.TOTEM.chaves = {
     bancos: B, semLeitura, N,
     inicia(cfg) {
-      CFG = cfg; LOCAL = (cfg.chaves || {}).modo === 'local'; PREVIEW = !LOCAL && window.TOTEM.semServidor;
+      CFG = cfg;
+      const perm = rotasPermitidas(cfg), salva = window.TOTEM.le('rota', null), padrao = (cfg.chaves || {}).modo;
+      const inicial = perm.includes(salva) ? salva : perm.includes(padrao) ? padrao : perm[0];
       const area = $('bancos'); area.innerHTML = '';
-      cfg.bancos.forEach(c => { const b = B[c.id] = { cfg: c, d: null, ts: 0, erro: '', pend: {}, busy: false }; area.appendChild(monta(b)); });
-      $('selo').hidden = !(PREVIEW || LOCAL); $('selo').textContent = LOCAL ? 'SIMULAÇÃO · SEM PLC' : 'PRÉ-VISUALIZAÇÃO';
+      cfg.bancos.forEach(c => { const b = B[c.id] = { cfg: c, d: null, ts: 0, erro: '', pend: {}, busy: false, gen: 0 }; area.appendChild(monta(b)); });
       area.addEventListener('click', e => {
         const l = e.target.closest('.lc'); if (l) return toqueBanco(B[l.dataset.b]);
         const t = e.target.closest('.tile'); if (t) toque(B[t.dataset.b], +t.dataset.i);
       });
-      if (LOCAL) { cfg.bancos.forEach(c => { B[c.id].d = estadoLocal(c); B[c.id].ts = Date.now() + 1e12; pinta(B[c.id]); }); return; }
-      if (PREVIEW) { cfg.bancos.forEach(c => { B[c.id].d = demo(c.id); B[c.id].ts = Date.now() + 1e12; pinta(B[c.id]); }); return; }
-      cfg.bancos.forEach(c => { pinta(B[c.id]); le(B[c.id]); setInterval(() => le(B[c.id]), cfg.parametros.pollMs); });
+      aplicaRota(inicial);
     },
+    rota: () => ROTA, rotas: () => rotasPermitidas(CFG), nomesRota: NOMES_ROTA, trocaRota: aplicaRota,
     preview: () => PREVIEW, local: () => LOCAL, preview_ou_local: () => PREVIEW || LOCAL, repinta: pinta, msg, post, le
   };
 })();

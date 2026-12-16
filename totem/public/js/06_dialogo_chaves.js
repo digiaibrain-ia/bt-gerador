@@ -26,15 +26,26 @@
     catch (e) { C.msg(e.message); }
     finally { await C.le(b); ocupado = false; lista(); }
   }
+  /* "Rota dos sinais": escolhe de onde vem/para onde vao os sinais das chaves (so as rotas liberadas em cfg.chaves.rotas) */
+  function rotas() {
+    const C = window.TOTEM.chaves, box = $('rotaSel'), ativa = C.rota(), lista = C.rotas();
+    box.innerHTML = lista.map(r => '<button type="button" data-r="' + r + '" class="' + (r === ativa ? 'a' : '') + '">' + C.nomesRota[r] + '</button>').join('');
+    box.onclick = e => {
+      const x = e.target.closest('button'); if (!x || x.dataset.r === C.rota()) return;
+      if (x.dataset.r === 'plc' && !window.confirm('Comandar o banco REAL pelo PC BT2?')) return;
+      C.trocaRota(x.dataset.r); rotas(); lista_();
+    };
+  }
+  const lista_ = () => lista();
   window.TOTEM.dialogoChaves = {
     inicia(cfg) {
       CFG = cfg; ativo = cfg.bancos[0].id;
       $('abBancos').innerHTML = cfg.bancos.map(c => '<button type="button" data-b="' + c.id + '" class="' + (c.id === ativo ? 'a' : '') + '">' + c.nome.replace(' kW', '') + '</button>').join('');
       $('abBancos').onclick = e => { const x = e.target.closest('button'); if (!x) return; ativo = x.dataset.b; $('abBancos').querySelectorAll('button').forEach(y => y.classList.toggle('a', y === x)); lista(); };
-      $('bChaves').onclick = () => { lista(); $('dlgChaves').showModal(); };
+      $('bChaves').onclick = () => { lista(); rotas(); $('dlgChaves').showModal(); };
       $('dlgChaves').querySelector('[data-fecha]').onclick = () => $('dlgChaves').close();
       $('listaChaves').onclick = e => { const r = e.target.closest('.rw'); if (!r) return; const i = +r.dataset.i, cb = r.querySelector('input'); if (cb.disabled) return; troca(i, !(window.TOTEM.chaves.bancos[ativo].d.habilitada[i] === true)); };
     },
-    atualiza() { if ($('dlgChaves') && $('dlgChaves').open) lista(); }
+    atualiza() { if ($('dlgChaves') && $('dlgChaves').open) { lista(); rotas(); } }
   };
 })();

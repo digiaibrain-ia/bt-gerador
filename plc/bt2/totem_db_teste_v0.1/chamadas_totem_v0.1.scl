@@ -1,0 +1,7 @@
+// ============================================================================
+// chamadas_totem v0.1 (RASCUNHO, NAO COMPILADO). Duas chamadas, uma por banco. Crie os DBs de instancia "db3955i_totemEcoBC56" e "db3965i_totemEcoBC400" no TIA.
+// ONDE CHAMAR: de preferencia num OB ciclico de INTERRUPCAO NOVO (ex.: OB30, 100 ms) - assim o OB1 de producao nao e editado. Decisao do Reginaldo (plano + backup + OK).
+// Para testar os bloqueios da tela, force SeletoraAuto/ComEt200Ok = FALSE numa tabela de observacao.
+// ============================================================================
+"db3955i_totemEcoBC56"(NumChaves := 13, AtrasoMs := T#300MS, HabilitarNoInicio := TRUE, Reinicia := FALSE, SeletoraAuto := TRUE, ComEt200Ok := TRUE);
+"db3965i_totemEcoBC400"(NumChaves := 13, AtrasoMs := T#300MS, HabilitarNoInicio := TRUE, Reinicia := FALSE, SeletoraAuto := TRUE, ComEt200Ok := TRUE);

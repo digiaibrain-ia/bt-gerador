@@ -10,7 +10,7 @@ const PUB = path.join(__dirname, '../../../totem/public');
 /* copia da pasta publica com cfg.chaves.modo = 'plc' (o padrao entregue e 'local': so animacao) */
 function pubModo(modo) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'totem-pub-')); fs.cpSync(PUB, d, { recursive: true });
-  const c = JSON.parse(fs.readFileSync(path.join(d, 'totem.config.json'), 'utf8')); c.chaves.modo = modo;
+  const c = JSON.parse(fs.readFileSync(path.join(d, 'totem.config.json'), 'utf8')); c.chaves.modo = modo; c.chaves.rotas = ['local', 'teste', 'plc'];
   fs.writeFileSync(path.join(d, 'totem.config.json'), JSON.stringify(c));
   fs.writeFileSync(path.join(d, 'js/00_config_embutida.js'), 'window.TOTEM_CFG_EMBUTIDA = ' + JSON.stringify(c) + ';');
   return d;
@@ -191,4 +191,36 @@ test('modo LOCAL pelo servidor: nenhum GET/POST para /api (PC BT2 pode estar for
     assert.ok(dim[0] === 768 && dim[1] <= 768);
     await p.screenshot({ path: process.env.TOTEM_PNG4 || '/tmp/totem_local.png' });
   } finally { await b.close(); srv.closeAllConnections(); srv.close(); }
+});
+
+/* ---- ROTA DOS SINAIS: troca pela janela Chaves; a rota de teste RECUSA fluxo que nao seja "totem-" ---- */
+test('rota dos sinais: Simulacao -> DB de teste pela janela Chaves; resposta de fluxo de PRODUCAO e recusada', async () => {
+  for (const [flow, esperaOk] of [['chaves-v2.5', false], ['totem-chaves-v2.5', true]]) {
+    const plc = criaFakePlc({ flow }), pp = await plc.escuta();
+    const srv = criaServidor({ alvo: '', alvoTeste: 'http://127.0.0.1:' + pp, porta: 0, timeoutMs: 3000, log: () => { } });   // padrao entregue: rotas local + teste
+    await new Promise(r => srv.listen(0, '127.0.0.1', r));
+    const b = await chromium.launch();
+    try {
+      const p = await b.newPage({ viewport: { width: 1024, height: 768 } }), api = [];
+      p.on('request', r => { if (r.url().includes('/api')) api.push(r.method() + ' ' + r.url().replace(/^https?:\/\/[^/]+/, '')); });
+      await p.goto('http://127.0.0.1:' + srv.address().port + '/'); await p.waitForSelector('.tile');
+      assert.match(await p.textContent('#selo'), /SIMULAÇÃO/); assert.deepStrictEqual(api, []);
+      await p.click('#bChaves'); assert.strictEqual(await p.locator('#rotaSel button').count(), 2);     // plc NAO aparece (nao liberado)
+      await p.click('#rotaSel button[data-r="teste"]');
+      assert.match(await p.textContent('#selo'), /TESTE · DB DO TOTEM/);
+      await p.click('#dlgChaves [data-fecha]');
+      if (esperaOk) {
+        await p.waitForFunction(() => document.querySelector('.tile.off') && !document.querySelector('.tile.unk'), null, { timeout: 8000 });
+        assert.ok(api.every(x => x.startsWith('GET /api-teste/chaves/')), api.join(','));
+        await p.click('.tile[data-b="56"][data-i="1"]');   // (no fake o banco ja nasce ligado)
+        await p.waitForFunction(() => document.querySelector('.tile[data-b="56"][data-i="1"]').classList.contains('on'), null, { timeout: 8000 });
+        assert.ok(plc.estado.posts.some(x => x.rota === 'ligar'));
+        await p.reload(); await p.waitForSelector('.tile'); assert.match(await p.textContent('#selo'), /TESTE/);        // rota lembrada
+      } else {
+        await p.waitForFunction(() => document.querySelector('.tile.unk'), null, { timeout: 8000 });
+        assert.match(await p.textContent('#msg'), /não é do totem/);
+        await p.click('.tile[data-b="56"][data-i="1"]'); assert.strictEqual(plc.estado.posts.length, 0, 'nenhum comando pode ir para fluxo de producao');
+      }
+    } finally { await b.close(); srv.closeAllConnections(); srv.close(); plc.fecha(); }
+  }
 });

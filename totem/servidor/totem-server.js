@@ -8,12 +8,13 @@
 
    O QUE FAZ
      1) Serve totem/public/ (estatico). A tela abre mesmo com o PC BT2 desligado.
-     2) Proxy /api/* -> BT2_ALVO, reescrevendo Host, Origin e Referer. SO a lista fechada abaixo; o resto = 403 local.
+     2) Proxy /api/* -> BT2_ALVO (Node-RED do PC BT2), reescrevendo Host, Origin e Referer. SO a lista fechada abaixo; o resto = 403 local.
+        v0.2: Proxy /api-teste/* -> TOTEM_NR_ALVO (Node-RED do PROPRIO totem, com DBs de TESTE no PLC), reescrevendo o caminho para /api/*. Mesma lista fechada.
      3) Escuta so em 127.0.0.1 (padrao) e recusa Host de outro nome (protege contra pagina externa no navegador do touch).
    NAO FAZ: nao guarda corpo nem IP em log; nao le PLC; nao comanda nada sozinho.
 
    VARIAVEIS (arquivo totem.env local, FORA do Git; modelo: config/totem.env.example)
-     BT2_ALVO (obrigatoria) · TOTEM_PORTA (8088) · TOTEM_BIND (127.0.0.1) · TOTEM_TIMEOUT_PROXY_MS (12000) · TOTEM_ENV_FILE
+     BT2_ALVO · TOTEM_NR_ALVO (opcional, so para a rota de teste) · TOTEM_PORTA (8088) · TOTEM_BIND (127.0.0.1) · TOTEM_TIMEOUT_PROXY_MS (12000) · TOTEM_ENV_FILE
    ===================================================================================================================== */
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -41,7 +42,8 @@ function carregaEnv(arq) {
 }
 
 function criaServidor(cfg) {
-  const alvo = cfg.alvo ? new URL(cfg.alvo) : null;
+  const alvoPrincipal = cfg.alvo ? new URL(cfg.alvo) : null;
+  const alvoTeste = cfg.alvoTeste ? new URL(cfg.alvoTeste) : null;
   const log = cfg.log || ((t) => console.log(new Date().toISOString() + ' ' + t));
   let srv = null;
   const portaReal = () => cfg.porta || (srv && srv.address() && srv.address().port);   // porta 0 so nos testes
@@ -55,10 +57,13 @@ function criaServidor(cfg) {
     if (!cfg.aceitaQualquerHost && !hostsOk.has(host)) return json(res, 403, { ok: false, codigo: 'HOST_NAO_PERMITIDO', erro: 'acesso recusado' });
 
     // ---- proxy /api/*
-    if (url.startsWith('/api/')) {
-      const ok = ROTAS_OK.some(r => r.m === req.method && r.re.test(url));
+    if (url.startsWith('/api/') || url.startsWith('/api-teste/')) {
+      const teste = url.startsWith('/api-teste/');
+      const alvo = teste ? alvoTeste : alvoPrincipal;
+      const urlAlvo = teste ? '/api/' + url.slice('/api-teste/'.length) : url;          // o Node-RED de teste usa as mesmas rotas /api/...
+      const ok = ROTAS_OK.some(r => r.m === req.method && r.re.test(urlAlvo));
       if (!ok) { log(req.method + ' ' + url.slice(0, 60) + ' 403 rota fora da lista'); return json(res, 403, { ok: false, codigo: 'ROTA_FORA_DA_LISTA', erro: 'rota nao permitida no totem' }); }
-      if (!alvo) return json(res, 503, { ok: false, codigo: 'SEM_ALVO', erro: 'BT2_ALVO nao configurado no totem.env' });
+      if (!alvo) return json(res, 503, { ok: false, codigo: teste ? 'SEM_ALVO_TESTE' : 'SEM_ALVO', erro: (teste ? 'TOTEM_NR_ALVO' : 'BT2_ALVO') + ' nao configurado no totem.env' });
       if (req.method === 'POST') {
         const o = req.headers.origin;   // so aceita comando da propria pagina do totem
         if (o !== undefined && !hostsOk.has(String(o).toLowerCase().replace(/^https?:\/\//, '')) && !cfg.aceitaQualquerHost)
@@ -74,7 +79,7 @@ function criaServidor(cfg) {
         const cab = { host: alvo.host, origin: alvo.origin, referer: alvo.origin + '/', accept: 'application/json' };
         if (req.method === 'POST') { cab['content-type'] = 'application/json'; cab['content-length'] = corpo.length; }
         const fim = (code, obj) => { if (!res.headersSent) json(res, code, obj); log(req.method + ' ' + url + ' ' + code + ' ' + (Date.now() - t0) + 'ms'); };
-        const p = http.request({ protocol: alvo.protocol, hostname: alvo.hostname, port: alvo.port || 80, method: req.method, path: url, headers: cab, timeout: cfg.timeoutMs }, r => {
+        const p = http.request({ protocol: alvo.protocol, hostname: alvo.hostname, port: alvo.port || 80, method: req.method, path: urlAlvo, headers: cab, timeout: cfg.timeoutMs }, r => {
           const partes = []; r.on('data', c => partes.push(c));
           r.on('end', () => {
             res.writeHead(r.statusCode, { 'Content-Type': r.headers['content-type'] || 'application/json', 'Cache-Control': 'no-store' });
@@ -111,10 +116,11 @@ if (require.main === module) {
   carregaEnv(process.env.TOTEM_ENV_FILE || path.join(RAIZ, 'totem.env'));
   const cfg = {
     alvo: process.env.BT2_ALVO && !/<preencher>/.test(process.env.BT2_ALVO) ? process.env.BT2_ALVO : '',
+    alvoTeste: process.env.TOTEM_NR_ALVO && !/<preencher>/.test(process.env.TOTEM_NR_ALVO) ? process.env.TOTEM_NR_ALVO : '',
     porta: Number(process.env.TOTEM_PORTA) || 8088,
     bind: process.env.TOTEM_BIND || '127.0.0.1',
     timeoutMs: Number(process.env.TOTEM_TIMEOUT_PROXY_MS) || 12000
   };
   if (!cfg.alvo) console.warn('AVISO: BT2_ALVO nao configurado (totem.env). A tela abre, mas sem comunicacao com o PC BT2.');
-  criaServidor(cfg).listen(cfg.porta, cfg.bind, () => console.log('Totem v0.1 em http://' + cfg.bind + ':' + cfg.porta + (cfg.alvo ? ' (alvo configurado)' : ' (sem alvo)')));
+  criaServidor(cfg).listen(cfg.porta, cfg.bind, () => console.log('Totem v0.1 em http://' + cfg.bind + ':' + cfg.porta + (cfg.alvo ? ' (alvo configurado)' : ' (sem alvo)') + (cfg.alvoTeste ? ' · rota de teste configurada' : '')));
 }
