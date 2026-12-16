@@ -16,7 +16,11 @@
   }
   async function troca(i, quer) {
     const C = window.TOTEM.chaves, b = C.bancos[ativo];
-    if (C.preview()) { b.d.habilitada[i] = quer; C.repinta(b); return; }   // demonstracao: muda so na tela
+    if (C.preview() || C.local()) {                                       // sem PLC: muda so na tela (no modo local fica lembrado neste navegador)
+      b.d.habilitada[i] = quer; if (!quer) { b.d.cbLigar[i] = false; b.d.ligada[i] = false; delete b.pend[i]; }
+      if (C.local()) window.TOTEM.salva('chavesHab.' + b.cfg.id, b.d.habilitada.slice(0, 13));
+      C.repinta(b); lista(); return;
+    }
     ocupado = true;
     try { await C.post(b, 'habilitar', { indice: i + 1, habilitada: quer }); $('dlgChaves').dataset.erro = ''; }
     catch (e) { C.msg(e.message); }

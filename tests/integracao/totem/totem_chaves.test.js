@@ -5,10 +5,20 @@ const test = require('node:test'), assert = require('node:assert'), path = requi
 const { chromium } = require('playwright');
 const { criaServidor } = require('../../../totem/servidor/totem-server.js');
 const { criaFakePlc } = require('./fake_plc.js');
+const fs = require('fs'), os = require('os');
+const PUB = path.join(__dirname, '../../../totem/public');
+/* copia da pasta publica com cfg.chaves.modo = 'plc' (o padrao entregue e 'local': so animacao) */
+function pubModo(modo) {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'totem-pub-')); fs.cpSync(PUB, d, { recursive: true });
+  const c = JSON.parse(fs.readFileSync(path.join(d, 'totem.config.json'), 'utf8')); c.chaves.modo = modo;
+  fs.writeFileSync(path.join(d, 'totem.config.json'), JSON.stringify(c));
+  fs.writeFileSync(path.join(d, 'js/00_config_embutida.js'), 'window.TOTEM_CFG_EMBUTIDA = ' + JSON.stringify(c) + ';');
+  return d;
+}
 
 async function monta(opts) {
   const plc = criaFakePlc(opts), pp = await plc.escuta();
-  const srv = criaServidor({ alvo: 'http://127.0.0.1:' + pp, porta: 0, timeoutMs: 3000, log: () => { } });
+  const srv = criaServidor({ alvo: 'http://127.0.0.1:' + pp, porta: 0, timeoutMs: 3000, log: () => { }, publico: pubModo('plc') });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const browser = await chromium.launch(), p = await browser.newPage({ viewport: { width: 1024, height: 768 } });
   const erros = []; p.on('pageerror', e => erros.push(e.message));
@@ -119,12 +129,12 @@ test('janela Chaves: desmarcar habilita/desabilita pelo PLC; erro do fluxo apare
   } finally { await e.fecha(); }
 });
 
-test('pre-visualizacao (file://): chaves de demonstracao aparecem, selo simples e TOQUE BLOQUEADO', async () => {
+test('modo plc SEM servidor (file://): chaves de demonstracao aparecem, selo simples e TOQUE BLOQUEADO', async () => {
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ viewport: { width: 1024, height: 768 } });
     const erros = [], reqs = []; p.on('pageerror', e => erros.push(e.message)); p.on('request', r => { if (/^https?:/.test(r.url())) reqs.push(r.url()); });
-    await p.goto('file://' + path.join(__dirname, '../../../totem/public/index.html')); await p.waitForSelector('.tile');
+    await p.goto('file://' + path.join(pubModo('plc'), 'index.html')); await p.waitForSelector('.tile');
     assert.strictEqual(await p.locator('.tile').count(), 26);
     assert.ok(await p.evaluate(() => document.getElementById('msg').getBoundingClientRect().bottom) <= 768, 'msg fora da tela');
     assert.strictEqual(await p.locator('#selo').isVisible(), true);
@@ -138,4 +148,47 @@ test('pre-visualizacao (file://): chaves de demonstracao aparecem, selo simples 
     assert.deepStrictEqual(reqs, []); assert.deepStrictEqual(erros, []);
     await p.screenshot({ path: process.env.TOTEM_PNG3 || '/tmp/totem_preview.png' });
   } finally { await b.close(); }
+});
+
+/* ---- MODO LOCAL (padrao entregue): so animacao, sem PLC, sem verificar comunicacao ---- */
+test('modo LOCAL: chaves funcionam so na tela (laranja -> verde), sem nenhuma chamada ao PLC, com selo SIMULACAO', async () => {
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 1024, height: 768 } });
+    const erros = [], reqs = []; p.on('pageerror', e => erros.push(e.message)); p.on('request', r => { if (/^https?:/.test(r.url())) reqs.push(r.url()); });
+    await p.goto('file://' + path.join(PUB, 'index.html')); await p.waitForSelector('.tile');
+    assert.match(await p.textContent('#selo'), /SIMULAÇÃO/); assert.strictEqual(await p.locator('#selo').isVisible(), true);
+    assert.strictEqual(await p.locator('.tile.on').count(), 0);
+    assert.ok(!(await p.getAttribute('.bk .tile', 'class')).includes('unk'), 'modo local nao pode mostrar "sem leitura"');
+    await p.click(tile('56', 1)); await espera(p, '56', 1, 'pend'); assert.ok(!(await cls(p, '56', 1)).includes('on'));
+    await espera(p, '56', 1, 'on'); assert.ok(!(await cls(p, '56', 1)).includes('pend'));
+    assert.match(await p.textContent('.bk:nth-child(1) .kw'), /^5/);
+    await p.dblclick(tile('400', 7)); await espera(p, '400', 7, 'on');                 // toque duplo = 1 so (nao liga e desliga)
+    await p.click(tile('56', 1)); await espera(p, '56', 1, 'off');
+    // banco desligado derruba as chaves e bloqueia; ligar de novo libera
+    await p.click('.bk:nth-child(2) .lc'); await espera(p, '400', 7, 'off'); await espera(p, '400', 7, 'blk');
+    await p.click(tile('400', 7)); assert.match(await p.textContent('#msg'), /desligado/);
+    await p.click('.bk:nth-child(2) .lc'); await p.click(tile('400', 7)); await espera(p, '400', 7, 'on');
+    // desabilitar pela janela Chaves: fica amarela, nao liga, e lembra apos recarregar
+    await p.click('#bChaves'); await p.click('#listaChaves .rw[data-i="2"]'); await p.click('#dlgChaves [data-fecha]');
+    await espera(p, '56', 3, 'dis'); await p.click(tile('56', 3)); assert.match(await p.textContent('#msg'), /desabilitada/);
+    await p.reload(); await p.waitForSelector('.tile'); await espera(p, '56', 3, 'dis');
+    assert.deepStrictEqual(reqs, [], 'o modo local nao pode chamar rede'); assert.deepStrictEqual(erros, []);
+  } finally { await b.close(); }
+});
+
+test('modo LOCAL pelo servidor: nenhum GET/POST para /api (PC BT2 pode estar fora do ar)', async () => {
+  const srv = criaServidor({ alvo: '', porta: 0, timeoutMs: 500, log: () => { } });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage({ viewport: { width: 1024, height: 768 } }), api = [];
+    p.on('request', r => { if (r.url().includes('/api/')) api.push(r.url()); });
+    await p.goto('http://127.0.0.1:' + srv.address().port + '/'); await p.waitForSelector('.tile');
+    await p.click(tile('56', 2)); await espera(p, '56', 2, 'on'); await p.waitForTimeout(2500);
+    assert.deepStrictEqual(api, []);
+    const dim = await p.evaluate(() => [document.documentElement.scrollHeight, document.getElementById('msg').getBoundingClientRect().bottom]);
+    assert.ok(dim[0] === 768 && dim[1] <= 768);
+    await p.screenshot({ path: process.env.TOTEM_PNG4 || '/tmp/totem_local.png' });
+  } finally { await b.close(); srv.closeAllConnections(); srv.close(); }
 });

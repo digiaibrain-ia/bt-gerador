@@ -88,7 +88,7 @@ test('pre-visualizacao: aberta direto do arquivo (file://) a tela carrega e a co
     const p = await b.newPage({ viewport: { width: 1024, height: 768 } });
     const erros = []; p.on('pageerror', e => erros.push(e.message));
     await p.goto('file://' + path.join(pub, 'index.html')); await p.waitForSelector('#st5');
-    assert.strictEqual(await p.locator('#selo').isVisible(), true);
+    assert.strictEqual(await p.locator('#selo').isVisible(), true);   // selo (SIMULACAO no modo local)
     assert.deepStrictEqual(erros, []);
   } finally { await b.close(); }
 });

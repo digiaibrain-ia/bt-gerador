@@ -93,8 +93,9 @@ function criaServidor(cfg) {
     if (req.method !== 'GET') return json(res, 405, { ok: false, erro: 'metodo nao permitido' });
     let rel; try { rel = decodeURIComponent(url); } catch (e) { return json(res, 400, { ok: false, erro: 'url invalida' }); }
     if (rel === '/') rel = '/index.html';
-    const arq = path.join(PUBLICO, path.normalize(rel));
-    if (!arq.startsWith(PUBLICO + path.sep)) return json(res, 403, { ok: false, erro: 'acesso recusado' });
+    const pub = cfg.publico || PUBLICO;
+    const arq = path.join(pub, path.normalize(rel));
+    if (!arq.startsWith(pub + path.sep)) return json(res, 403, { ok: false, erro: 'acesso recusado' });
     fs.readFile(arq, (e, dados) => {
       if (e) return json(res, 404, { ok: false, erro: 'nao encontrado' });
       res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arq).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });

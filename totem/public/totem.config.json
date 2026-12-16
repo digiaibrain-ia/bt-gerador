@@ -1,5 +1,5 @@
 {
-  "versao": "0.7",
+  "versao": "0.8",
   "bancos": [
     {
       "id": "56",
@@ -88,7 +88,8 @@
     "timeoutPostMs": 10000,
     "tensaoPiscaMaxMs": 8000,
     "semLeituraMs": 5000,
-    "mensagemMs": 6000
+    "mensagemMs": 6000,
+    "atrasoSimMs": 600
   },
   "regras": {
     "verdeSoComRetorno": true,
@@ -153,5 +154,9 @@
         "rotulo": "Equipamento"
       }
     ]
+  },
+  "chaves": {
+    "modo": "local",
+    "_modos": "local = so animacao na tela, sem PLC e sem verificar comunicacao · plc = le e comanda o PLC pelo proxy"
   }
 }
