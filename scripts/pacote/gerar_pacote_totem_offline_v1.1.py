@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Gera totem/dist/pacote_totem_offline_v1.0.zip: tudo para instalar o totem SEM internet (pen drive).
+"""Gera totem/dist/pacote_totem_offline_v1.1.zip: tudo para instalar o totem SEM internet (pen drive).
 Conteudo: app do totem + Node.js portatil (zip oficial, SHA-256 conferido) + PM2 ja instalado (pure JS) + scripts de instalacao (.cmd/.ps1).
-Precisa de internet SO aqui, na hora de gerar (nunca no PC touch). Uso: python3 scripts/pacote/gerar_pacote_totem_offline_v1.0.py [--arch x64|x86]"""
+Precisa de internet SO aqui, na hora de gerar (nunca no PC touch). Uso: python3 scripts/pacote/gerar_pacote_totem_offline_v1.1.py [--arch x64|x86]"""
 import zipfile, pathlib, re, sys, subprocess, urllib.request, hashlib, shutil, os
 R = pathlib.Path(__file__).resolve().parents[2]; T = R/'totem'
 NODE = '22.23.5'; ARCH = sys.argv[sys.argv.index('--arch')+1] if '--arch' in sys.argv else 'x64'
@@ -62,7 +62,7 @@ Write-Host ''
 Write-Host 'PRONTO. Teste: abra o Edge em http://127.0.0.1:8088' -ForegroundColor Green
 Write-Host "Quiosque (tela cheia): $dest\quiosque-totem.cmd"
 '''.replace('@@NODEZIP@@', nome).replace('@@NODEDIR@@', nome[:-4])
-LEIA = f'''# Totem BT2 — instalação OFFLINE (pen drive) — pacote v1.0
+LEIA = f'''# Totem BT2 — instalação OFFLINE (pen drive) — pacote v1.1
 
 Não precisa de internet no PC touch. Tudo vem neste pacote: Node.js {NODE} (portátil, {ARCH}), PM2 {pm2ver} e o totem.
 **Não altera o PC BT2, o PLC nem o Node-RED.** Carga de potência sempre DESACOPLADA em teste.
@@ -83,11 +83,12 @@ Abra `app\\public\\index.html` no navegador: aparece em modo **pré-visualizaç�
 - `quiosque-totem.cmd` — abre o Edge em tela cheia no totem. Sair do quiosque: **Alt+F4** (com teclado).
 - Quiosque automático ao ligar o PC (só quando a tela estiver validada): copie `quiosque-totem.cmd` para a pasta `shell:startup` (Win+R, digite `shell:startup`).
 
-## Rota "DB de teste" (Node-RED do próprio totem; precisa de internet só nesta etapa)
-Para validar pedido e resposta das chaves **sem o PC BT2**: o totem passa a ter um Node-RED próprio, que grava nos **DBs de teste** do PLC (DB3950/3952 BC56 · DB3960/3962 BC400). Um bloco do PLC copia o comando (cb) para o retorno (sb).
-1. Depois do INSTALAR.cmd, botão direito em **INSTALAR_NODERED.cmd** > Executar como administrador. Baixa o Node-RED e o nó S7 (internet), grava o IP do PLC de teste no `totem.env` (`PLC_TOTEM_IP`) e reinicia.
-2. No totem: **⚙ Chaves > Rota dos sinais > DB de teste**. O selo muda para "TESTE · DB DO TOTEM".
-3. No PLC (por você, com backup e OK): importar os DBs/FBs de `plc\\bt2\\totem_db_teste_v0.1` (veja `docs\\bt2\\touch\\PLANO_ROTA_DB_TESTE_TOTEM_v0.1.md` no repositório). Sem esses blocos no PLC a rota de teste mostra "sem leitura".
+## Chaves no PLC de ensaio (1 bit por chave)
+Um DB por banco, um bit por chave: **DB3950** (BC56) e **DB3960** (BC400), arquivos na pasta `plc\\` deste pacote. Tocar na chave liga/desliga o bit; a chave só fica verde quando o PLC devolve o bit.
+1. **PLC (TIA):** importar `plc\\db3950_TotemBC56_v0.2.db` e `plc\\db3960_TotemBC400_v0.2.db` (fontes externas > gerar blocos), acesso otimizado **desligado**, PUT/GET ligado na CPU, compilar e carregar. Não precisa de FB nem de OB.
+2. **Tanca:** `INSTALAR_NODERED.cmd` (botão direito > administrador; baixa o Node-RED e o nó S7, precisa de internet só nesta hora) e informar o IP do PLC de ensaio em `PLC_TOTEM_IP` (`C:\\BT2\\totem\\totem.env`).
+3. **No totem:** ⚙ Chaves > Rota dos sinais > **PLC de ensaio**. O selo mostra "PLC DE ENSAIO · DB 3950 / 3960".
+Para voltar a só animação: Rota dos sinais > Simulação.
 
 ## Atualizar para uma versão nova
 Rode o INSTALAR.cmd do pacote novo (como administrador). Ele mantém o seu `totem.env`.
@@ -99,7 +100,6 @@ Rode o INSTALAR.cmd do pacote novo (como administrador). Ele mantém o seu `tote
 - Rede: o PC touch precisa alcançar só a porta 1880 do PC BT2 (a TI libera). O PC BT2 deve ter IP fixo.
 - Evitar que o Windows durma (PowerShell admin): `powercfg /change standby-timeout-ac 0` · `powercfg /change monitor-timeout-ac 0` · `powercfg /change hibernate-timeout-ac 0`
 '''
-
 NR_CMD = '@echo off\nrem Clique com o botao direito > Executar como administrador. Precisa de internet SO nesta etapa.\npowershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0instalar_nodered_totem.ps1"\npause\n'
 NR_PS1 = r"""$ErrorActionPreference = 'Stop'
 $origem = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -122,16 +122,16 @@ $c = Get-Content $envf -Raw
 if ($c -notmatch 'TOTEM_NR_ALVO') { Add-Content $envf "`r`nTOTEM_NR_ALVO=http://127.0.0.1:1880" }
 if ($c -notmatch 'PLC_TOTEM_IP') { Add-Content $envf "`r`nPLC_TOTEM_IP=<preencher>" }
 if ((Get-Content $envf -Raw) -match 'PLC_TOTEM_IP=<preencher>') {
-  Write-Host 'Abrindo o totem.env: troque <preencher> de PLC_TOTEM_IP pelo IP do PLC onde estao os DBs de teste. Salve e feche.'
+  Write-Host 'Abrindo o totem.env: troque <preencher> de PLC_TOTEM_IP pelo IP do PLC de ensaio. Salve e feche.'
   Start-Process notepad.exe $envf -Wait
 }
 Write-Host 'Reiniciando o totem...'
 & cmd.exe /c "$dest\iniciar-totem.cmd"
 Write-Host ''
-Write-Host 'PRONTO. No totem: Chaves > Rota dos sinais > DB de teste. Confira com status-totem.cmd (totem-bt2 e totem-nodered online).' -ForegroundColor Green
+Write-Host 'PRONTO. No totem: Chaves > Rota dos sinais > PLC de ensaio. Confira com status-totem.cmd (totem-bt2 e totem-nodered online).' -ForegroundColor Green
 """
 
-out = T/'dist'/'pacote_totem_offline_v1.0.zip'
+out = T/'dist'/'pacote_totem_offline_v1.1.zip'
 ip = re.compile(r'\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b')
 app = sorted(p for p in (T/'public').rglob('*') if p.is_file())
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
@@ -141,7 +141,8 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
     for f, d in [(T/'servidor/totem-server.js','app/servidor/totem-server.js'), (T/'pm2/ecosystem.totem.config.js','app/pm2/ecosystem.totem.config.js'),
                  (R/'config/totem.env.example','app/config/totem.env.example'), (T/'LEIA-ME.md','app/LEIA-ME.md')]:
         z.write(f, d)
-    z.write(R/'nodered/flows/bt2/totem-chaves-api-v0.1.json', 'nodered/flows.json'); z.write(T/'nodered/settings.js', 'nodered/settings.js')
+    z.write(R/'nodered/flows/bt2/totem-bits-api-v0.2.json', 'nodered/flows.json'); z.write(T/'nodered/settings.js', 'nodered/settings.js')
+    for f in sorted((R/'plc/bt2/totem_chaves_bit_v0.2').glob('*.db')): z.write(f, 'plc/' + f.name)
     z.writestr('INSTALAR_NODERED.cmd', crlf(NR_CMD)); z.writestr('instalar_nodered_totem.ps1', crlf(NR_PS1))
     z.writestr('INSTALAR.cmd', crlf(INSTALAR_CMD)); z.writestr('instalar_totem.ps1', crlf(INSTALAR_PS1)); z.writestr('LEIA-ME_INSTALACAO_OFFLINE.md', LEIA)
     z.write(CACHE/nome, 'runtime/'+nome)

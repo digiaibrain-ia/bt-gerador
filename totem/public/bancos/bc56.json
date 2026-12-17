@@ -1,0 +1,16 @@
+{
+  "versao": "0.2",
+  "id": "56",
+  "rota": "bc56",
+  "nome": "BC 56 kW",
+  "chavesKw": [5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 3],
+  "tensoes": [220, 380, 440],
+  "plc": {
+    "db": 3950,
+    "nomeDb": "db3950_TotemBC56",
+    "primeiroBit": "X0.0",
+    "bancoLigado": null,
+    "seletoraAuto": null,
+    "_info": "1 bit por chave: chave n = DB3950.DBX(n-1)/8 . (n-1)%8, array Bool[1..16] (13 reais). bancoLigado/seletoraAuto = null: sem bit, os indicadores ficam so na Simulacao."
+  }
+}

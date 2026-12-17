@@ -3,11 +3,18 @@
 const $ = id => document.getElementById(id);
 window.TOTEM = { cfg: null };
 window.TOTEM.semServidor = false;
+/* config = totem.config.json + um JSON por banco (cfg.bancos = lista de arquivos em bancos/bcXX.json; cada um traz kW das chaves e o DB do PLC) */
 window.TOTEM.carrega = async function () {
   try {
     const r = await fetch('totem.config.json', { cache: 'no-store' });
     if (!r.ok) throw new Error('totem.config.json: HTTP ' + r.status);
-    window.TOTEM.cfg = await r.json();
+    const cfg = await r.json();
+    cfg.bancos = await Promise.all(cfg.bancos.map(async f => {
+      const rb = await fetch(f, { cache: 'no-store' });
+      if (!rb.ok) throw new Error(f + ': HTTP ' + rb.status);
+      return rb.json();
+    }));
+    window.TOTEM.cfg = cfg;
   } catch (e) {
     // pagina aberta direto do arquivo (file://): o navegador bloqueia o fetch. Usa a copia embutida so para PRE-VISUALIZAR a tela.
     if (!window.TOTEM_CFG_EMBUTIDA) throw e;

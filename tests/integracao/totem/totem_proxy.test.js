@@ -100,7 +100,8 @@ test('a tela abre com o PC BT2 fora do ar e sem alvo; config e estatico protegid
   try {
     const h = await pede(e.pt, 'GET', '/'); assert.strictEqual(h.s, 200); assert.match(h.t, /Totem BT2/);
     const c = await pede(e.pt, 'GET', '/totem.config.json'); assert.strictEqual(c.s, 200);
-    assert.deepStrictEqual(c.j.bancos.map(b => b.id), ['56', '400']); assert.deepStrictEqual(c.j.bancos[1].tensoes, [220, 380]);
+    assert.deepStrictEqual(c.j.bancos, ['bancos/bc56.json', 'bancos/bc400.json']);
+    const b400 = await pede(e.pt, 'GET', '/bancos/bc400.json'); assert.strictEqual(b400.s, 200); assert.deepStrictEqual(b400.j.tensoes, [220, 380]); assert.strictEqual(b400.j.plc.db, 3960);
     assert.ok(!/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/.test(c.t), 'IP no JSON da tela');
     const api = await pede(e.pt, 'GET', '/api/chaves/56'); assert.strictEqual(api.s, 503); assert.strictEqual(api.j.codigo, 'SEM_ALVO');
     const t = await pede(e.pt, 'GET', '/..%2f..%2fpackage.json'); assert.ok(t.s === 403 || t.s === 404);

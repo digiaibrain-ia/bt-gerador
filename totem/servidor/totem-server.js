@@ -25,7 +25,10 @@ const PUBLICO = path.join(RAIZ, 'public');
 // Lista fechada de rotas que o totem pode repassar ao PC BT2 (decisao do Reginaldo, 14/12/2026: so BC56 e BC400)
 const ROTAS_OK = [
   { m: 'GET',  re: /^\/api\/chaves\/(56|400)$/ },
-  { m: 'POST', re: /^\/api\/chaves\/(56|400)\/(ligar|lote|banco|habilitar|tensao)$/ }
+  { m: 'POST', re: /^\/api\/chaves\/(56|400)\/(ligar|lote|banco|habilitar|tensao)$/ },
+  // v0.3 (17/12/2026): 1 bit por chave no DB do PLC de ensaio, pelo Node-RED do totem (so por /api-teste/...)
+  { m: 'GET',  re: /^\/api\/totem\/(bc56|bc400)$/ },
+  { m: 'POST', re: /^\/api\/totem\/(bc56|bc400)\/chave$/ }
 ];
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };

@@ -81,6 +81,7 @@ test('pre-visualizacao: aberta direto do arquivo (file://) a tela carrega e a co
   const fs = require('fs'), path = require('path');
   const pub = path.join(__dirname, '../../../totem/public');
   const json = JSON.parse(fs.readFileSync(path.join(pub, 'totem.config.json'), 'utf8'));
+  json.bancos = json.bancos.map(f => JSON.parse(fs.readFileSync(path.join(pub, f), 'utf8')));   // a copia embutida ja traz os bancos resolvidos
   const emb = fs.readFileSync(path.join(pub, 'js/00_config_embutida.js'), 'utf8');
   assert.deepStrictEqual(JSON.parse(emb.slice(emb.indexOf('= ') + 2, emb.lastIndexOf(';'))), json, 'rode scripts/totem/gera_config_embutida.py');
   const b = await chromium.launch();
