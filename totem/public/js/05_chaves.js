@@ -7,7 +7,8 @@
              Sem bit de "banco ligado"/"seletora" no DB (bancos/*.json: plc.bancoLigado/seletoraAuto = null) esses dois indicadores ficam ocultos.
    Estados (cores do medidor): verde = SB ligado · cinza = desligado · amarela = desabilitada (hab do PLC) · contorno laranja = CB enviado, SB ainda nao confirmou
    · tracejada vermelha = sem leitura do PLC.
-   Sem servidor (arquivo aberto direto, file://) na rota plc: so demonstracao, toque bloqueado. */
+   Sem servidor (arquivo aberto direto, file://) na rota plc: so demonstracao, toque bloqueado.
+   MULTITOQUE: o toque na chave e tratado por dedo (pointerdown), entao varias chaves podem ser acionadas ao mesmo tempo (se a tela touch for multitoque). */
 'use strict';
 (function () {
   const SVG = '<svg viewBox="0 0 72 104"><rect class="sw-box" x="8" y="6" width="56" height="92" rx="10"/><g class="lv"><rect class="sw-lv" x="14" y="56" width="44" height="34" rx="7"/><line x1="24" y1="68" x2="48" y2="68" stroke="#fff" stroke-width="3" stroke-linecap="round"/><line x1="24" y1="76" x2="48" y2="76" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g></svg>';
@@ -161,10 +162,10 @@
       const inicial = perm.includes(salva) ? salva : perm.includes(padrao) ? padrao : perm[0];
       const area = $('bancos'); area.innerHTML = '';
       cfg.bancos.forEach(c => { const b = B[c.id] = { cfg: c, hab: habLocal(c), d: null, ts: 0, erro: '', pend: {}, busy: false, gen: 0 }; area.appendChild(monta(b)); });
-      area.addEventListener('click', e => {
-        const l = e.target.closest('.lc'); if (l) return toqueBanco(B[l.dataset.b]);
-        const t = e.target.closest('.tile'); if (t) toque(B[t.dataset.b], +t.dataset.i);
-      });
+      area.addEventListener('click', e => { const l = e.target.closest('.lc'); if (l) toqueBanco(B[l.dataset.b]); });
+      /* CHAVES: cada dedo e tratado no proprio "pointerdown" (nao no "click"), para que 2, 3 ou mais chaves possam ser tocadas AO MESMO TEMPO
+         (multitoque; depende da tela touch suportar multitoque). O trava por chave (pend) evita comando duplicado no mesmo tile. */
+      area.addEventListener('pointerdown', e => { const t = e.target.closest('.tile'); if (t) { e.preventDefault(); toque(B[t.dataset.b], +t.dataset.i); } });
       aplicaRota(inicial);
     },
     rota: () => ROTA, rotas: () => rotasPermitidas(CFG), nomesRota: NOMES_ROTA, trocaRota: aplicaRota,

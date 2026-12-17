@@ -131,3 +131,29 @@ test('arquivo aberto direto (file://): simulacao funciona; rota PLC vira pre-vis
     await p.screenshot({ path: process.env.TOTEM_PNG3 || '/tmp/totem_preview.png' });
   } finally { await b.close(); }
 });
+
+test('MULTITOQUE: 3 e 4 dedos ao mesmo tempo acionam varias chaves (inclusive nos dois bancos); 1 dedo desliga', async () => {
+  const plc = criaFake1500(), pp = await plc.escuta();
+  const srv = criaServidor({ alvo: '', alvoTeste: 'http://127.0.0.1:' + pp, porta: 0, timeoutMs: 3000, log: () => { }, publico: pubRota('local') });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true }), p = await ctx.newPage();
+  try {
+    await p.goto('http://127.0.0.1:' + srv.address().port + '/'); await p.waitForSelector('.tile');
+    const c = await ctx.newCDPSession(p);
+    const centro = async (bk, i) => { const r = await p.locator(tile(bk, i + 1)).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const toca = async lista => {
+      const pts = []; for (const [k, [bk, i]] of lista.entries()) pts.push(Object.assign(await centro(bk, i), { id: k }));
+      await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts }); await new Promise(r => setTimeout(r, 80));
+      await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    const ligadas = bk => p.evaluate(b => [...document.querySelectorAll('.tile[data-b="' + b + '"]')].map((t, i) => (t.classList.contains('on') ? i + 1 : 0)).filter(Boolean), bk);
+    await toca([['56', 0], ['56', 1], ['56', 2]]);
+    await p.waitForFunction(() => document.querySelectorAll('.tile[data-b="56"].on').length === 3, null, { timeout: 4000 });
+    assert.deepStrictEqual(await ligadas('56'), [1, 2, 3]);
+    await toca([['56', 3], ['56', 5], ['400', 0], ['400', 1]]);
+    await p.waitForFunction(() => document.querySelectorAll('.tile.on').length === 7, null, { timeout: 4000 });
+    assert.deepStrictEqual(await ligadas('56'), [1, 2, 3, 4, 6]); assert.deepStrictEqual(await ligadas('400'), [1, 2]);
+    await toca([['56', 0]]); await p.waitForFunction(() => document.querySelectorAll('.tile[data-b="56"].on').length === 4, null, { timeout: 4000 });
+    assert.deepStrictEqual(await ligadas('56'), [2, 3, 4, 6]);
+  } finally { await browser.close(); srv.closeAllConnections(); srv.close(); plc.fecha(); }
+});

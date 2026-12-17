@@ -1,4 +1,4 @@
-# Totem BT2 (PC touch) — v1.2 — chaves com CB / SB / habilitar no PLC 1500 de ensaio
+# Totem BT2 (PC touch) — v1.3 — chaves com CB / SB / habilitar no PLC 1500 de ensaio
 
 Tela fixa 1024×768. Duas rotas dos sinais (⚙ Chaves › Rota dos sinais): **Simulação** (só animação) e **PLC 1500 de ensaio** (DB3950 BC56 · DB3960 BC400).
 Carga de potência sempre DESACOPLADA em teste.
