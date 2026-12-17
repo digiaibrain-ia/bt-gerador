@@ -1,5 +1,5 @@
 {
-  "versao": "1.0",
+  "versao": "1.2",
   "bancos": [
     "bancos/bc56.json",
     "bancos/bc400.json"
@@ -84,6 +84,6 @@
       "local",
       "plc"
     ],
-    "_info": "local = so animacao (sem rede) · plc = le/escreve 1 bit por chave no DB do PLC de ensaio, pelo Node-RED do totem (bancos/bcXX.json define o DB). modo = rota ao abrir pela 1a vez."
+    "_info": "local = so animacao (sem rede) · plc = CB/SB/habilitada no DB do PLC 1500 de ensaio (bancos/bcXX.json define o DB), pelo Node-RED do totem. modo = rota ao abrir pela 1a vez."
   }
 }

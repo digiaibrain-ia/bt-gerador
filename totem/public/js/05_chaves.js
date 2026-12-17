@@ -1,26 +1,30 @@
-/* 05_chaves.js — painel dos bancos (BC56 e BC400, definidos em bancos/bc56.json e bc400.json): UMA chave = UM BIT no DB do PLC de ensaio.
-   Tocar na chave liga/desliga o bit; a tela le o MESMO bit de volta e so mostra VERDE quando o PLC devolve o bit ligado. (Pedido do Reginaldo, 17/12/2026: "so isso".)
+/* 05_chaves.js — painel dos bancos (BC56 e BC400, definidos em bancos/bc56.json e bc400.json), estrutura igual a do projeto principal:
+   CB (comando) · SB (retorno) · habilitar/desabilitar, por chave, em um DB do PLC 1500 de ensaio (db3950 BC56 · db3960 BC400).
+   Tocar na chave escreve o CB; o FB950 do PLC copia o CB para o SB; a tela so mostra VERDE quando o SB (retorno) confirma. (Reginaldo, 17/12/2026.)
    ROTAS (⚙ Chaves > "Rota dos sinais"; cfg.chaves.rotas):
-     local = so animacao na tela (sem rede, selo "SIMULACAO"): laranja ~0,6 s e depois verde; Liga Comando/Seletora simulados.
-     plc   = bits reais: GET /api-teste/totem/bcXX (le os 16 bits) e POST .../chave {indice, ligar} (grava e confirma pela releitura), via Node-RED do totem.
+     local = so animacao na tela (sem rede, selo "SIMULACAO"): laranja ~0,6 s e depois verde; Liga Comando/Seletora simulados; habilitar so da tela.
+     plc   = PLC 1500 de ensaio, pelo Node-RED do totem: GET /api-teste/totem/bcXX (cb, sb, hab) · POST .../chave {indice, ligar} · POST .../habilitar {indice, habilitada}.
              Sem bit de "banco ligado"/"seletora" no DB (bancos/*.json: plc.bancoLigado/seletoraAuto = null) esses dois indicadores ficam ocultos.
-   Estados (cores do medidor): verde = bit ligado (lido do PLC) · cinza = desligado · amarela = desabilitada na tela (⚙ Chaves; so da tela, nao vai ao PLC)
-   · contorno laranja = comando enviado, aguardando o PLC · tracejada vermelha = sem leitura do PLC.
+   Estados (cores do medidor): verde = SB ligado · cinza = desligado · amarela = desabilitada (hab do PLC) · contorno laranja = CB enviado, SB ainda nao confirmou
+   · tracejada vermelha = sem leitura do PLC.
    Sem servidor (arquivo aberto direto, file://) na rota plc: so demonstracao, toque bloqueado. */
 'use strict';
 (function () {
   const SVG = '<svg viewBox="0 0 72 104"><rect class="sw-box" x="8" y="6" width="56" height="92" rx="10"/><g class="lv"><rect class="sw-lv" x="14" y="56" width="44" height="34" rx="7"/><line x1="24" y1="68" x2="48" y2="68" stroke="#fff" stroke-width="3" stroke-linecap="round"/><line x1="24" y1="76" x2="48" y2="76" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g></svg>';
   const N = 13;   // chaves reais por banco (o DB tem 16 bits; 3 sao reserva)
-  const NOMES_ROTA = { local: 'Simulação', plc: 'PLC de ensaio' };
+  const NOMES_ROTA = { local: 'Simulação', plc: 'PLC 1500 de ensaio' };
   let CFG, ROTA = 'local', LOCAL = true, PREVIEW = false, msgT = null, timers = [];
   const B = {};   // id -> {cfg, hab[16], d (estado atual) | null, ts, erro, pend:{idx:t0}, busy, gen}
   const fmtKw = n => String(n).replace('.', ',');
   const falsos = () => Array(16).fill(false);
 
-  /* "habilitada" e SO da tela (guardada neste navegador): chave amarela nao liga */
+  /* simulacao: "habilitada" guardada neste navegador (no PLC ela vem do DB: setup.habilitada) */
   const habLocal = c => { const s = window.TOTEM.le('chavesHab.' + c.id, null); return Array.from({ length: 16 }, (_, i) => i < N && !(Array.isArray(s) && s[i] === false)); };
-  const montaD = (b, bits) => ({ habilitada: b.hab, ligada: bits.slice(), cbLigar: bits.slice(), bancoLigado: true, comEt200Ok: true, seletora: 'auto' });
-  const demo = c => montaD(B[c.id], Array.from({ length: 16 }, (_, i) => (c.id === '56' ? [0, 1, 2] : [0, 6]).includes(i)));   // so pre-visualizacao
+  const montaD = (hab, cb, sb) => ({ habilitada: hab, ligada: sb, cbLigar: cb, bancoLigado: true, comEt200Ok: true, seletora: 'auto' });
+  const demo = c => {                                                        // so pre-visualizacao: 3 ligadas, 1 com CB sem SB (laranja), 2 desabilitadas
+    const liga = (c.id === '56' ? [0, 1, 2] : [0, 6]), arr = idx => Array.from({ length: 16 }, (_, i) => idx.includes(i));
+    return montaD(arr([...Array(N).keys()].filter(i => !(c.id === '56' && (i === 10 || i === 11)))), arr(c.id === '56' ? [0, 1, 2, 3] : liga), arr(liga));
+  };
 
   const semLeitura = b => !b.d || Date.now() - b.ts > CFG.parametros.semLeituraMs;
   const liberado = b => !!b.d && b.d.bancoLigado === true;                                   // so a simulacao tem "banco ligado"
@@ -33,7 +37,7 @@
   function estado(b, i) {
     if (semLeitura(b)) return 'unk';
     if (b.hab[i] !== true) return 'dis';
-    const d = b.d, pend = b.pend[i] !== undefined || d.cbLigar[i] !== d.ligada[i];
+    const d = b.d, pend = b.pend[i] !== undefined || d.cbLigar[i] !== d.ligada[i];   // CB != SB: comando enviado, retorno ainda nao confirmou
     return (d.ligada[i] ? 'on' : 'off') + (pend ? ' pend' : '');
   }
   function pinta(b) {
@@ -60,15 +64,15 @@
       const r = await fetch(base() + b.cfg.rota, { cache: 'no-store', signal: c.signal }); clearTimeout(t);
       const j = await r.json().catch(() => null);
       if (gen !== b.gen) return;
-      if (r.ok && j && j.ok === true && Array.isArray(j.bits)) { b.d = montaD(b, j.bits); b.ts = Date.now(); b.erro = ''; } else b.erro = (j && j.erro) || 'erro ' + r.status;
+      if (r.ok && j && j.ok === true && [j.cb, j.sb, j.hab].every(Array.isArray)) { b.hab = j.hab.slice(); b.d = montaD(b.hab, j.cb.slice(), j.sb.slice()); b.ts = Date.now(); b.erro = ''; } else b.erro = (j && j.erro) || 'erro ' + r.status;
     } catch (x) { if (gen === b.gen) b.erro = 'sem resposta'; }
     finally { b.busy = false; }
     if (gen === b.gen) { if (b.erro && b.erro !== b.erroMostrado) msg(b.cfg.nome + ': ' + b.erro); b.erroMostrado = b.erro; pinta(b); }
   }
-  async function post(b, corpo) {
+  async function post(b, rota, corpo) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), CFG.parametros.timeoutPostMs);
     let r;
-    try { r = await fetch(base() + b.cfg.rota + '/chave', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: c.signal }); }
+    try { r = await fetch(base() + b.cfg.rota + '/' + rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: c.signal }); }
     catch (x) { throw new Error(x.name === 'AbortError' ? 'Sem resposta do Node-RED do totem: comando sem confirmação, confira o estado antes de repetir.' : 'Node-RED do totem fora do ar ou sem rede.'); }
     finally { clearTimeout(t); }
     const j = await r.json().catch(() => null);
@@ -91,9 +95,9 @@
     if (semLeitura(b)) return msg('Sem leitura do PLC (' + b.cfg.nome + '): comando bloqueado.');
     if (b.pend[i] !== undefined) return;                                // ja ha comando em envio nesta chave (toque repetido)
     if (b.hab[i] !== true) return msg('Chave ' + (i + 1) + ' desabilitada (habilite em ⚙ Chaves).');
-    const quer = b.d.ligada[i] !== true;                                // bit desligado -> liga; ligado -> desliga
+    const quer = !(b.d.ligada[i] === true || b.d.cbLigar[i] === true);   // desligada -> liga; SB ligado ou CB enviado -> desliga
     b.pend[i] = Date.now(); pinta(b);
-    try { await post(b, { indice: i + 1, ligar: quer }); msg(''); }
+    try { await post(b, 'chave', { indice: i + 1, ligar: quer }); msg(''); }
     catch (e) { msg(e.message); }
     finally { await le(b); delete b.pend[i]; pinta(b); }
   }
@@ -104,14 +108,17 @@
     if (!b.d.bancoLigado) { b.d.cbLigar.fill(false); b.d.ligada.fill(false); b.pend = {}; }
     pinta(b);
   }
-  /* habilitar/desabilitar (so da tela). Ao desabilitar uma chave LIGADA no PLC, o bit tambem e desligado. */
+  /* habilitar/desabilitar. Simulacao/pre-visualizacao: so na tela (lembrado neste navegador). Rota plc: grava setup.habilitada no DB e confere pela releitura
+     (o FB derruba o CB de chave desabilitada). */
   async function habSet(b, i, quer) {
-    b.hab[i] = quer; window.TOTEM.salva('chavesHab.' + b.cfg.id, b.hab.slice(0, N));
-    if (!quer && b.d) {
-      if (LOCAL || PREVIEW) { b.d.cbLigar[i] = false; b.d.ligada[i] = false; delete b.pend[i]; }
-      else if (b.d.ligada[i] === true) { try { await post(b, { indice: i + 1, ligar: false }); } catch (e) { msg(e.message); } await le(b); }
+    if (LOCAL || PREVIEW) {
+      b.hab[i] = quer; if (LOCAL) window.TOTEM.salva('chavesHab.' + b.cfg.id, b.hab.slice(0, N));
+      if (!quer && b.d) { b.d.cbLigar[i] = false; b.d.ligada[i] = false; delete b.pend[i]; }
+      return pinta(b);
     }
-    pinta(b);
+    if (semLeitura(b)) return msg('Sem leitura do PLC (' + b.cfg.nome + '): não é possível alterar.');
+    try { await post(b, 'habilitar', { indice: i + 1, habilitada: quer }); msg(''); } catch (e) { msg(e.message); }
+    await le(b);
   }
   function monta(b) {
     const c = b.cfg, box = document.createElement('div'); box.className = 'bk'; b.box = box;
@@ -133,14 +140,14 @@
     window.TOTEM.salva('rota', r);
     CFG.bancos.forEach(c => {
       const b = B[c.id]; b.gen += 1; b.d = null; b.ts = 0; b.erro = ''; b.erroMostrado = ''; b.pend = {}; b.busy = false;
-      if (LOCAL) { b.d = montaD(b, falsos()); b.ts = Date.now() + 1e12; }
-      else if (PREVIEW) { b.d = demo(c); b.ts = Date.now() + 1e12; }
+      if (LOCAL) { b.hab = habLocal(c); b.d = montaD(b.hab, falsos(), falsos()); b.ts = Date.now() + 1e12; }
+      else if (PREVIEW) { b.d = demo(c); b.hab = b.d.habilitada; b.ts = Date.now() + 1e12; }
       pinta(b);
       if (!LOCAL && !PREVIEW) { le(b); timers.push(setInterval(() => le(b), CFG.parametros.pollMs)); }
     });
     const selo = $('selo');
     selo.hidden = false;
-    selo.textContent = PREVIEW ? 'PRÉ-VISUALIZAÇÃO' : LOCAL ? 'SIMULAÇÃO · SEM PLC' : 'PLC DE ENSAIO · DB ' + CFG.bancos.map(c => c.plc.db).join(' / ');
+    selo.textContent = PREVIEW ? 'PRÉ-VISUALIZAÇÃO' : LOCAL ? 'SIMULAÇÃO · SEM PLC' : 'PLC 1500 · DB ' + CFG.bancos.map(c => c.plc.db).join(' / ');
     msg('');
     if (window.TOTEM.dialogoChaves) window.TOTEM.dialogoChaves.atualiza();
   }

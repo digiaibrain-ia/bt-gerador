@@ -1,6 +1,6 @@
 /* 06_dialogo_chaves.js — janela "Chaves · Habilitar/Desabilitar" (mesmo desenho do medidor): abas dos bancos, uma linha por chave, marcado = habilitada.
-   Habilitar/desabilitar e SO da tela (guardado neste navegador): chave desabilitada fica amarela e nao liga. Desabilitar uma chave ligada tambem desliga o bit.
-   Embaixo: "Rota dos sinais" (Simulacao / PLC de ensaio). */
+   Rota PLC: cada toque grava setup.habilitada no DB do PLC 1500 e a linha so muda quando a releitura confirma. Simulacao: so na tela. Chave desabilitada fica amarela e nao liga.
+   Embaixo: "Rota dos sinais" (Simulacao / PLC 1500 de ensaio). */
 'use strict';
 (function () {
   let ativo = null;

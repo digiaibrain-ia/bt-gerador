@@ -1,22 +1,22 @@
-# Totem BT2 (PC touch) — v0.4 (Etapa 3: cronômetro Ensaio + Livre)
+# Totem BT2 (PC touch) — v1.2 — chaves com CB / SB / habilitar no PLC 1500 de ensaio
 
-Servidor local Node.js (tela + proxy para o Node-RED do PC BT2). **Não altera PC BT2, PLC nem Node-RED.** A tela tem a coluna esquerda (etapas, dados do ensaio, tensão). O painel de chaves vem na Etapa 4. Atualização por cima: pare `pm2 stop totem-bt2`, copie os arquivos novos sobre `C:\BT2\totem` (mantenha o `totem.env`) e `pm2 restart totem-bt2`.
+Tela fixa 1024×768. Duas rotas dos sinais (⚙ Chaves › Rota dos sinais): **Simulação** (só animação) e **PLC 1500 de ensaio** (DB3950 BC56 · DB3960 BC400).
+Carga de potência sempre DESACOPLADA em teste.
 
-## Instalar no PC touch (PowerShell, como administrador)
-1. Node.js LTS: `winget install OpenJS.NodeJS.LTS` (feche e abra o PowerShell). Conferir: `node -v`
-2. PM2: `npm install -g pm2`
-3. Descompacte o pacote em `C:\BT2\totem` (devem existir `C:\BT2\totem\servidor\totem-server.js` e `C:\BT2\totem\public\index.html`).
-4. Config local (o endereço do PC BT2 só existe neste arquivo):
-   `Copy-Item C:\BT2\totem\config\totem.env.example C:\BT2\totem\totem.env`
-   `notepad C:\BT2\totem\totem.env`  → troque `<preencher>` pelo IP do PC BT2 (ex.: `http://IP:1880`). Salve.
-5. Subir: `cd C:\BT2\totem` e `pm2 start pm2\ecosystem.totem.config.js` · conferir `pm2 status` e `pm2 logs totem-bt2 --lines 20`
-6. Teste no navegador do touch: `http://127.0.0.1:8088` → as duas linhas (BC 56 / BC 400) devem mostrar "lendo o PLC".
-7. Iniciar com o Windows: `pm2 save` e `schtasks /Create /TN "TotemPM2" /TR "cmd /c pm2 resurrect" /SC ONLOGON /RL HIGHEST`
+## Pastas (em `C:\BT2\totem`)
+`servidor\` servidor Node.js da tela · `public\` tela (+ `bancos\bc56.json`, `bc400.json`) · `pm2\` arranque · `nodered\totem-1500-flow.json` fluxo do Node-RED · `plc\` DBs, FB950 e chamadas para o TIA.
 
-## Quiosque (quando a tela final estiver pronta)
-`"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --kiosk http://127.0.0.1:8088 --edge-kiosk-type=fullscreen` (atalho em `shell:startup`).
+## Instalar (PowerShell, Node.js e Node-RED já instalados; Node-RED na porta 1881)
+1. Extrair o zip em `C:\BT2` (fica `C:\BT2\totem\servidor\totem-server.js`).
+2. `Copy-Item C:\BT2\totem\totem.env.example C:\BT2\totem\totem.env` e `notepad C:\BT2\totem\totem.env` → troque `<preencher>` de `PLC_TOTEM_IP` pelo IP do PLC 1500. Salve.
+3. Nó S7 no Node-RED: `cd $env:USERPROFILE\.node-red` e `npm install node-red-contrib-s7@3.1.3`.
+4. Fluxo (faz cópia do atual): `Copy-Item $env:USERPROFILE\.node-red\flows.json $env:USERPROFILE\.node-red\flows.bak.json -ErrorAction SilentlyContinue` e `Copy-Item C:\BT2\totem\nodered\totem-1500-flow.json $env:USERPROFILE\.node-red\flows.json`
+   (ou, no editor `http://127.0.0.1:1881`: Menu › Importar › colar o conteúdo do arquivo).
+5. PM2: `pm2 delete node-red` · `pm2 start C:\BT2\totem\pm2\ecosystem.totem.config.js` · `pm2 save` · `pm2 status` (totem-bt2 e node-red `online`).
+6. Edge: `http://127.0.0.1:8088`. Quiosque: `msedge --kiosk http://127.0.0.1:8088 --edge-kiosk-type=fullscreen`.
+
+## PLC 1500 (TIA)
+Importar `plc\db3950_TotemBC56_v0.3.db`, `plc\db3960_TotemBC400_v0.3.db` (acesso otimizado **desligado**) e `plc\fb950_totemEco_v0.3.scl`; criar os DBs de instância `db3955i_totemEco_BC56` e `db3965i_totemEco_BC400`; chamar como em `plc\chamadas_totem_v0.3.scl`; PUT/GET ligado; compilar e carregar. (Se importou a versão 0.2 dos DBs, apague-os antes: o layout mudou.)
 
 ## Se algo falhar
-- "sem resposta" / 502: PC BT2 desligado, IP errado em `totem.env` ou rede. Depois de editar o `totem.env`: `pm2 restart totem-bt2`.
-- A tela abre mesmo com o PC BT2 fora do ar (é o esperado).
-- Carga de potência sempre DESACOPLADA em teste.
+`pm2 logs node-red --lines 20 --nostream` · `pm2 logs totem-bt2 --lines 20 --nostream` · `Test-NetConnection <IP-PLC> -Port 102`. Tela mostra "sem leitura" = Node-RED sem PLC/nó S7/variável.

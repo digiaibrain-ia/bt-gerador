@@ -1,0 +1,9 @@
+// ============================================================================
+// chamadas_totem v0.3 (RASCUNHO, NAO COMPILADO). Duas chamadas, uma por banco (no OB1 ou num OB ciclico).
+// Crie os DBs de instancia do FB950: "db3955i_totemEco_BC56" e "db3965i_totemEco_BC400".
+// ============================================================================
+"db3955i_totemEco_BC56"(NumChaves := 13, AtrasoMs := T#300MS,
+    CbLigar := "db3950_TotemBC56".cb.ligar, SbLigada := "db3950_TotemBC56".sb.ligada, Habilitada := "db3950_TotemBC56".setup.habilitada);
+
+"db3965i_totemEco_BC400"(NumChaves := 13, AtrasoMs := T#300MS,
+    CbLigar := "db3960_TotemBC400".cb.ligar, SbLigada := "db3960_TotemBC400".sb.ligada, Habilitada := "db3960_TotemBC400".setup.habilitada);
