@@ -38,6 +38,6 @@ Carga de potência continua **desacoplada** em qualquer teste de bancada.
 Totem: trocar para "Simulação" (e retirar `teste` de `chaves.rotas` se quiser esconder). PLC: apagar as chamadas e os blocos 3950–3965/FB950–951 (ninguém de produção os referencia). Node-RED do totem: `pm2 delete totem-nodered`.
 
 ## Pontos em aberto
-- Qual PLC recebe os DBs de teste (bancada, PLCSim ou o 1515)? Define o `PLC_TOTEM_IP` e o risco do download.
+- ~~Qual PLC recebe os DBs de teste?~~ **Decidido (17/12/2026): o 1515 (produção).** Roteiro com travas, verificações e desfazer: `ROTEIRO_APLICACAO_1515_TOTEM_v0.1.md`.
 - O vigia "HTML sumiu" (30 s) do fluxo copiado derruba o banco de teste se o totem parar de consultar; é o comportamento desejado.
 - Rota `PC BT2` no totem fica desligada (`chaves.rotas` = `["local","teste"]`) até o PC BT2 estar disponível.
