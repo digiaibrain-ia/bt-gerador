@@ -1,5 +1,5 @@
 {
-  "versao": "1.7",
+  "versao": "1.8",
   "bancos": [
     "bancos/bc56.json",
     "bancos/bc400.json"
@@ -58,26 +58,6 @@
     ],
     "enviaAoPLC": false
   },
-  "dadosEnsaio": {
-    "campos": [
-      {
-        "id": "psns",
-        "rotulo": "PS/NS"
-      },
-      {
-        "id": "pn",
-        "rotulo": "PN"
-      },
-      {
-        "id": "ns",
-        "rotulo": "NS"
-      },
-      {
-        "id": "equip",
-        "rotulo": "Equipamento"
-      }
-    ]
-  },
   "chaves": {
     "modo": "local",
     "rotas": [
@@ -85,5 +65,6 @@
       "plc"
     ],
     "_info": "local = so animacao (sem rede) · plc = CB/SB/habilitada no DB do PLC 1500 de ensaio (bancos/bcXX.json define o DB), pelo Node-RED do totem. modo = rota ao abrir pela 1a vez."
-  }
+  },
+  "data": "18/12/2026"
 }

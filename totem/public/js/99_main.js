@@ -1,8 +1,11 @@
 /* 99_main.js — liga os modulos depois de carregar o JSON. */
 'use strict';
+// totem em quiosque: o toque longo no touch abria o menu de contexto do navegador; aqui ele nunca abre
+document.addEventListener('contextmenu', e => e.preventDefault());
 window.TOTEM.carrega().then(cfg => {
+  document.title = 'Totem BT2 v' + cfg.versao;
+  $('uiVer').textContent = 'UI v' + cfg.versao + (cfg.data ? ' · ' + cfg.data : '');
   TOTEM.cronometro.inicia(cfg.etapas);
-  TOTEM.dados.inicia(cfg.dadosEnsaio.campos);
   TOTEM.tensao.inicia(cfg.tensaoGerador);
   TOTEM.chaves.inicia(cfg);
   TOTEM.dialogoChaves.inicia(cfg);

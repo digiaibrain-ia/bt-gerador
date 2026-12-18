@@ -1,7 +1,7 @@
 /* 05_chaves.js — painel dos bancos (BC56 e BC400, definidos em bancos/bc56.json e bc400.json), estrutura igual a do projeto principal:
    CB (comando) · SB (retorno) · habilitar/desabilitar, por chave, em um DB do PLC 1500 de ensaio (db3950 BC56 · db3960 BC400).
    Tocar na chave escreve o CB; o FB950 do PLC copia o CB para o SB; a tela so mostra VERDE quando o SB (retorno) confirma. (Reginaldo, 17/12/2026.)
-   ROTAS (⚙ Chaves > "Rota dos sinais"; cfg.chaves.rotas):
+   ROTAS (chave SIMULACAO | PLC na barra do banco; cfg.chaves.rotas):
      local = so animacao na tela (sem rede, selo "SIMULACAO"): laranja ~0,6 s e depois verde; Liga Comando/Seletora simulados; habilitar so da tela.
      plc   = PLC 1500 de ensaio, pelo Node-RED do totem: GET /api-teste/totem/bcXX (cb, sb, hab) · POST .../chave {indice, ligar} · POST .../habilitar {indice, habilitada}.
              Sem bit de "banco ligado"/"seletora" no DB (bancos/*.json: plc.bancoLigado/seletoraAuto = null) esses dois indicadores ficam ocultos.
@@ -146,11 +146,21 @@
       pinta(b);
       if (!LOCAL && !PREVIEW) { le(b); timers.push(setInterval(() => le(b), CFG.parametros.pollMs)); }
     });
+    document.querySelectorAll('#rotaTog button').forEach(x => x.classList.toggle('a', x.dataset.r === r));
     const selo = $('selo');
-    selo.hidden = false;
     selo.textContent = PREVIEW ? 'PRÉ-VISUALIZAÇÃO' : LOCAL ? 'SIMULAÇÃO · SEM PLC' : 'PLC 1500 · DB ' + CFG.bancos.map(c => c.plc.db).join(' / ');
     msg('');
     if (window.TOTEM.dialogoChaves) window.TOTEM.dialogoChaves.atualiza();
+  }
+  /* chave "SIMULACAO | PLC" na barra do banco: e a opcao de HABILITAR o PLC (so as rotas liberadas em cfg.chaves.rotas) */
+  function montaToggle(cfg) {
+    const box = $('rotaTog'); box.innerHTML = rotasPermitidas(cfg).map(r => '<button type="button" data-r="' + r + '">' + (r === 'local' ? 'SIMULAÇÃO' : 'PLC') + '</button>').join('');
+    box.onclick = e => {
+      const x = e.target.closest('button'); if (!x || x.dataset.r === ROTA) return;
+      aplicaRota(x.dataset.r);
+      if (x.dataset.r !== 'local' && window.TOTEM.semServidor) msg('PLC indisponível aqui: a página foi aberta direto do arquivo. Abra http://127.0.0.1:8088 (servidor do totem).');
+    };
+    document.querySelectorAll('#rotaTog button').forEach(x => x.classList.toggle('a', x.dataset.r === ROTA));
   }
   const rotasPermitidas = cfg => (cfg.chaves && Array.isArray(cfg.chaves.rotas) && cfg.chaves.rotas.length ? cfg.chaves.rotas : ['local']).filter(r => NOMES_ROTA[r]);
 
@@ -165,7 +175,11 @@
       area.addEventListener('click', e => { const l = e.target.closest('.lc'); if (l) toqueBanco(B[l.dataset.b]); });
       /* CHAVES: cada dedo e tratado no proprio "pointerdown" (nao no "click"), para que 2, 3 ou mais chaves possam ser tocadas AO MESMO TEMPO
          (multitoque; depende da tela touch suportar multitoque). O trava por chave (pend) evita comando duplicado no mesmo tile. */
-      area.addEventListener('pointerdown', e => { const t = e.target.closest('.tile'); if (t) { e.preventDefault(); toque(B[t.dataset.b], +t.dataset.i); } });
+      area.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;     // mouse: so o botao esquerdo (o direito nao aciona nada)
+        const t = e.target.closest('.tile'); if (t) { e.preventDefault(); toque(B[t.dataset.b], +t.dataset.i); }
+      });
+      montaToggle(cfg);
       aplicaRota(inicial);
     },
     rota: () => ROTA, rotas: () => rotasPermitidas(CFG), nomesRota: NOMES_ROTA, trocaRota: aplicaRota,

@@ -103,14 +103,14 @@ test('rota LOCAL (padrao): so animacao na tela, selo SIMULACAO, nenhuma chamada 
 test('rota dos sinais: troca Simulacao <-> PLC 1500 pela janela Chaves e lembra a escolha', async () => {
   const e = await monta('local');
   try {
-    await e.p.click('#bChaves'); assert.strictEqual(await e.p.locator('#rotaSel button').count(), 2);
-    await e.p.click('#rotaSel button[data-r="plc"]'); assert.match(await e.p.textContent('#selo'), /PLC 1500/); await e.p.click('#dlgChaves [data-fecha]');
+    assert.strictEqual(await e.p.locator('#rotaTog button').count(), 2);
+    await e.p.click('#rotaTog button[data-r="plc"]'); assert.match(await e.p.textContent('#selo'), /PLC 1500/);
     await e.p.waitForFunction(() => document.querySelector('.tile.off') && !document.querySelector('.tile.unk'));
     assert.ok(e.api.some(x => x.startsWith('GET /api-teste/totem/bc56')));
     await e.p.click(tile('56', 2)); await espera(e.p, '56', 2, 'on'); assert.strictEqual(e.plc.estado.bc56.cb[1], true);
     await e.p.reload(); await e.p.waitForSelector('.tile'); assert.match(await e.p.textContent('#selo'), /PLC 1500/);
-    await e.p.click('#bChaves'); await e.p.click('#rotaSel button[data-r="local"]'); assert.match(await e.p.textContent('#selo'), /SIMULAÇÃO/);
-    await e.p.click('#dlgChaves [data-fecha]'); assert.strictEqual(await e.p.locator('.tile.on').count(), 0);
+    await e.p.click('#rotaTog button[data-r="local"]'); assert.match(await e.p.textContent('#selo'), /SIMULAÇÃO/);
+    assert.strictEqual(await e.p.locator('.tile.on').count(), 0);
     assert.strictEqual(e.plc.estado.bc56.cb[1], true);                                  // a simulacao nao mexe no PLC
   } finally { await e.fecha(); }
 });
@@ -123,8 +123,8 @@ test('arquivo aberto direto (file://): simulacao funciona; rota PLC vira pre-vis
     await p.goto('file://' + path.join(PUB, 'index.html')); await p.waitForSelector('.tile');
     assert.match(await p.textContent('#selo'), /SIMULAÇÃO/);
     await p.click(tile('56', 1)); await espera(p, '56', 1, 'on');
-    await p.click('#bChaves'); await p.click('#rotaSel button[data-r="plc"]'); await p.click('#dlgChaves [data-fecha]');
-    assert.match(await p.textContent('#selo'), /PRÉ-VISUALIZAÇÃO/);
+    await p.click('#rotaTog button[data-r="plc"]');
+    assert.match(await p.textContent('#selo'), /PRÉ-VISUALIZAÇÃO/); assert.match(await p.textContent('#msg'), /8088/);   // avisa que e preciso abrir pelo servidor
     assert.ok((await p.locator('.tile.on').count()) >= 5 && (await p.locator('.tile.pend').count()) === 1 && (await p.locator('.tile.dis').count()) === 2);
     await p.click(tile('56', 8)); assert.match(await p.textContent('#msg'), /bloqueado/); assert.ok(!(await cls(p, '56', 8)).includes('on'));
     assert.deepStrictEqual(reqs, []); assert.deepStrictEqual(erros, []);
@@ -156,4 +156,15 @@ test('MULTITOQUE: 3 e 4 dedos ao mesmo tempo acionam varias chaves (inclusive no
     await toca([['56', 0]]); await p.waitForFunction(() => document.querySelectorAll('.tile[data-b="56"].on').length === 4, null, { timeout: 4000 });
     assert.deepStrictEqual(await ligadas('56'), [2, 3, 4, 6]);
   } finally { await browser.close(); srv.closeAllConnections(); srv.close(); plc.fecha(); }
+});
+
+test('mouse: so o botao esquerdo aciona a chave; o direito nao faz nada nem abre menu; toque longo nao abre menu', async () => {
+  const e = await monta('local');
+  try {
+    await e.p.click(tile('56', 1), { button: 'right' }); await e.p.waitForTimeout(900);
+    assert.ok(!(await cls(e.p, '56', 1)).includes('on') && !(await cls(e.p, '56', 1)).includes('pend'), 'botao direito nao pode acionar');
+    await e.p.click(tile('56', 1)); await espera(e.p, '56', 1, 'on');                                   // esquerdo aciona
+    const prevenido = await e.p.evaluate(() => { const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('.tile').dispatchEvent(ev); return ev.defaultPrevented; });
+    assert.strictEqual(prevenido, true, 'o menu de contexto do navegador tem que ser bloqueado');
+  } finally { await e.fecha(); }
 });

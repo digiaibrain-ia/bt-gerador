@@ -1,14 +1,13 @@
-/* Totem BT2 — tela fixa 1024x768 (monitor touch). Cores e estados copiados do medidor (01_base.css). */
+/* Totem BT2 — projetada para 1024x768 (monitor touch) e FLUIDA: preenche a janela/zoom que houver (cabe em 1024x768; abaixo disso rola na vertical). Cores e estados copiados do medidor (01_base.css). */
 :root{--bg:#f3f5f8;--card:#fff;--txt:#141414;--mut:#5b6b7e;--line:#dde2e8;--seg:#e3e8ee;--ok:#2e9a5f;--bad:#d64545;--band:#eceff3;--dis:#ffe27a;--disb:#c99a00;--cmd:#e08a00}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;width:1024px;height:768px;overflow:hidden;background:var(--bg);color:var(--txt);font:15px "Segoe UI",system-ui,sans-serif;user-select:none;touch-action:manipulation}
-#app{display:grid;grid-template-columns:290px minmax(0,1fr);gap:10px;padding:10px;height:768px}
+html,body{margin:0;width:100%;min-height:100%;overflow-x:hidden;overflow-y:auto;background:var(--bg);color:var(--txt);font:15px "Segoe UI",system-ui,sans-serif;user-select:none;touch-action:manipulation}
+#app{display:grid;grid-template-columns:290px minmax(0,1fr);gap:10px;padding:10px;min-height:100vh}
 .col{display:flex;flex-direction:column;gap:10px;min-height:0}
 .card{background:var(--card);border-radius:12px;box-shadow:0 1px 5px #0002;padding:10px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#dfe4ec;border-radius:9px;padding:6px 8px 6px 10px;font-weight:700;font-size:12px;letter-spacing:.03em;min-height:36px}
 .chip{white-space:nowrap;border:2px solid #c9cfd9;background:#fff;color:var(--txt);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;font-family:inherit;letter-spacing:0;cursor:pointer}
 .chip.off{opacity:.6}
-.resumo{font-size:12px;color:var(--mut);margin-top:6px;min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clock{display:flex;align-items:baseline;gap:8px;margin-top:6px;white-space:nowrap}
 .clock b{font-size:50px;font-variant-numeric:tabular-nums;line-height:1}.clock span{font-size:16px;color:var(--mut)}
 .btns{display:flex;gap:6px;margin-top:8px;align-items:center}
@@ -43,11 +42,11 @@ dialog{border:0;border-radius:12px;padding:0;width:520px;box-shadow:0 8px 40px #
 .abas button{position:relative;border:2px solid #c9cfd9;background:#fff;border-radius:9px;padding:9px 0;font-weight:700;font-size:13px;font-family:inherit;color:var(--mut);cursor:pointer}
 .abas button.a{background:#dfe4ec;color:var(--txt);border-color:#9aa5b1}
 .abas button.roda::after{content:"";position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--ok)}
-#cardEnsaio[data-modo=livre] #stages,#cardEnsaio[data-modo=livre] .sub,#cardEnsaio[data-modo=livre] #clkTot,#cardEnsaio[data-modo=livre] #resumoDados,#cardEnsaio[data-modo=livre] #bDados{display:none}
+#cardEnsaio[data-modo=livre] #stages,#cardEnsaio[data-modo=livre] .sub,#cardEnsaio[data-modo=livre] #clkTot{display:none}
 #cardEnsaio[data-modo=livre] .clock b{font-size:56px}
 
 /* ---- banco de cargas e chaves (cores/estados copiados do medidor: .tile.dis amarelo, .tile.cmd contorno laranja, .tile.blk, .tile.unk) ---- */
-.selo{background:#ffe27a;color:#4a3b00;border:1px solid var(--disb);border-radius:999px;padding:3px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;margin-left:auto;margin-right:8px}
+.selo{background:#ffe27a;color:#4a3b00;border:1px solid var(--disb);border-radius:999px;padding:3px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;margin-left:auto;margin-right:8px;white-space:nowrap}
 #bChaves{margin-left:0}.selo[hidden]{display:none}
 #cardBanco{display:flex;flex-direction:column;height:100%}
 #bancos{flex:1;min-height:0;padding-top:8px;display:flex;flex-direction:column;gap:8px}
@@ -57,7 +56,7 @@ dialog{border:0;border-radius:12px;padding:0;width:520px;box-shadow:0 8px 40px #
 .ind{padding:5px 10px;border-radius:999px;font-weight:700;font-size:12px;background:#e3e8ee;color:#4b5563}
 .ind.ok{background:#dff3e6;color:#17803b}.ind.al{background:#fde7d3;color:#b45309}
 .bkh .kw{margin-left:auto;font-weight:800;font-size:15px}.bkh .kw small{font-weight:500;color:var(--mut)}
-.sw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
 .tile{position:relative;border-radius:10px;background:#fff;border:2px solid #d5dae3;padding:6px 2px 7px;text-align:center;cursor:pointer;touch-action:none}
 .tile .kw{font-weight:800;font-size:16px}.tile .n{position:absolute;top:-7px;left:-3px;width:17px;height:17px;border-radius:50%;background:#dfe4ec;font-size:10px;font-weight:700;line-height:17px;color:var(--mut)}
 .tile svg{display:block;margin:4px auto 2px;width:50px;height:auto;aspect-ratio:72/104}
@@ -78,9 +77,14 @@ dialog{border:0;border-radius:12px;padding:0;width:520px;box-shadow:0 8px 40px #
 button.ind{border:0;font-family:inherit;cursor:pointer;min-height:34px;padding:6px 14px}
 .ind.lc{border:2px solid transparent}.ind.lc.pend{outline:2px solid var(--cmd);outline-offset:1px}.ind.lc.unk{outline:2px dashed var(--bad);outline-offset:1px;cursor:not-allowed}
 
-.rotasel{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;font-weight:700;color:var(--mut)}
-#rotaSel{display:flex;gap:6px;margin-left:auto}#rotaSel button{border:2px solid #c9cfd9;background:#fff;border-radius:9px;padding:9px 14px;font-weight:700;font-family:inherit;font-size:13px;cursor:pointer}
-#rotaSel button.a{background:#dfe4ec;border-color:#9aa5b1;color:var(--txt)}
 
 /* banco sem bits de seletora/banco no DB (rota plc): so as chaves */
 .bk.sembits .sel,.bk.sembits .lc{display:none}
+
+/* chave de rota (Simulacao / PLC) na barra do banco */
+.rotatog{display:inline-flex;gap:4px;margin-left:auto}
+.rotatog button{border:2px solid #c9cfd9;background:#fff;color:var(--mut);border-radius:9px;padding:7px 12px;font-weight:700;font-size:12px;font-family:inherit;cursor:pointer}
+.rotatog button.a{background:var(--ok);border-color:#1d6d41;color:#fff}
+.rotatog button.a[data-r=local]{background:#5b6b7e;border-color:#3f4d5f}
+.rotatog+.selo{margin-left:8px}
+.ver{margin-top:auto;font-size:11px;color:var(--mut);padding:0 4px 2px}

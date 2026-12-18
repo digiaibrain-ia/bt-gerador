@@ -100,7 +100,7 @@ test('E2E: toque na tela (rota PLC) -> CB -> FB -> SB -> verde; hab pela janela 
     browser = await chromium.launch();
     const p = await browser.newPage({ viewport: { width: 1024, height: 768 } }), erros = []; p.on('pageerror', e => erros.push(e.message));
     await p.goto('http://127.0.0.1:' + srv.address().port + '/'); await p.waitForSelector('.tile');
-    await p.click('#bChaves'); await p.click('#rotaSel button[data-r="plc"]'); await p.click('#dlgChaves [data-fecha]');
+    await p.click('#rotaTog button[data-r="plc"]');
     await p.waitForFunction(() => document.querySelector('.tile.off') && !document.querySelector('.tile.unk'), null, { timeout: 8000 });
     const ate = (b, i, k) => p.waitForFunction(([s, kk]) => document.querySelector(s).classList.contains(kk), ['.tile[data-b="' + b + '"][data-i="' + (i - 1) + '"]', k], { timeout: 8000 });
     await p.click('.tile[data-b="56"][data-i="0"]'); await ate('56', 1, 'pend'); await ate('56', 1, 'on');

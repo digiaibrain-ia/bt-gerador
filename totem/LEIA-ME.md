@@ -1,6 +1,6 @@
-# Totem BT2 (PC touch) — v1.7 — chaves com CB / SB / habilitar no PLC 1500 de ensaio
+# Totem BT2 (PC touch) — v1.8 — chaves com CB / SB / habilitar no PLC 1500 de ensaio
 
-Tela fixa 1024×768. Duas rotas dos sinais (⚙ Chaves › Rota dos sinais): **Simulação** (só animação) e **PLC 1500 de ensaio** (DB3950 BC56 · DB3960 BC400).
+Tela feita para 1024×768 e fluida (preenche a janela/zoom). Duas rotas dos sinais, pela chave **SIMULAÇÃO | PLC** na barra do banco: **Simulação** (só animação) e **PLC 1500 de ensaio** (DB3950 BC56 · DB3960 BC400). **Para usar o PLC, abra `http://127.0.0.1:8088`** (servidor do totem); abrindo o `index.html` direto do arquivo a chave PLC fica só em pré-visualização. A versão da UI aparece no canto inferior esquerdo.
 Carga de potência sempre DESACOPLADA em teste.
 
 ## Pastas (em `C:\BT2\totem`)

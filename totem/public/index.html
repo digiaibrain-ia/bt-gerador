@@ -1,15 +1,14 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=1024,initial-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Totem BT2</title>
 <link rel="stylesheet" href="css/totem.css">
 </head><body>
 <div id="app">
   <aside class="col">
     <section class="card" id="cardEnsaio">
-      <div class="bar"><span>CRONÔMETRO</span><button type="button" id="bDados" class="chip">Dados do ensaio</button></div>
+      <div class="bar"><span>CRONÔMETRO</span></div>
       <div class="abas" role="tablist"><button type="button" id="abEnsaio" class="a">Ensaio</button><button type="button" id="abLivre">Livre</button></div>
-      <div id="resumoDados" class="resumo"></div>
       <div class="clock"><b id="clk">00:00</b><span id="clkTot">/ 12:00</span></div>
       <div class="btns">
         <button type="button" id="bIni">INICIAR</button>
@@ -24,28 +23,23 @@
       <div class="bar"><span>TENSÃO DO GERADOR</span></div>
       <div class="tens" id="tens"></div>
     </section>
+    <div class="ver" id="uiVer"></div>
   </aside>
   <main id="area">
     <section class="card" id="cardBanco">
-      <div class="bar"><span>BANCO DE CARGAS</span><span class="selo" id="selo" hidden>PRÉ-VISUALIZAÇÃO</span><button type="button" id="bChaves" class="chip">⚙ Chaves</button></div>
+      <div class="bar"><span>BANCO DE CARGAS</span><span class="rotatog" id="rotaTog" role="group" aria-label="Rota dos sinais"></span><span class="selo" id="selo"></span><button type="button" id="bChaves" class="chip">⚙ Chaves</button></div>
       <div id="bancos"></div>
       <div id="msg" class="msg" role="status"></div>
     </section>
   </main>
 </div>
-<dialog id="dlgDados">
-  <div class="jt"><span>Dados do ensaio</span><button type="button" class="x" data-fecha aria-label="Fechar">✕</button></div>
-  <form method="dialog" class="jb" id="frmDados"></form>
-</dialog>
 <dialog id="dlgChaves">
   <div class="jt"><span>Chaves · Habilitar/Desabilitar</span><div class="abas2" id="abBancos"></div><button type="button" class="x" data-fecha aria-label="Fechar">✕</button></div>
   <div class="jb" id="listaChaves"></div>
-  <div class="rotasel"><span>Rota dos sinais</span><div id="rotaSel"></div></div>
 </dialog>
 <script src="js/00_config_embutida.js"></script>
 <script src="js/01_config.js"></script>
 <script src="js/02_cronometro.js"></script>
-<script src="js/03_dados_ensaio.js"></script>
 <script src="js/04_tensao.js"></script>
 <script src="js/05_chaves.js"></script>
 <script src="js/06_dialogo_chaves.js"></script>

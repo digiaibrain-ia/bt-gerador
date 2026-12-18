@@ -7,7 +7,7 @@ const { criaServidor } = require('../../../totem/servidor/totem-server.js');
 
 const seg = t => { const a = t.split(':').map(Number); return a.length === 3 ? a[0] * 3600 + a[1] * 60 + a[2] : a[0] * 60 + a[1]; };   // relogio 'mm:ss' -> segundos
 
-test('tela 1024x768: cronometro, etapas, dados do ensaio e tensao (so animacao)', async () => {
+test('tela 1024x768: cronometro, etapas, versao da UI e tensao (so animacao); sem chip Dados do ensaio', async () => {
   const srv = criaServidor({ alvo: '', porta: 0, timeoutMs: 500, log: () => { } });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const porta = srv.address().port;
@@ -65,11 +65,11 @@ test('tela 1024x768: cronometro, etapas, dados do ensaio e tensao (so animacao)'
     await p.click('#tens button[data-v="380"]'); await p.click('#tens button[data-v="220"]');
     assert.strictEqual(await p.locator('#tens button.on').count(), 1);
     assert.strictEqual(await p.textContent('#tens button.on'), '220 V');
-    // dados do ensaio
-    await p.click('#bDados'); await p.fill('input[name=ns]', 'ABC123'); await p.click('#frmDados button.pri');
-    assert.match(await p.textContent('#resumoDados'), /NS ABC123/);
+    // versao da UI na tela e no titulo; o chip "Dados do ensaio" saiu
+    const cfgVer = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../../totem/public/totem.config.json'), 'utf8'));
+    assert.match(await p.textContent('#uiVer'), new RegExp('^UI v' + cfgVer.versao.replace('.', '\\.'))); assert.match(await p.title(), new RegExp('v' + cfgVer.versao.replace('.', '\\.')));
+    assert.strictEqual(await p.locator('#bDados').count(), 0); assert.ok(!(await p.content()).includes('Dados do ensaio'));
     await p.reload(); await p.waitForSelector('#st5');
-    assert.match(await p.textContent('#resumoDados'), /NS ABC123/);
     assert.strictEqual(await p.textContent('#tens button.on'), '220 V');
     assert.deepStrictEqual(posts, [], 'a tela nao deve enviar POST');
     assert.deepStrictEqual(erros, []);
@@ -92,4 +92,24 @@ test('pre-visualizacao: aberta direto do arquivo (file://) a tela carrega e a co
     assert.strictEqual(await p.locator('#selo').isVisible(), true);   // selo (SIMULACAO no modo local)
     assert.deepStrictEqual(erros, []);
   } finally { await b.close(); }
+});
+
+test('layout fluido: preenche janelas maiores (zoom 80% = 1280 de largura) sem sobra nem rolagem horizontal; menores rolam so na vertical', async () => {
+  const srv = criaServidor({ alvo: '', porta: 0, timeoutMs: 500, log: () => { } });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const b = await chromium.launch();
+  try {
+    for (const [w, h] of [[1280, 800], [1366, 768], [1024, 768], [1024, 620]]) {
+      const p = await b.newPage({ viewport: { width: w, height: h } });
+      await p.goto('http://127.0.0.1:' + srv.address().port + '/'); await p.waitForSelector('.tile');
+      const m = await p.evaluate(() => { const c = document.getElementById('cardBanco').getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, dir: Math.round(c.right), baixo: Math.round(document.getElementById('msg').getBoundingClientRect().bottom), cols: getComputedStyle(document.querySelector('.sw')).gridTemplateColumns.split(' ').length }; });
+      assert.strictEqual(m.sw, w, w + 'x' + h + ': rolagem horizontal');
+      assert.ok(m.dir >= w - 12, w + 'x' + h + ': o painel nao chega na borda direita (' + m.dir + ')');
+      if (h >= 768) { assert.strictEqual(m.sh, h, w + 'x' + h + ': nao deve rolar'); assert.ok(m.baixo <= h, 'msg fora da tela'); } else assert.ok(m.sh > h, 'janela baixa deve rolar na vertical');
+      assert.ok(await p.locator('.tile').count() === 26 && m.cols >= 7);
+      await p.close();
+    }
+    const p = await b.newPage({ viewport: { width: 1280, height: 800 } }); await p.goto('http://127.0.0.1:' + srv.address().port + '/'); await p.waitForSelector('.tile');
+    await p.screenshot({ path: process.env.TOTEM_PNG_FLUIDO || '/tmp/totem_fluido.png' });
+  } finally { await b.close(); srv.closeAllConnections(); srv.close(); }
 });
