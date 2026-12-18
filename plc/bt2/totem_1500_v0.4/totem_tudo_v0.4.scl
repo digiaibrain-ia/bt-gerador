@@ -1,5 +1,5 @@
-// totem_tudo_v0.4 (18/12/2026) - GERADO por plc/bt2/gerador/gerar_totem_tudo_v0.4.py: UDT + DB3950 + DB3960 + FB950 na ordem certa. RASCUNHO, nao compilado no TIA.
-// Depois de gerar os blocos: crie os DBs de instancia db3955i_totemEco_BC56 e db3965i_totemEco_BC400 e cole as chamadas de chamadas_totem_v0.4.scl no OB30 (SCL).
+// totem_tudo_v0.4 (18/12/2026) - GERADO por plc/bt2/gerador/gerar_totem_tudo_v0.4.py: UDT + DB3950 + DB3960 + FB950 + DBs de instancia 3955i/3965i na ordem certa. RASCUNHO, nao compilado no TIA.
+// Depois de gerar os blocos: CONFIRME o numero de cada DB (Propriedades > Geral > Numero: manual 3950, 3960, 3955, 3965) e cole as chamadas de chamadas_totem_v0.4.scl no OB30 (SCL).
 
 TYPE "udt_TotemBanco"
 TITLE = udt_TotemBanco v0.4
@@ -105,3 +105,33 @@ BEGIN
       #Banco.sb.ligada[#i] := #tmr[#i].Q;                 // retorno = comando depois do atraso
    END_FOR;
 END_FUNCTION_BLOCK
+
+
+DATA_BLOCK "db3955i_totemEco_BC56"
+TITLE = db3955i_totemEco_BC56 v0.4 (DB3955)
+{ S7_Optimized_Access := 'FALSE' }
+AUTHOR : 'Reginaldo Lobo'
+VERSION : 0.4
+NON_RETAIN
+//// DB de INSTANCIA do fb950_totemEco para o banco BC56 (RASCUNHO v0.4, 18/12/2026, nao compilado no TIA). Importe DEPOIS do FB950.
+//// Acesso padrao (igual ao FB950): mostra os deslocamentos. So tem o que e do FB (tmr, iniciou, i); os dados cb/sb/setup estao no DB do banco.
+   "fb950_totemEco"
+
+BEGIN
+
+END_DATA_BLOCK
+
+
+DATA_BLOCK "db3965i_totemEco_BC400"
+TITLE = db3965i_totemEco_BC400 v0.4 (DB3965)
+{ S7_Optimized_Access := 'FALSE' }
+AUTHOR : 'Reginaldo Lobo'
+VERSION : 0.4
+NON_RETAIN
+//// DB de INSTANCIA do fb950_totemEco para o banco BC400 (RASCUNHO v0.4, 18/12/2026, nao compilado no TIA). Importe DEPOIS do FB950.
+//// Acesso padrao (igual ao FB950): mostra os deslocamentos. So tem o que e do FB (tmr, iniciou, i); os dados cb/sb/setup estao no DB do banco.
+   "fb950_totemEco"
+
+BEGIN
+
+END_DATA_BLOCK

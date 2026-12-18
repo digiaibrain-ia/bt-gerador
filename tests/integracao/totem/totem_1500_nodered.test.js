@@ -41,7 +41,9 @@ test('arquivo unico totem_tudo_v0.4.scl esta em dia e tem o UDT ANTES dos DBs e 
   execFileSync('python3', [path.join(R, 'plc/bt2/gerador/gerar_totem_tudo_v0.4.py')]);
   assert.strictEqual(fs.readFileSync(path.join(PLC, 'totem_tudo_v0.4.scl'), 'utf8'), antes, 'rode plc/bt2/gerador/gerar_totem_tudo_v0.4.py e commite');
   const pos = x => antes.search(x);
-  assert.ok(pos(/^TYPE "udt_TotemBanco"/m) >= 0 && pos(/^TYPE "udt_TotemBanco"/m) < pos(/^DATA_BLOCK "db3950_TotemBC56"/m) && pos(/^DATA_BLOCK "db3950_TotemBC56"/m) < pos(/^DATA_BLOCK "db3960_TotemBC400"/m) && pos(/^DATA_BLOCK "db3960_TotemBC400"/m) < pos(/^FUNCTION_BLOCK "fb950_totemEco"/m));
+  assert.ok(pos(/^TYPE "udt_TotemBanco"/m) >= 0 && pos(/^TYPE "udt_TotemBanco"/m) < pos(/^DATA_BLOCK "db3950_TotemBC56"/m) && pos(/^DATA_BLOCK "db3950_TotemBC56"/m) < pos(/^DATA_BLOCK "db3960_TotemBC400"/m) && pos(/^DATA_BLOCK "db3960_TotemBC400"/m) < pos(/^FUNCTION_BLOCK "fb950_totemEco"/m)
+    && pos(/^FUNCTION_BLOCK "fb950_totemEco"/m) < pos(/^DATA_BLOCK "db3955i_totemEco_BC56"/m) && pos(/^DATA_BLOCK "db3955i_totemEco_BC56"/m) < pos(/^DATA_BLOCK "db3965i_totemEco_BC400"/m), 'ordem: UDT, DBs, FB, instancias');
+  for (const i of ['db3955i_totemEco_BC56', 'db3965i_totemEco_BC400']) assert.match(antes, new RegExp('DATA_BLOCK "' + i + '"[\\s\\S]*?"fb950_totemEco"\\s+BEGIN'), i + ' tem que ser instancia do fb950_totemEco');
 });
 
 test('gerador: fluxo em dia com os JSONs dos bancos, sem IP; cb/sb/hab (48 variaveis por banco) nos enderecos certos', () => {
