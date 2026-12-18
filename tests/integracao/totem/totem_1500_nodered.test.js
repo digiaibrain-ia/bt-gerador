@@ -36,6 +36,14 @@ test('PLC: UDT unico (cb/sb/setup, igual ao DB principal), DBs criados desse UDT
   for (const b of bancos) assert.match(ch, new RegExp('Banco := "' + b.plc.nomeDb + '"\\)'));
 });
 
+test('arquivo unico totem_tudo_v0.4.scl esta em dia e tem o UDT ANTES dos DBs e do FB', () => {
+  const antes = fs.readFileSync(path.join(PLC, 'totem_tudo_v0.4.scl'), 'utf8');
+  execFileSync('python3', [path.join(R, 'plc/bt2/gerador/gerar_totem_tudo_v0.4.py')]);
+  assert.strictEqual(fs.readFileSync(path.join(PLC, 'totem_tudo_v0.4.scl'), 'utf8'), antes, 'rode plc/bt2/gerador/gerar_totem_tudo_v0.4.py e commite');
+  const pos = x => antes.search(x);
+  assert.ok(pos(/^TYPE "udt_TotemBanco"/m) >= 0 && pos(/^TYPE "udt_TotemBanco"/m) < pos(/^DATA_BLOCK "db3950_TotemBC56"/m) && pos(/^DATA_BLOCK "db3950_TotemBC56"/m) < pos(/^DATA_BLOCK "db3960_TotemBC400"/m) && pos(/^DATA_BLOCK "db3960_TotemBC400"/m) < pos(/^FUNCTION_BLOCK "fb950_totemEco"/m));
+});
+
 test('gerador: fluxo em dia com os JSONs dos bancos, sem IP; cb/sb/hab (48 variaveis por banco) nos enderecos certos', () => {
   const antes = fs.readFileSync(FLUXO, 'utf8');
   execFileSync('python3', [path.join(R, 'nodered/gerador/gerar_totem_1500_v0.3.py')]);
