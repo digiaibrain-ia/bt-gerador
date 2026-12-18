@@ -2,7 +2,7 @@
 """Gera totem/dist/pacote_totem_v1.4.zip (pequeno): tela, servidor, PM2, fluxo do Node-RED, DBs/FB do PLC e LEIA-ME. Extrair em C:\\BT2. Nao inclui totem.env nem IPs."""
 import zipfile, pathlib, re, sys, subprocess
 R = pathlib.Path(__file__).resolve().parents[2]; T = R/'totem'
-subprocess.check_call([sys.executable, str(R/'scripts/totem/gera_config_embutida.py')]); subprocess.check_call([sys.executable, str(R/'nodered/gerador/gerar_totem_1500_v0.4.py')])
+subprocess.check_call([sys.executable, str(R/'scripts/totem/gera_config_embutida.py')]); subprocess.check_call([sys.executable, str(R/'nodered/gerador/gerar_totem_1500_v0.3.py')])
 arq = [(p, 'totem/' + str(p.relative_to(T))) for p in sorted((T/'public').rglob('*')) if p.is_file()]
 arq += [(T/'servidor/totem-server.js', 'totem/servidor/totem-server.js'), (T/'pm2/ecosystem.totem.config.js', 'totem/pm2/ecosystem.totem.config.js'), (T/'LEIA-ME.md', 'totem/LEIA-ME.md'),
         (R/'config/totem.env.example', 'totem/totem.env.example'), (R/'nodered/flows/bt2/totem-1500-api-v0.3.json', 'totem/nodered/totem-1500-flow.json')]
