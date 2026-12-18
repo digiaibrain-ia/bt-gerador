@@ -1,0 +1,9 @@
+{
+  "version": "1.3.6",
+  "project": "bt-gerador (banco de cargas BT2)",
+  "user_name": "Reginaldo",
+  "chat_language": "pt-BR",
+  "doc_language": "pt-BR",
+  "output_folder": "_reversa_sdd",
+  "note": "Espaço isolado: o Reversa não foi instalado no repositório. Specs vêm de docs/bt2."
+}

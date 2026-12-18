@@ -1,0 +1,43 @@
+// ============================================================================
+// fb950_totemEco v0.4 (RASCUNHO, NAO COMPILADO) - ECO DO TOTEM (18/12/2026). So para validar PEDIDO e RESPOSTA do totem.
+// O QUE FAZ : recebe o BANCO INTEIRO (tipo udt_TotemBanco: cb, sb, setup) em VAR_IN_OUT, le o CB e escreve o SB depois de AtrasoMs; desligar e imediato.
+//             Como no FB100 do projeto principal, chave DESABILITADA ou de reserva (> NumChaves) tem o CB zerado a cada ciclo.
+//             Na 1a varredura habilita as NumChaves chaves reais.
+// MONITORAR : os DADOS (cb, sb, setup) estao no DB do banco (db3950_TotemBC56 / db3960_TotemBC400): monitore la. O DB de instancia tem so o que e do proprio FB
+//             (tmr, iniciou, i) - parametro VAR_IN_OUT nao guarda valor, so referencia ao DB do banco. FB com acesso padrao: o DB de instancia mostra os deslocamentos.
+// NAO FAZ   : nenhuma entrada/saida fisica, nenhum DB fixo (so o que voce liga em Banco). Nao comanda carga.
+// ============================================================================
+FUNCTION_BLOCK "fb950_totemEco"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.4
+   VAR_INPUT
+      NumChaves : Int  := 13;          // chaves reais do banco (BC56 = 13, BC400 = 13)
+      AtrasoMs  : Time := T#300MS;     // atraso do retorno (imita o contator)
+   END_VAR
+   VAR_IN_OUT
+      Banco     : "udt_TotemBanco";    // db3950_TotemBC56 ou db3960_TotemBC400 (cb / sb / setup)
+   END_VAR
+   VAR
+      tmr     : Array[1..16] of TON_TIME;
+      iniciou : Bool;
+      i       : Int;
+   END_VAR
+
+BEGIN
+   IF NOT #iniciou THEN                                   // 1a varredura: habilita as chaves reais, zera comando e retorno
+      FOR #i := 1 TO 16 DO
+         #Banco.setup.habilitada[#i] := (#i <= #NumChaves);
+         #Banco.cb.ligar[#i]         := FALSE;
+         #Banco.sb.ligada[#i]        := FALSE;
+      END_FOR;
+      #iniciou := TRUE;
+   END_IF;
+
+   FOR #i := 1 TO 16 DO
+      IF (NOT #Banco.setup.habilitada[#i]) OR (#i > #NumChaves) THEN
+         #Banco.cb.ligar[#i] := FALSE;                    // desabilitada/reserva nao liga (derruba o comando)
+      END_IF;
+      #tmr[#i](IN := #Banco.cb.ligar[#i], PT := #AtrasoMs);
+      #Banco.sb.ligada[#i] := #tmr[#i].Q;                 // retorno = comando depois do atraso
+   END_FOR;
+END_FUNCTION_BLOCK

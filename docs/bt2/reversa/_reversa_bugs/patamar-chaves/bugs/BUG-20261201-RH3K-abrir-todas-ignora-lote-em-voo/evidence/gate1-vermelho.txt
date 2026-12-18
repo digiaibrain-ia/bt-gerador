@@ -1,0 +1,16 @@
+# Gate 1: teste de reproducao e regressao CONTRA O CODIGO ATUAL (medidor 1.10.234). Esperado: R1, R2 e R3 FALHAM (vermelho); R4 passa (comportamento preservado).
+# comando: BT2_AMBIENTE_TESTE=local BT2_FASE4_HTML=medidor_gerador_v1.10.234.html node --test fase4/zz_abrir_urgente.test.js
+    not ok 1 - R1 (reproducao): lote de 3 chaves em voo + abrir todas => as 3 terminam abertas
+      error: |-
+        chaves que ficaram LIGADAS
+    not ok 2 - R2: lote deu 504 (estado incerto; a tela volta para "aberta" mas o PLC aplica depois) + abrir todas => abre mesmo assim
+      error: |-
+        chaves que ficaram LIGADAS (estado incerto)
+    not ok 3 - R3: fluxo ANTIGO sem /lote, 4 cliques de ligar (um na fila de POST do navegador) + abrir todas => as 4 terminam abertas
+      error: |-
+        chaves que ficaram LIGADAS (fluxo antigo)
+    ok 4 - R4: o clique do OPERADOR (nao e emergencia) numa chave em envio continua ignorado
+not ok 1 - BUG RH3K: Abrir TODAS com comando em voo (Node-RED real + PLC simulado lento)
+  error: '3 subtests failed'
+# pass 1
+# fail 3

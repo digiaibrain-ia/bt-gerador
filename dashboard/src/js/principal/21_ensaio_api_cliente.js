@@ -208,7 +208,7 @@ const podeSalvar=i=>faixaCarga(i)&&liberadoTempo(i);
 function ensCamposPreench(){
   const eq={},v=x=>(x==null||x==='-')?'':String(x);
   DADOS.equip.forEach(r=>{eq[String(r[0]).toLowerCase()]={fabricante:v(r[1]),modelo:v(r[2]),serie:v(r[3])}});
-  return Object.assign({serie:DADOS.serie,versao:DADOS.versao,data:DADOS.data||hojeTxt(),fase:DADOS.fase,frequenciaHz:DADOS.freq,tensaoV:DADOS.tensao,tempAmbienteC:DADOS.tamb,potenciaKw:DADOS.pot,equipamentos:eq},window.__DADOS_ORIGEM||{}); // v1.10.203: + origemDados/ns (opcionais)
+  return Object.assign({serie:DADOS.serie,versao:DADOS.versao,data:DADOS.data||hojeTxt(),fase:DADOS.fase,frequenciaHz:DADOS.freq,tensaoV:DADOS.tensao,tempAmbienteC:DADOS.tamb,potenciaKw:DADOS.pot,equipamentos:eq,psns:DADOS.psns||'',pn:DADOS.pn||'',nsTexto:DADOS.ns||''},window.__DADOS_ORIGEM||{});   // v1.10.254: PS/NS, PN e NS vão ao DB2100 (flow v1.11) // v1.10.203: + origemDados/ns (opcionais)
 }
 async function ensEnviaPreench(){
   const campos=ensCamposPreench();
@@ -221,7 +221,12 @@ async function ensEnviaPreench(){
       const p=j.preenchimento,c=p&&typeof p==='object'?(p.campos&&typeof p.campos==='object'?p.campos:p):null;
       if(!c||c.serie==null||c.serie==='')ENS.prea={estado:'semConf',erro:'a leitura de volta não trouxe o preenchimento',serie:campos.serie};
       else if(String(c.serie).trim()!==String(campos.serie).trim()||(c.versao!=null&&String(c.versao).trim()!==String(campos.versao).trim()))throw new ErroEns('leitura',`a leitura de volta traz série "${c.serie}" / versão "${c.versao}" e foi enviado "${campos.serie}" / "${campos.versao}"`);
-      else ENS.prea={estado:'ok',erro:'',serie:campos.serie};
+      else{
+        /* v1.10.256: PS/NS, PN e NS (flow v1.13): se o Node-RED devolveu os campos, têm de ser iguais ao enviado (mesma limpeza do servidor). Flow antigo não devolve: não confere. */
+        const lim=v=>String(v==null?'':v).replace(/[\s*]/g,'').replace(/[Øø∅]/g,'0').toUpperCase().slice(0,40);
+        for(const [k,env] of [['psns',campos.psns],['pn',campos.pn],['ns',campos.nsTexto]])if(c[k]!==undefined&&lim(c[k])!==lim(env))throw new ErroEns('leitura',`a leitura de volta traz ${k==='psns'?'PS/NS':k.toUpperCase()} "${c[k]}" e foi enviado "${env}"`);
+        ENS.prea={estado:'ok',erro:'',serie:campos.serie};
+      }
     });
     if(ensUsaMock())T.simulado=true;
   }catch(e){ENS.prea={estado:'erro',erro:ensMsgErro(e),serie:campos.serie};msgGer('Preenchimento NÃO gravado no PLC: '+ensMsgErro(e))}

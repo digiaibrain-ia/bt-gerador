@@ -29,7 +29,7 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
   <h1>Gerador Diesel · Ensaio</h1>
   <div class="tools">
     <span class="grp"><button id="bMenos" title="Diminuir o tamanho da letra">A−</button><span id="escTxt">100%</span><button id="bMais" title="Aumentar o tamanho da letra (a tela pode passar a rolar)">A+</button></span>
-    <button id="bModo" type="button" title="Modo de operação: tipo de ensaio, salvamento, gráfico e modo do Node-RED">⚙ Modo</button>
+    <button id="bModo" type="button" title="Modo de operação: tipo de ensaio, salvamento, gráfico e visão do operador">⚙ Modo</button>
     <button id="bDados" title="Dados do ensaio (nº de série, equipamento, tensão...)">Dados</button>
     <button id="bAmo" type="button" title="Painel do registro de aprendizado: amostras por modelo de DSE e gerador">Amostras</button>
     <button id="bCentral" type="button" title="Central de registros: salvar ou imprimir logs, amostras, monitoramento e alertas (também no botão direito)">🗂 Registros</button>
@@ -126,6 +126,15 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
               <span id="sapStat"></span>
             </div>
             <details id="sapBruto" hidden><summary>Texto reconhecido (bruto)</summary><pre id="sapTxt"></pre></details>
+          </div>
+          <div class="jlin">
+            <label>PS/NS <span class="ibub" tabindex="0" data-tip="Digite ou cole o texto do 4E e dê Enter. Lê só kVA e Hz (preenche Frequência e Potência) e separa PN e NS. Limpa os outros campos e guarda um rascunho.">i</span><input id="dPsNs" autocomplete="off" placeholder="M9SGD40060019SDSWA00903" spellcheck="false"></label>
+            <span id="dPsNsInfo" class="cat-i" aria-live="polite"></span>
+          </div>
+          <div class="jlin jl3">
+            <label>PN<input id="dPn" autocomplete="off" spellcheck="false"></label>
+            <label>NS<input id="dNs" autocomplete="off" spellcheck="false"></label>
+            <span></span>
           </div>
           <div class="jlin jl3">
             <label>Nº de série<input id="dServ" autocomplete="off"></label>
@@ -443,12 +452,10 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
     <h4>Salvamento das etapas <span class="ibub" tabindex="0" data-nota="mdSalvaNota" data-tip="">i</span></h4>
     <span class="ensseg" id="mdSalva"><button type="button" data-v="1">Manual</button><button type="button" data-v="0">Automático</button><button type="button" data-v="P">Por patamar</button></span>
     <p class="jnota" id="mdSalvaNota"></p>
-    <h4>Impressão automática ao fim do ensaio <span class="ibub" tabindex="0" data-nota="aimpNota" data-tip="">i</span></h4>
+    <h4>Impressão automática <span class="ibub" tabindex="0" data-nota="aimpNota" data-tip="">i</span></h4>
     <div class="aimp" id="aimpCard">
       <label class="stusa"><input type="checkbox" id="aimpOn"> Gerar o relatório (PDF) sozinho quando o ensaio terminar</label>
       <label class="stusa"><input type="checkbox" id="aimpPrt"> Também abrir a impressão do navegador</label>
-      <div class="aimprow"><button type="button" id="aimpPasta" class="cfgbtn inl">📁 Escolher pasta…</button><button type="button" id="aimpAut" class="cfgbtn inl" hidden>Autorizar pasta</button><span id="aimpPastaNome" class="aimpnome"></span></div>
-      <div class="aimprow"><input type="text" id="aimpCam" placeholder="Colar o caminho de destino (ex.: D:\Ensaios\Relatorios)" aria-label="Caminho de destino (referência)" autocomplete="off" spellcheck="false"><button type="button" id="aimpCopia" class="cfgbtn inl">Copiar</button></div>
       <p class="jnota" id="aimpNota"></p>
     </div>
     <h4>Gráfico do ensaio <span class="ibub" tabindex="0" data-nota="mdGraNota" data-tip="">i</span></h4>
@@ -460,8 +467,6 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
     <h4>Perguntar ao final do ensaio <span class="ibub" tabindex="0" data-nota="mdPfNota" data-tip="">i</span></h4>
     <span class="ensseg" id="mdPf"><button type="button" data-v="1">Sim</button><button type="button" data-v="0">Não</button></span>
     <p class="jnota" id="mdPfNota"></p>
-    <h4>Modo do Node-RED (PLC)</h4>
-    <div id="mdNode"></div>
   </div>
 </dialog>
 
@@ -557,6 +562,28 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
   <div class="jt livre"><span>🧭 Detalhes do Patamar</span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
   <div class="jb" id="dlgPatDetCp"></div>
 </dialog>
+
+<dialog id="dlgConfPat" class="jan livre" data-nofora style="--w:520px">
+  <div class="jt livre"><span>🔍 Conferência do cálculo</span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
+  <div class="jb" id="dlgConfPatCp"></div>
+</dialog>
+
+<dialog id="dlgPatPlc" class="jan livre" data-nofora style="--w:780px">
+  <div class="jt livre"><span>🧠 PATAMAR CONDUZIDO PELO PLC <span class="tcest" id="ppEstado">—</span></span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
+  <div class="jb">
+    <div class="tcav">⚠ <b>O PLC liga e desliga chaves reais</b> quando ativo · carga de potência DESACOPLADA nos testes <span class="ibub" tabindex="0" data-tip="O Patamar passa a ser conduzido pelo PLC: você escolhe as chaves e o PLC liga em grupos, com tempo entre eles, confere o retorno do ET200 e mostra o resultado. Manual = só executa quando você clica Aplicar. Auto = executa sozinho. Desabilitar uma chave abre na hora. Com o Patamar ativo, o Node-RED recusa LIGAR chave por fora (409); desligar continua permitido.">ⓘ</span></div>
+    <div class="pprow"><span class="ppl">Banco</span><div class="ppg" id="ppBancos"></div><span class="ppvida" id="ppVida" title="Batimento do PLC (vida)">●</span><span class="ppmut" id="ppLido"></span></div>
+    <div class="pprow"><span class="ppl">PLC</span><label class="ppck"><input type="checkbox" id="ppConf"> Confirmo: carga <b>DESACOPLADA</b></label><label class="ppck"><input type="checkbox" id="ppAtivo" disabled> PLC conduz o Patamar</label>
+      <span class="ppl">Modo</span><div class="ppg"><label class="ppck"><input type="radio" name="ppModo" value="manual" checked> Manual</label><label class="ppck"><input type="radio" name="ppModo" value="auto"> Auto</label></div></div>
+    <div class="ppchv" id="ppChaves" role="group" aria-label="Chaves do banco: clique para escolher"></div>
+    <div class="ppleg">tracejada = no plano · âmbar = comandada (cb) · verde = confirmada (sb) · vermelha = falha · cinza riscada = desabilitada · contorno azul = sua seleção ainda não enviada</div>
+    <div class="ppn"><button type="button" class="bt s" id="ppEnvia">Enviar seleção</button><button type="button" class="bt p" id="ppAplica">Aplicar</button><button type="button" class="bt s" id="ppRearma">Rearmar falha</button><span class="ppkw" id="ppKw"></span></div>
+    <details class="ppdet"><summary>Parâmetros</summary><div class="ppn"><label>Grupo <input id="ppGrupo" type="number" min="1" max="8" value="3"></label><label>Espaço (ms) <input id="ppEspaco" type="number" min="0" step="100" value="1000"></label>
+      <label>kW por passo (0 = sem limite) <input id="ppKwPasso" type="number" min="0" step="1" value="0"></label><label>kW total (0 = sem limite) <input id="ppKwTotal" type="number" min="0" step="1" value="0"></label><button type="button" class="bt s" id="ppParams">Enviar parâmetros</button></div></details>
+    <div class="ppmsg" id="ppMsg" role="status"></div>
+  </div>
+</dialog>
+
 <dialog id="dlgTabPot" class="jan livre" data-nofora style="--w:640px">
   <div class="jt livre"><span>📋 Tabela de potência (60 Hz)</span><button type="button" class="jx" data-fecha aria-label="Fechar" title="Fechar">✕</button></div>
   <div class="jb" id="tpCorpo"></div>
@@ -712,7 +739,7 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
     <div class="col">
       <!-- v1.10.130: PATAMAR virou card próprio, EMPILHADO acima do card Banco de Cargas (ids dos botões inalterados) -->
       <section class="panel" id="patCard">
-        <div class="hrow"><h2>Patamar</h2><button type="button" id="bGuiado" class="cfgbtn inl" title="Assistente que sugere as chaves de cada patamar (sem comandar nada até você confirmar). O liga/desliga do Patamar fica dentro do diálogo.">🧭 Patamar Guiado</button><span class="enschip" id="bGuiadoRun" title="Estado do Patamar Guiado (só mostra; o liga/desliga fica dentro do diálogo)">Patamar: Off</span><button type="button" id="bPatDet" class="cfgbtn inl" title="Resumo por banco, plano de passos, operador, fonte do DSE, mapa, tabela de potência e ajustes">Detalhes ⋯</button><button type="button" id="bAplicaPat" class="cfgbtn inl" hidden title="Patamar Manual: aplica as chaves sugeridas (tracejadas) com os ajustes que você fez">✔ Aplicar</button></div>
+        <div class="hrow"><h2>Patamar</h2><button type="button" id="bGuiado" class="cfgbtn inl" title="Assistente que sugere as chaves de cada patamar (sem comandar nada até você confirmar). O liga/desliga do Patamar fica dentro do diálogo.">🧭 Patamar Guiado</button><span class="enschip" id="bGuiadoRun" title="Estado do Patamar Guiado (só mostra; o liga/desliga fica dentro do diálogo)">Patamar: Off</span><button type="button" id="bConfPat" class="cfgbtn inl" title="Conferência do cálculo: percorre o Patamar degrau a degrau com o operador, sem comandar chave nenhuma (só Demo/SIDSE).">🔍 Conferir</button><button type="button" id="bPatDet" class="cfgbtn inl" title="Resumo por banco, plano de passos, operador, fonte do DSE, mapa, tabela de potência e ajustes">Detalhes ⋯</button><button type="button" id="bPatPlc" class="cfgbtn inl" disabled title="Só disponível no modo DEMO + PLC ou real: o PLC conduz o Patamar (grupos, Manual/Auto) e o HTML só pede e mostra.">🧠 Patamar no PLC</button><button type="button" id="bAplicaPat" class="cfgbtn inl" hidden title="Patamar Manual: aplica as chaves sugeridas (tracejadas) com os ajustes que você fez">✔ Aplicar</button></div>
       
         <!-- v1.10.132: todo o conteúdo do antigo diálogo Patamar Guiado mora aqui. O <dialog> continua existindo (mesmo id, mesmos eventos) mas fica inline e sempre "open". -->
         <dialog id="dlgGuiado" class="jan livre" data-nofora data-jw-ok="1" open>
@@ -741,8 +768,6 @@ css/09_botoes_placas_correcoes_barra_dev.css                   # Botões sem bor
 </main>
 <footer><span id="foot">Aguardando primeira leitura…</span><span id="footVer"></span></footer>
 
-<script src="catalogo_ferramentas.js"></script>
-<script src="menu_dev_v0.3.js"></script>
 <script><!--@raw
 js/01_rodizio_chaves.js                                        # Rodízio de chaves e entrada escalonada (cópia embutida)
 --></script>
@@ -787,6 +812,7 @@ js/principal/37_registro_do_ensaio.js                          # Registro do ens
 js/principal/38_modo_de_testes_e_partida.js                    # Modo de testes (senha, Demo, servidor) e partida final da tela
 js/principal/39_dev_observacao.js                              # Observação para desenvolvimento (buffer de eventos DEV.OBS)
 js/principal/40_robo_operador_secreto.js                       # Robô de inspeção (DEV.OPS), roteiros por fase, relatório
+js/principal/42_patamar_plc.js                               # Patamar conduzido pelo PLC: pedido (um só) e estado, chaves, Aplicar
 --></script>
 
 <script><!--@raw
@@ -795,11 +821,6 @@ js/02_api_cards.js                                             # API interna dos
 <script><!--@raw
 js/03_modo_operador.js                                         # Visão simples do operador
 --></script>
-<script>
-<!--@raw
-../modulos-fonte/rnc_defeito_v0.4.js                           # idêntico ao módulo-fonte (uma fonte só)
--->
-</script>
 <script><!--@raw
 js/04_bancos_visiveis.js                                       # Card Banco de cargas: só os bancos selecionados
 --></script>
@@ -818,7 +839,7 @@ js/05_janelas.js                                               # Janelas flutuan
 </script>
 <script>
 <!--@raw
-../modulos-fonte/dados_ensaio_ns_v0.2.js                       # idêntico ao módulo-fonte (uma fonte só)
+../modulos-fonte/dados_ensaio_ns_v0.3.js                       # idêntico ao módulo-fonte (uma fonte só)
 --></script>
 <script><!--@raw
 js/06_paginas_embutidas.js                                     # DADO: páginas embutidas (gráfico do ensaio etc., 236 KB em texto)

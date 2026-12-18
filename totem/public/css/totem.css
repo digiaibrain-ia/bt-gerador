@@ -1,0 +1,90 @@
+/* Totem BT2 — projetada para 1024x768 (monitor touch) e FLUIDA: preenche a janela/zoom que houver (cabe em 1024x768; abaixo disso rola na vertical). Cores e estados copiados do medidor (01_base.css). */
+:root{--bg:#f3f5f8;--card:#fff;--txt:#141414;--mut:#5b6b7e;--line:#dde2e8;--seg:#e3e8ee;--ok:#2e9a5f;--bad:#d64545;--band:#eceff3;--dis:#ffe27a;--disb:#c99a00;--cmd:#e08a00}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;min-height:100%;overflow-x:hidden;overflow-y:auto;background:var(--bg);color:var(--txt);font:15px "Segoe UI",system-ui,sans-serif;user-select:none;touch-action:manipulation}
+#app{display:grid;grid-template-columns:290px minmax(0,1fr);gap:10px;padding:10px;min-height:100vh}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:var(--card);border-radius:12px;box-shadow:0 1px 5px #0002;padding:10px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#dfe4ec;border-radius:9px;padding:6px 8px 6px 10px;font-weight:700;font-size:12px;letter-spacing:.03em;min-height:36px}
+.chip{white-space:nowrap;border:2px solid #c9cfd9;background:#fff;color:var(--txt);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;font-family:inherit;letter-spacing:0;cursor:pointer}
+.chip.off{opacity:.6}
+.clock{display:flex;align-items:baseline;gap:8px;margin-top:6px;white-space:nowrap}
+.clock b{font-size:50px;font-variant-numeric:tabular-nums;line-height:1}.clock span{font-size:16px;color:var(--mut)}
+.btns{display:flex;gap:6px;margin-top:8px;align-items:center}
+.btns button{flex:1;border:1px solid #c9cfd9;background:#e3e8ee;border-radius:9px;padding:14px 0;font-weight:700;font-size:12px;font-family:inherit;color:var(--txt);cursor:pointer}
+.btns button:active{background:#cfd6e0}
+#lamp{flex:none;width:34px;height:34px;border-radius:50%;border:3px solid #c9cfd9;background:#fff}
+#lamp.cont{background:var(--ok);border-color:#1d6d41}
+.stages{display:flex;gap:3px;margin-top:10px}
+.st{min-width:0}.st .t{font-size:10px;text-align:center;color:var(--mut);white-space:nowrap}.st.cur .t{color:var(--txt);font-weight:700}
+.st .b{height:26px;background:var(--seg);margin:3px 0;position:relative;overflow:hidden}
+.st .b i{position:absolute;inset:0 auto 0 0;width:0;background:#9a9a9a}.st.done .b i{width:100%;background:#b5b5b5}.st.cur .b i{background:#555}
+.st .m{font-size:10px;text-align:center;color:var(--mut)}
+.sub{margin:8px 0 2px;color:var(--mut);font-size:13px}.sub .pede{color:#1d6d41;font-weight:700}
+.tens{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.tens button{border:0;border-radius:10px;padding:24px 0;font-weight:700;font-size:26px;font-family:inherit;background:#c9cfd9;color:#4b5563;cursor:pointer}
+.tens button.on{background:var(--ok);color:#fff}
+#area{min-width:0}#cardBanco{height:100%;display:flex;flex-direction:column}
+.vazio{flex:1;display:grid;place-items:center;color:var(--mut)}
+.lig{display:flex;gap:18px;font-size:12px;color:var(--mut);padding-top:6px}.lig .ok{color:#1d6d41;font-weight:700}.lig .er{color:var(--bad);font-weight:700}
+dialog{border:0;border-radius:12px;padding:0;width:520px;box-shadow:0 8px 40px #0006}dialog::backdrop{background:#0004}
+.jt{display:flex;align-items:center;background:#dfe4ec;padding:10px 14px;font-weight:700;border-radius:12px 12px 0 0}.jt .x{margin-left:auto;border:0;background:none;font-size:24px;cursor:pointer}
+.jb{padding:12px 14px;display:flex;flex-direction:column;gap:10px}.jb label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);font-weight:700}
+.jb input{font-size:16px;font-family:inherit;padding:10px;border:2px solid #c9cfd9;border-radius:8px}
+.jb .acoes{display:flex;gap:8px;justify-content:flex-end}.jb .acoes button{padding:12px 22px;border-radius:9px;border:1px solid #c9cfd9;background:#e3e8ee;font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}
+.jb .acoes button.pri{background:var(--ok);color:#fff;border-color:#1d6d41}
+
+@keyframes piscaVerde{0%,100%{background:#2e9a5f;border-color:#1d6d41;color:#fff}50%{background:#eafff2;border-color:#2e9a5f;color:#1d6d41}}
+.btns button.pede{animation:piscaVerde 1.1s ease-in-out infinite;border-width:2px}
+.btns button:disabled{opacity:.45}
+
+.abas{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.abas button{position:relative;border:2px solid #c9cfd9;background:#fff;border-radius:9px;padding:9px 0;font-weight:700;font-size:13px;font-family:inherit;color:var(--mut);cursor:pointer}
+.abas button.a{background:#dfe4ec;color:var(--txt);border-color:#9aa5b1}
+.abas button.roda::after{content:"";position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--ok)}
+#cardEnsaio[data-modo=livre] #stages,#cardEnsaio[data-modo=livre] .sub,#cardEnsaio[data-modo=livre] #clkTot{display:none}
+#cardEnsaio[data-modo=livre] .clock b{font-size:56px}
+
+/* ---- banco de cargas e chaves (cores/estados copiados do medidor: .tile.dis amarelo, .tile.cmd contorno laranja, .tile.blk, .tile.unk) ---- */
+.selo{background:#ffe27a;color:#4a3b00;border:1px solid var(--disb);border-radius:999px;padding:3px 10px;font-size:10px;font-weight:700;letter-spacing:.04em;margin-left:auto;margin-right:8px;white-space:nowrap}
+#bChaves{margin-left:0}.selo[hidden]{display:none}
+#cardBanco{display:flex;flex-direction:column;height:100%}
+#bancos{flex:1;min-height:0;padding-top:8px;display:flex;flex-direction:column;gap:8px}
+.bk{background:#fafbfd;border:1px solid var(--line);border-radius:10px;padding:7px 8px}
+.bkh{display:flex;align-items:center;gap:6px;margin-bottom:6px;white-space:nowrap}
+.bkh h3{margin:0;font-size:16px}
+.ind{padding:5px 10px;border-radius:999px;font-weight:700;font-size:12px;background:#e3e8ee;color:#4b5563}
+.ind.ok{background:#dff3e6;color:#17803b}.ind.al{background:#fde7d3;color:#b45309}
+.bkh .kw{margin-left:auto;font-weight:800;font-size:15px}.bkh .kw small{font-weight:500;color:var(--mut)}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.tile{position:relative;border-radius:10px;background:#fff;border:2px solid #d5dae3;padding:6px 2px 7px;text-align:center;cursor:pointer;touch-action:none}
+.tile .kw{font-weight:800;font-size:16px}.tile .n{position:absolute;top:-7px;left:-3px;width:17px;height:17px;border-radius:50%;background:#dfe4ec;font-size:10px;font-weight:700;line-height:17px;color:var(--mut)}
+.tile svg{display:block;margin:4px auto 2px;width:50px;height:auto;aspect-ratio:72/104}
+.tile .tag{font-size:11px;font-weight:700;height:15px;color:#4b5563}
+.sw-box{fill:#d9dde4;stroke:#aab1bd;stroke-width:3}.sw-lv{fill:#8b94a3;stroke:#6b7686;stroke-width:2}.tile .lv{transition:transform .15s}
+.tile.on{border-color:var(--ok);background:#e8f6ed}.tile.on .sw-box{fill:#bfe6cc;stroke:var(--ok)}.tile.on .sw-lv{fill:var(--ok);stroke:#157a38}.tile.on .lv{transform:translateY(-31px)}.tile.on .tag{color:#17803b}
+.tile.pend{outline:2px solid var(--cmd);outline-offset:-2px}
+.tile.dis{background:var(--dis)!important;border-color:var(--disb)!important;color:#4a3b00}.tile.dis .sw-box{fill:#f3e2a8;stroke:var(--disb)}.tile.dis .sw-lv{fill:#d9b24a;stroke:var(--disb)}.tile.dis .tag{color:#7a5d00}
+.tile.blk{opacity:.45;cursor:not-allowed}
+.tile.unk{outline:2px dashed var(--bad);outline-offset:-3px;cursor:not-allowed}.tile.unk .tag{color:var(--bad)}
+.msg{min-height:22px;padding-top:6px;font-size:13px;font-weight:700;color:#b45309}
+.abas2{display:flex;gap:6px;margin-left:14px}.abas2 button{border:2px solid #c9cfd9;background:#fff;border-radius:9px;padding:7px 14px;font-weight:700;font-family:inherit;cursor:pointer}.abas2 button.a{background:var(--ok);color:#fff;border-color:#1d6d41}
+#listaChaves{max-height:600px;overflow:auto;gap:5px}
+.rw{display:flex;align-items:center;gap:12px;border:2px solid #d5dae3;border-radius:10px;padding:7px 12px;background:#fff;font-weight:700;cursor:pointer}
+.rw.dis{background:var(--dis);border-color:var(--disb)}.rw input{width:26px;height:26px;margin:0}.rw .t{flex:1}.rw .k{font-weight:800}
+#dlgChaves{width:560px}
+
+button.ind{border:0;font-family:inherit;cursor:pointer;min-height:34px;padding:6px 14px}
+.ind.lc{border:2px solid transparent}.ind.lc.pend{outline:2px solid var(--cmd);outline-offset:1px}.ind.lc.unk{outline:2px dashed var(--bad);outline-offset:1px;cursor:not-allowed}
+
+
+/* banco sem bits de seletora/banco no DB (rota plc): so as chaves */
+.bk.sembits .sel,.bk.sembits .lc{display:none}
+
+/* chave de rota (Simulacao / PLC) na barra do banco */
+.rotatog{display:inline-flex;gap:4px;margin-left:auto}
+.rotatog button{border:2px solid #c9cfd9;background:#fff;color:var(--mut);border-radius:9px;padding:7px 12px;font-weight:700;font-size:12px;font-family:inherit;cursor:pointer}
+.rotatog button.a{background:var(--ok);border-color:#1d6d41;color:#fff}
+.rotatog button.a[data-r=local]{background:#5b6b7e;border-color:#3f4d5f}
+.rotatog+.selo{margin-left:8px}
+.ver{margin-top:auto;font-size:11px;color:var(--mut);padding:0 4px 2px}

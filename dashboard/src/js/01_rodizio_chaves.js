@@ -349,7 +349,26 @@
   /** "Chave trocada" (manutenção/operador): zera o desgaste daquela chave. Por quê: chave nova não deve ser tratada como velha. */
   function chaveTrocada(estado, i) { estado.acion = estado.acion || []; estado.horas = estado.horas || []; estado.acion[i] = 0; estado.horas[i] = 0; return estado; }
 
-  raiz.RodizioChaves = { TABELA_FISICA, PADRAO, sugere, sugereExaustivo: sugere2, avalia, planoEntrada, picoPlano, limiteKw, guarda, podeLigar, registraUso, chaveTrocada, soma };
+
+  /** v0.7: ALVO em kW de um patamar, em aritmética de INTEIROS (milésimos de kW): kw100 × pct / 100 sem acumular erro de ponto flutuante.
+   *  Por quê: 29,1 × 30 / 100 em decimal puro pode dar 8,729999...; aqui o resultado é sempre o valor arredondado em 0,001 kW. */
+  function alvoKw(kw100, pct) {
+    if (!(isFinite(kw100) && kw100 > 0 && isFinite(pct) && pct >= 0)) return null;
+    return Math.round(Math.round(kw100 * 1000) * pct / 100) / 1000;
+  }
+
+  /** v0.7: pontos % INTERMEDIÁRIOS entre dois patamares (ex.: 30 → 50 de 5 em 5 = [35, 40, 45]), contados em CENTÉSIMOS de ponto % (inteiros).
+   *  passos = lista de números (pontos %); o último passo se repete. Só sobe (de < ate); vazio = sem sub-degraus. Máximo 200 passos. */
+  function subDegraus(de, ate, passos) {
+    const ps = (passos || []).map(x => Math.round(+x * 100)).filter(n => Number.isFinite(n) && n > 0);
+    const A = Math.round(+ate * 100); let P = Math.round(+de * 100);
+    if (!ps.length || !Number.isFinite(P) || !Number.isFinite(A) || P >= A) return [];
+    const out = [];
+    for (let k = 0; k < 200; k++) { P += ps[Math.min(k, ps.length - 1)]; if (P >= A) break; out.push(P / 100); }
+    return out;
+  }
+
+  raiz.RodizioChaves = { TABELA_FISICA, alvoKw, subDegraus, PADRAO, sugere, sugereExaustivo: sugere2, avalia, planoEntrada, picoPlano, limiteKw, guarda, podeLigar, registraUso, chaveTrocada, soma };
   if (typeof module !== 'undefined') module.exports = raiz.RodizioChaves;
 })(typeof window !== 'undefined' ? window : globalThis);
 

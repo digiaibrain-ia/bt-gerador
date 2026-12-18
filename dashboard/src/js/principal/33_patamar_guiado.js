@@ -23,15 +23,13 @@
     ligaAntes:true,        // liga as chaves novas ANTES de tirar as antigas
     janelaS:1,             // segundos entre ligar as novas e desligar as antigas
     pausaSubS:1,           // segundos entre um sub-degrau e o próximo
+    lote:true,             // v1.10.233: 1 POST por banco e por passo (rota /lote do Node-RED); sem a rota (fluxo antigo) cai sozinho no espaço entre chaves abaixo
+    grupo:3,               // v1.10.234: chaves que entram JUNTAS num mesmo grupo (2 a 3). 1 = chave a chave. Com Node-RED antigo (sem /lote) o grupo é limitado a 2.
+    espacoMs:1000,         // v1.10.234: ms de PAUSA entre um grupo e o próximo (conta depois que o PLC confirmou o grupo anterior). Antes (1.10.232): entre chaves, 500. ASSUMIDO — a confirmar na bancada
     sobrePts:5,            // sobreposição máxima: enquanto as chaves antigas e as novas estão ligadas juntas, a carga pode passar do nível do sub-degrau em no máximo estes pontos % (ASSUMIDO — a confirmar)
     pesoMudanca:5,         // custo de trocar uma chave já ligada nos sub-degraus (alto = mantém o que já está ligado e só acrescenta; o rodízio só desempata). Interno.
     trechos:[{de:30,ate:50,passos:'5'},{de:50,ate:100,passos:'10'},{de:100,ate:107,passos:'3,4'}]   // passos em pontos %; vários separados por vírgula (o último se repete)
   }}
-  /** Garante o formato certo mesmo com valor antigo/estranho guardado no navegador. */
-  function escNorm(e){const p=ESC_PADRAO();if(!e||typeof e!=='object')return p;
-    const n=(v,d)=>{v=+v;return isFinite(v)&&v>=0?v:d};
-    return{ativo:e.ativo!==false,ligaAntes:e.ligaAntes!==false,janelaS:n(e.janelaS,p.janelaS),pausaSubS:n(e.pausaSubS,p.pausaSubS),sobrePts:n(e.sobrePts,p.sobrePts),pesoMudanca:n(e.pesoMudanca,p.pesoMudanca),
-      trechos:p.trechos.map((t,i)=>({de:t.de,ate:t.ate,passos:(e.trechos&&e.trechos[i]&&typeof e.trechos[i].passos==='string')?e.trechos[i].passos:t.passos}))}}
   const listaPassos=txt=>String(txt==null?'':txt).split(/[;,\s]+/).map(Number).filter(n=>isFinite(n)&&n>0);
   const G={kw100:'',vFF:'',hz:'',pctLim:110,   // limite 110 % = ASSUMIDO (provisório, único para todos os geradores)
     exc:2.5,                                                    // pontos % aceitos acima de 100 % no modo "atingir o mínimo" (107 %): 107+2,5 = 109,5 % (< limite 110 %). Decisão do operador 28/10
@@ -40,9 +38,12 @@
     modelo:'',
     guiadoOn:false,fonteDse:'SIDSE',tolDseS:5,                                                  // segundos sem DSE antes de abrir as chaves. ASSUMIDO — a confirmar
     sel:Object.fromEntries(BANCOS.map(b=>[b.id,[]])),sug:Object.fromEntries(BANCOS.map(b=>[b.id,null])),selCons:{},msg:'',plano:null};   // v1.10.134: selCons = seleção sugerida para os bancos só-consulta (BC59,5/BC550) — nunca persistida, nunca comandada
-  try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)['kw100','pctLim','exc','deg','pausa','desl','tolDseS','modelo','fonteDse','esc','comb'].forEach   /* v1.10.1: guiadoOn NÃO é restaurado: o guiado automático sempre nasce desligado */(k=>{if(j[k]!==undefined)G[k]=j[k]});if(G.exc===2)G.exc=2.5 /* v1.9.88: o valor antigo (2) vira o novo padrão (2,5) */;if(j&&j.usa&&typeof j.usa==='object')BANCOS.forEach(b=>{if(typeof j.usa[b.id]==='boolean')G.usa[b.id]=j.usa[b.id]})}catch(e){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }   // v1.10.153: a seleção dos bancos também é lembrada
-  G.esc=escNorm(G.esc);
-  const salva=()=>{try{localStorage.setItem(LS,JSON.stringify(G))}catch(e){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }};
+  /* v1.10.250: estado da CONFERÊNCIA passo a passo (ver o bloco "CONFERÊNCIA" mais abaixo). on=false: o Patamar funciona exatamente como sempre.
+     virt=true: o estado das chaves é VIRTUAL (st) e nada é comandado. v1.10.254: a Conferência abre num diálogo próprio (chip 🔍 Conferir) e só vale com Demo/SIDSE. */
+  const CF={on:false,virt:true,idx:-1,st:{},kw:0,quiet:false,pos:-1,n:0,plano:null,regs:[],fimEt:false,fim:false,auto:null,modelo:'',msg:'',obsEt:[]};   // v1.10.254: só calcula (virt sempre true); o modo 'comandando' foi retirado
+  let cfAviso='',ultC='';   // aviso curto do diálogo da Conferência; cache do HTML do diálogo
+  try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)['kw100','modelo','fonteDse','comb']   /* v1.10.249: limite, excesso, degrau, pausas, DSE e escalonador são FIXOS (valores de G e ESC_PADRAO): não voltam mais do navegador */.forEach   /* v1.10.1: guiadoOn NÃO é restaurado: o guiado automático sempre nasce desligado */(k=>{if(j[k]!==undefined)G[k]=j[k]});if(j&&j.usa&&typeof j.usa==='object')BANCOS.forEach(b=>{if(typeof j.usa[b.id]==='boolean')G.usa[b.id]=j.usa[b.id]})}catch(e){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }   // v1.10.153: a seleção dos bancos também é lembrada
+    const salva=()=>{try{localStorage.setItem(LS,JSON.stringify(G))}catch(e){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }};
   const sugVazio=()=>Object.fromEntries(BANCOS.map(b=>[b.id,null]));
   const RD=Object.fromEntries(BANCOS.map(b=>[b.id,{acion:[],horas:[]}]));   // desgaste por chave (rodízio)
   try{const j=JSON.parse(localStorage.getItem(LSR)||'null');if(j)for(const k in RD)if(j[k])RD[k]=j[k]}catch(e){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }
@@ -54,8 +55,8 @@
   /* ---- ponte com o resto do medidor (leitura) ---- */
   const off=bi=>{let k=0;for(let j=0;j<bi;j++)k+=BANCOS[j].chaves.length;return k};
   const real=()=>CH_SRV.fonte==='nodered';
-  const cmdDe=i=>real()?!!CH_CMD[i]:!!SIM.ch[i];          // comando pedido
-  const ligDe=i=>real()?!!CH_LIG[i]:!!SIM.ch[i];          // chave realmente ligada (feedback)
+  const cmdDe=i=>CF.on&&CF.virt?!!CF.st[i]:real()?!!CH_CMD[i]:!!SIM.ch[i];          // comando pedido
+  const ligDe=i=>CF.on&&CF.virt?!!CF.st[i]:real()?!!CH_LIG[i]:!!SIM.ch[i];          // chave realmente ligada (feedback)
   /* v1.10.153: o card Banco de Cargas segue a seleção de Detalhes: banco selecionado = subcard ABERTO, não selecionado = FECHADO (continua visível e operável:
      a liberação das chaves — seletora Auto + Ligar banco — não depende de o subcard estar aberto). Abrir/fechar à mão continua livre. */
   window.bancoUsado=id=>!!G.usa[id];
@@ -99,7 +100,7 @@
   /** Monta a entrada do motor para os bancos escolhidos. Por quê kwEf: usa o kW REAL do Setup quando habilitado. */
   function entrada(comAtual){
     return{bancos:bancosAtivos().map(({b,bi})=>({id:b.id,kws:b.chaves.map((_,j)=>kwEf(off(bi)+j)),
-      habil:b.chaves.map((_,j)=>!DIS[off(bi)+j]&&bkLiberado(b.id)),estado:RD[b.id],atual:b.chaves.map((_,j)=>comAtual?cmdDe(off(bi)+j):false)})),
+      habil:b.chaves.map((_,j)=>!DIS[off(bi)+j]&&(CF.on&&CF.virt||bkLiberado(b.id))),estado:RD[b.id],atual:b.chaves.map((_,j)=>comAtual?cmdDe(off(bi)+j):false)})),
       kw100:+G.kw100,pctLimite:+G.pctLim,
       rodizio:{criterio:G.crit,pesoAcion:+G.pa,pesoHoras:+G.ph},folgaErroKw:+G.folga};
   }
@@ -125,9 +126,9 @@
   {const bj=$('mapaJan');if(bj)bj.onclick=abreMapaJanela}
   let previaEt=null;   // v1.9.96: etapa cuja PRÉVIA está na tela (null = etapa atual)
   const emCurso=()=>T.started&&!(T.fim&&T.gravado);   // v1.10.196: ensaio gravado = NAO esta mais em curso (T.started continua true ate o proximo START)
-  const patIdx=()=>previaEt!=null?previaEt:emCurso()?Math.min(T.et,ETAPAS.length-1):G.pat;   // v1.9.88: ensaio iniciado = acompanha a etapa (sem opção); parado = à mão
+  const patIdx=()=>CF.on?CF.idx:previaEt!=null?previaEt:emCurso()?Math.min(T.et,ETAPAS.length-1):G.pat;   // v1.9.88: ensaio iniciado = acompanha a etapa (sem opção); parado = à mão
   const pctAlvo=()=>{const i=patIdx();return i>=0&&ETAPAS[i]?ETAPAS[i].alvo:0};
-  const alvoKw=()=>(+G.kw100)*pctAlvo()/100;
+  const alvoKw=()=>R.alvoKw(+G.kw100,pctAlvo())||0;   // v1.10.249: conta em inteiros (milésimos de kW)
   const selObj=()=>Object.fromEntries(bancosAtivos().map(({b})=>[b.id,G.sel[b.id]]));
 
   /* ---- ações ---- */
@@ -139,7 +140,7 @@
     /* v1.10.136: UM cálculo com todos os bancos marcados (PLC e só-consulta). R.sugere escolhe o FB pelo número de bancos
        (2, 3, 4 ou 5+). Bancos só-consulta entram no cálculo, mas o comando de PLC continua só nos bancos com rota. */
     const e=entrada(true);if(!soReais)e.bancos=e.bancos.concat(entradaCons().bancos);e.alvoKw=alvoKw();
-    if(pctAlvo()>100){e.modoAlvo='minimo';e.excessoMaxKw=(+G.exc)/100*(+G.kw100)}else e.modoAlvo='abaixo';
+    if(pctAlvo()>100){e.modoAlvo='minimo';e.excessoMaxKw=R.alvoKw(+G.kw100,+G.exc)}else e.modoAlvo='abaixo';
     const r=R.sugere(e);
     bancosAtivos().forEach(({b})=>{G.sel[b.id]=r.selecao[b.id].slice();G.sug[b.id]=r.selecao[b.id].slice()});
     bancosConsAtivos().forEach(b=>{G.selCons[b.id]=soReais?b.chaves.map(()=>false):(r.selecao[b.id]||b.chaves.map(()=>false)).slice()});
@@ -149,13 +150,12 @@
   /** v1.10.106: percentuais INTERMEDIÁRIOS entre a etapa anterior e a etapa atual (ex.: 30→50 de 5 em 5 → [35,40,45]). Vazio = sem sub-degraus.
    *  Só com o ensaio iniciado e só nas transições que existem em G.esc.trechos (de→ate); descidas nunca têm sub-degrau (aliviar carga é seguro). */
   function pctsIntermediarios(){
-    {const pf=perfilAtual();if(pf){if(!T.started)return[];const i0=patIdx();if(!(i0>0)||!ETAPAS[i0]||!ETAPAS[i0-1])return[];return window.PERFIL_COMB.subDegraus(pf,+ETAPAS[i0-1].alvo,+ETAPAS[i0].alvo)}}   // v1.10.220: perfil gas/biometano
-    const E=G.esc;if(!E||!E.ativo||!T.started)return[];
+    {const pf=perfilAtual();if(pf){if(!(T.started||CF.on))return[];const i0=patIdx();if(!(i0>0)||!ETAPAS[i0]||!ETAPAS[i0-1])return[];return window.PERFIL_COMB.subDegraus(pf,+ETAPAS[i0-1].alvo,+ETAPAS[i0].alvo)}}   // v1.10.220: perfil gas/biometano
+    const E=G.esc;if(!E||!E.ativo||!(T.started||CF.on))return[];
     const i=patIdx();if(!(i>0)||!ETAPAS[i]||!ETAPAS[i-1])return[];
     const de=+ETAPAS[i-1].alvo,ate=+ETAPAS[i].alvo,tr=(E.trechos||[]).find(x=>+x.de===de&&+x.ate===ate);if(!tr)return[];
     const ps=listaPassos(tr.passos);if(!ps.length)return[];
-    const out=[];let p=de;for(let k=0;k<200;k++){p+=ps[Math.min(k,ps.length-1)];if(p>=ate-1e-9)break;out.push(Math.round(p*100)/100)}
-    return out;
+    return R.subDegraus(de,ate,ps);   // v1.10.249: inteiros (centésimos de ponto %), sem acumular erro de decimal
   }
   /** PLANO = sequência de seleções (sub-degraus + a seleção final) transformada em passos no tempo.
    *  1) Para cada percentual intermediário, o motor de sugestão escolhe as chaves PARTINDO da seleção anterior (por isso aproveita as que já estão ligadas).
@@ -167,7 +167,7 @@
     const bs=bancosAtivos(),e=entrada(true);
     const atual0=Object.fromEntries(bs.map(({b,bi})=>[b.id,b.chaves.map((_,j)=>cmdDe(off(bi)+j))]));
     const fin=selObj();
-    const pf0=perfilAtual(),base={degrauMaxKw:degrauKw(),pausaS:T.started?0:(pf0?pf0.pausaS:+G.pausa),desligaImediato:!!G.desl};   // v1.9.88: pausa entre degraus só com o ensaio PARADO
+    const pf0=perfilAtual(),base={degrauMaxKw:degrauKw(),pausaS:(T.started||CF.on)?0:(pf0?pf0.pausaS:+G.pausa),desligaImediato:!!G.desl};   // v1.9.88: pausa entre degraus só com o ensaio PARADO
     const E=pf0?Object.assign({},G.esc,{pausaSubS:pf0.pausaS,ativo:true,ligaAntes:false}):G.esc   /* perfil gas: NAO liga antes (a sobreposicao seria um degrau extra de carga); troca no mesmo instante */,lig=!!E.ligaAntes,kw100=+G.kw100,lim=R.limiteKw(kw100,+G.pctLim);
     const kwSel=(ent,sel)=>ent.bancos.reduce((t,b)=>t+R.soma(b.kws,sel[b.id]||[]),0);
     const copia=o=>Object.fromEntries(Object.keys(o).map(k=>[k,(o[k]||[]).slice()]));
@@ -175,8 +175,8 @@
     let prev=atual0,prevKw=kwSel(e,prev);const totFin=kwSel(e,fin);
     inter.forEach(p=>{
       const ei=entrada(true);ei.bancos.forEach(b=>{b.atual=(prev[b.id]||[]).slice()});
-      ei.alvoKw=kw100*p/100;ei.pesoMudanca=+E.pesoMudanca;
-      if(p>100){ei.modoAlvo='minimo';ei.excessoMaxKw=(+G.exc)/100*kw100}else ei.modoAlvo='abaixo';
+      ei.alvoKw=R.alvoKw(kw100,p);ei.pesoMudanca=+E.pesoMudanca;
+      if(p>100){ei.modoAlvo='minimo';ei.excessoMaxKw=R.alvoKw(kw100,+G.exc)}else ei.modoAlvo='abaixo';
       let r;try{r=R.sugere(ei)}catch(x){return}
       const tot=kwSel(ei,r.selecao);
       if(tot>prevKw+1e-9&&tot<=totFin+1e-9){seq.push({rot:p+' %',pct:p,sel:r.selecao});prev=r.selecao;prevKw=tot}
@@ -186,14 +186,16 @@
     let finSel=fin;
     if(inter.length){
       const ef=entrada(true);ef.bancos.forEach(b=>{b.atual=(prev[b.id]||[]).slice()});ef.alvoKw=alvoKw();ef.pesoMudanca=+E.pesoMudanca;
-      if(pctAlvo()>100){ef.modoAlvo='minimo';ef.excessoMaxKw=(+G.exc)/100*kw100}else ef.modoAlvo='abaixo';
+      if(pctAlvo()>100){ef.modoAlvo='minimo';ef.excessoMaxKw=R.alvoKw(kw100,+G.exc)}else ef.modoAlvo='abaixo';
       try{const r=R.sugere(ef);if(Math.abs(kwSel(ef,r.selecao)-totFin)<1e-6)finSel=r.selecao}catch(x){ /* ignorado: atualização de tela opcional: o próximo ciclo refaz */ }
     }
     seq.push({rot:null,pct:null,sel:finSel});
     /* TETO da sobreposição (antigas + novas ligadas juntas) de CADA trecho: nível do sub-degrau + sobrePts pontos %, e nunca acima do limite de segurança.
        Sem sub-degraus (plano comum) vale só o limite de segurança, como sempre. */
-    const tetoDe=pct=>{let t=lim==null?Infinity:lim;if(inter.length&&pct!=null)t=Math.min(t,kw100*(pct+(+E.sobrePts||0))/100);return t};
+    const tetoDe=pct=>{let t=lim==null?Infinity:lim;if(inter.length&&pct!=null)t=Math.min(t,R.alvoKw(kw100,pct+(+E.sobrePts||0)));return t};
     const passos=[],avisos=[];let tOff=0;prev=atual0;
+    const espS=Math.max(0,+E.espacoMs||0)/1000,tam=tamGrupo(E),tCmdS=loteOn(E)?0.7:1.5,   // v1.10.234: um passo entra em GRUPOS por banco; cada grupo ~0,7 s no lote (~1,5 s clique a clique) mais a pausa
+      gasta=p=>{const c={};p.liga.concat(p.desliga).forEach(x=>{c[x.banco]=(c[x.banco]||0)+1});const g=Math.max(0,...Object.values(c).map(n=>Math.ceil(n/tam)));return Math.max(0,g-1)*(espS+tCmdS)};
     seq.forEach(item=>{
       const ent=Object.assign({},e,{atual:copia(prev),selecao:item.sel});
       const mk=la=>R.planoEntrada(Object.assign({},ent,{escalonamento:Object.assign({},base,{ligaAntes:la,janelaDesligaS:+E.janelaS||0})}));
@@ -203,37 +205,57 @@
         avisos.push((item.rot?'Sub-degrau '+item.rot:'Trecho final')+': ligar antes passaria de '+fmtKw(teto)+' kW (sobreposição); trocou as chaves no mesmo instante.');
         pl=mk(false);
       }
-      pl.passos.forEach(p=>passos.push({t:tOff+p.t,liga:p.liga,desliga:p.desliga,rot:item.rot||(inter.length?'final':null)}));
-      if(pl.passos.length)tOff+=pl.duracaoS+(+E.pausaSubS||0);
+      let extra=0;   // v1.10.232: cada passo empurra os seguintes pelo tempo que suas chaves levam para sair
+      pl.passos.forEach(p=>{passos.push({t:tOff+p.t+extra,liga:p.liga,desliga:p.desliga,rot:item.rot||(inter.length?'final':null)});extra+=gasta(p)});
+      if(pl.passos.length)tOff+=pl.duracaoS+extra+(+E.pausaSubS||0);
       prev=item.sel;
     });
-    G.plano={passos,finalSel:finSel,duracaoS:passos.length?passos[passos.length-1].t:0,avisos,nSub:seq.length,rots:inter.length?inter.map(x=>x+' %').join(' → ')+' → '+pctAlvo()+' %':''};
+    G.plano={passos,finalSel:finSel,duracaoS:passos.length?Math.round((passos[passos.length-1].t+gasta(passos[passos.length-1]))*1000)/1000:0,avisos,nSub:seq.length,rots:inter.length?inter.map(x=>x+' %').join(' → ')+' → '+pctAlvo()+' %':''};
   }
   const guardaAtual=()=>R.guarda(Object.assign(entrada(true),{selecao:selObj()}));
-  let tm=[],escAte=0;   // escAte: até quando os sub-degraus estão em curso (ms); 0 = nenhum
-  /** Executa o plano: cada passo clica nas chaves (mesmo caminho do operador). Rechecka a guarda antes de CADA passo. */
-  function aplica(){
-    {const m=semBancoMsg();if(m){G.msg=m;return desenha()}}   // v1.10.108
-    if(patIdx()<0){G.msg='Escolha o patamar (%) antes de aplicar.';return desenha()}
-    const g=guardaAtual();if(!g.ok){G.msg=g.mensagem;return desenha()}
-    if(T.started&&!T.fim)APL_ET=Math.min(T.et,ETAPAS.length-1);   // v1.10.120: marca o patamar como aplicado (Manual: libera a mãe)
-    planoDe();tm.forEach(clearTimeout);tm=[];
-    {const fs=G.plano&&G.plano.finalSel;if(fs&&fs!==selObj()&&Object.keys(fs).every(k=>(G.sel[k]||[]).length===fs[k].length)){bancosAtivos().forEach(({b})=>{G.sel[b.id]=fs[b.id].slice();if(G.sug[b.id])G.sug[b.id]=fs[b.id].slice()});pinta()}}   // v1.10.106: a seleção final do plano (mesmo total) vira a seleção/tracejado
-    const pl=G.plano;if(!pl.passos.length){G.msg='Nada a mudar: as chaves já estão como a seleção.';return desenha()}
-    escAte=pl.nSub>1?Date.now()+pl.duracaoS*1000+500:0;
-    try{if(window.devObs)window.devObs.log('bco','sistema','Escalonador: plano com '+pl.passos.length+' passo(s) em '+pl.duracaoS+' s'+(pl.nSub>1?' · '+pl.nSub+' trechos ('+pl.rots+')':''),(pl.avisos&&pl.avisos.length)?'aviso':'info',{duracaoS:pl.duracaoS,trechos:pl.nSub,avisos:pl.avisos})}catch(x){ /* ignorado: o log de desenvolvimento é opcional */ }
+  const loteOn=E=>!!E&&E.lote!==false&&typeof window.CH_LOTE_USAVEL==='function'&&window.CH_LOTE_USAVEL();   // v1.10.233: lote só com as chaves indo ao Node-RED e com a rota disponível
+  const tamGrupo=E=>{const g=Math.max(1,Math.round(+E.grupo||1)),real=typeof window.CH_PLC_ATIVO==='function'&&window.CH_PLC_ATIVO();return(real&&!loteOn(E))?Math.min(g,2):g};   // v1.10.234: sem lote e com Node-RED real, no máximo 2 por grupo (fila de ~0,6 s por comando x janela de 2 s)
+  let tm=[],escAte=0,escGer=0,escFila={};   // escGer: geração do plano em curso (Aplicar novo/Abrir TODAS invalidam as cadeias de grupos antigas); escFila: cadeia de grupos por banco (um passo só começa quando o anterior do mesmo banco terminou)   // escAte: até quando os sub-degraus estão em curso (ms); 0 = nenhum
+  /** v1.10.250: executa UM passo do plano (liga/desliga em grupos, por banco, com guarda antes). Usado pelo Aplicar e pela Conferência passo a passo. */
+  function executaPasso(p,n,pl){
     const clica=(banco,idx)=>{const bi=BANCOS.findIndex(b=>b.id===banco),i=off(bi)+idx,t=document.querySelector('#bancos .tile[data-i="'+i+'"]');if(t)t.click()};
-    const passoFn=(p,n)=>{
       const g2=guardaAtual();if(!g2.ok){G.msg='Interrompido: '+g2.mensagem;desenha();return}
       {/* v1.10.106: com 'liga antes, desliga depois' a carga passa por um valor MAIOR que o da seleção final; confere esse transitório contra o limite de segurança antes de mexer nas chaves */
        const lim=R.limiteKw(+G.kw100,+G.pctLim),idx=c=>off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;let tot=somaKw(cmdDe);
        p.desliga.forEach(c=>{if(cmdDe(idx(c)))tot-=kwEf(idx(c))});p.liga.forEach(c=>{if(!cmdDe(idx(c)))tot+=kwEf(idx(c))});
        if(lim!=null&&tot>lim+1e-9){G.msg='Interrompido: o passo '+(n+1)+' levaria a carga a '+fmtKw(tot)+' kW, acima do limite de segurança de '+fmtKw(lim)+' kW.';try{if(window.devObs)window.devObs.log('bco','sistema','Escalonador: passo interrompido pela guarda (transitório acima do limite)','falha',{passo:n+1,kw:tot,limite:lim})}catch(x){ /* ignorado: o log de desenvolvimento é opcional */ }desenha();return}}
-      p.desliga.forEach(c=>{const i=off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;if(cmdDe(i))clica(c.banco,c.idx)});
-      p.liga.forEach(c=>{const i=off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;if(!cmdDe(i))clica(c.banco,c.idx)});
+      {/* v1.10.234: GRUPOS de chaves (pedido do Reginaldo): o passo NÃO entra chave a chave; entra em grupos de 2 a 3 (G.esc.grupo) por banco, com G.esc.espacoMs de pausa DEPOIS que o PLC confirmou o grupo anterior.
+          Com Node-RED real e a rota /lote, cada grupo é UM comando (CH_LOTE: desliga primeiro, depois liga; tudo ou nada). Sem a rota (fluxo antigo) ou se uma guarda do clique falhar, o grupo vai por cliques (máx. 2 juntos
+          com PLC real) e espera as chaves saírem do envio. Os bancos andam em paralelo; dentro de um banco os grupos andam em fila, inclusive entre passos. Abrir TODAS / novo Aplicar cancelam o que falta (escGer). */
+       const esp=Math.max(0,+G.esc.espacoMs||0),idxDe=c=>off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx,ger=escGer,vivo=()=>ger===escGer;
+       const dorme=ms=>new Promise(r=>tm.push(setTimeout(r,ms)));
+       const clicaGrupo=async itens=>{const idxs=[];itens.forEach(([c,q])=>{const i=idxDe(c);if(!!cmdDe(i)===q)return;if(vivo())clica(c.banco,c.idx);idxs.push(i)});
+         if(typeof window.CH_EM_VOO==='function'){const t0=Date.now();while(vivo()&&window.CH_EM_VOO(idxs)&&Date.now()-t0<12000)await dorme(100)}};
+       const lotaGrupo=async(bid,itens)=>{const lig=[],des=[];itens.forEach(([c,q])=>{const i=idxDe(c);if(!!cmdDe(i)===q)return;(q?lig:des).push(i)});if(!lig.length&&!des.length)return;
+         const ok=await Promise.resolve(window.CH_LOTE(bid,lig,des)).catch(()=>false);if(!ok&&vivo())await clicaGrupo(itens)};
+       const rodaBanco=async(bid,itens)=>{const tam=tamGrupo(G.esc);
+         for(let k=0;k<itens.length&&vivo();k+=tam){const g=itens.slice(k,k+tam);
+           if(loteOn(G.esc))await lotaGrupo(bid,g);else await clicaGrupo(g);
+           if(k+tam<itens.length&&vivo())await dorme(esp)}};
+       const por={};p.desliga.map(c=>[c,false]).concat(p.liga.map(c=>[c,true])).forEach(it=>{(por[it[0].banco]=por[it[0].banco]||[]).push(it)});
+       Object.keys(por).forEach(bid=>{escFila[bid]=(escFila[bid]||Promise.resolve()).then(()=>vivo()?rodaBanco(bid,por[bid]):0).catch(()=>{ /* ignorado: um grupo que falha já avisou na tela; o resto do plano segue */ })})}
       if(n===pl.passos.length-1){G.msg='Aplicado: patamar '+pctAlvo()+' % ('+fmtKw(g2.total)+' kW). Aguarde a confirmação física das chaves.';
         if(window.GRAF_PUB)window.GRAF_PUB.marco('Guiado: '+pctAlvo()+' % → '+fmtKw(g2.total)+' kW')}
-      desenha()};
+      desenha()
+  }
+  /** Executa o plano: cada passo clica nas chaves (mesmo caminho do operador). Rechecka a guarda antes de CADA passo. */
+  function aplica(){
+    if(CF.on)return;   // v1.10.254: durante a Conferência nada é aplicado
+    {const m=semBancoMsg();if(m){G.msg=m;return desenha()}}   // v1.10.108
+    if(patIdx()<0){G.msg='Escolha o patamar (%) antes de aplicar.';return desenha()}
+    const g=guardaAtual();if(!g.ok){G.msg=g.mensagem;return desenha()}
+    if(T.started&&!T.fim)APL_ET=Math.min(T.et,ETAPAS.length-1);   // v1.10.120: marca o patamar como aplicado (Manual: libera a mãe)
+    planoDe();tm.forEach(clearTimeout);tm=[];escGer++;escFila={};
+    {const fs=G.plano&&G.plano.finalSel;if(fs&&fs!==selObj()&&Object.keys(fs).every(k=>(G.sel[k]||[]).length===fs[k].length)){bancosAtivos().forEach(({b})=>{G.sel[b.id]=fs[b.id].slice();if(G.sug[b.id])G.sug[b.id]=fs[b.id].slice()});pinta()}}   // v1.10.106: a seleção final do plano (mesmo total) vira a seleção/tracejado
+    const pl=G.plano;if(!pl.passos.length){G.msg='Nada a mudar: as chaves já estão como a seleção.';return desenha()}
+    escAte=pl.nSub>1?Date.now()+pl.duracaoS*1000+500:0;
+    try{if(window.devObs)window.devObs.log('bco','sistema','Escalonador: plano com '+pl.passos.length+' passo(s) em '+pl.duracaoS+' s'+(pl.nSub>1?' · '+pl.nSub+' trechos ('+pl.rots+')':''),(pl.avisos&&pl.avisos.length)?'aviso':'info',{duracaoS:pl.duracaoS,trechos:pl.nSub,avisos:pl.avisos})}catch(x){ /* ignorado: o log de desenvolvimento é opcional */ }
+    const passoFn=(p,n)=>executaPasso(p,n,pl);   // v1.10.250: o corpo do passo virou executaPasso (a conferência passo a passo usa o MESMO código)
     const pfG=perfilAtual();
     if(!pfG){pl.passos.forEach((p,n)=>tm.push(setTimeout(()=>passoFn(p,n),p.t*1000)))}
     else{   /* v1.10.220: gas/biometano — ENCADEADO: cada degrau que ACRESCENTA carga espera a pausa e a frequencia recuperar; sem recuperar no limite = DESISTE (nao adiciona carga) */
@@ -263,7 +285,7 @@
     return '<div class="pd-sec"><h4>Combustível do gerador</h4><div class="gd-row"><select data-gd="f" data-k="comb" aria-label="Combustível do gerador">'+Object.values(P.PERFIS).map(p=>'<option value="'+p.id+'"'+(p.id===cur.id?' selected':'')+'>'+esc(p.nome)+'</option>').join('')+'</select></div><div class="cat-i">'+esc(cur.resumo)+(P.ehDiesel(cur)?'':' Valores assumidos: confirmar com o datasheet do motor.')+'</div></div>'}
   /** Queda PLANEJADA de carga (etapa sem carga) em degraus, no perfil gas/biometano. Emergencia (DSE, limite) segue pela derrubaTudo(): imediata. */
   function descarregaPerfil(motivo,pf){
-    tm.forEach(clearTimeout);tm=[];escAte=Date.now()+36e5;
+    tm.forEach(clearTimeout);tm=[];escGer++;escFila={};escAte=Date.now()+36e5;
     const lig=[];BANCOS.forEach((b,bi)=>b.chaves.forEach((_,j)=>{const i=off(bi)+j;if(cmdDe(i))lig.push({id:i,kw:kwEf(i)})}));
     const pd=window.PERFIL_COMB.planoDescida(pf,+G.kw100,lig);
     if(!pd.grupos.length){escAte=0;G.msg=motivo;desenha();return}
@@ -273,9 +295,150 @@
     G.msg=motivo+' Descida em '+pd.grupos.length+' etapa(s) ('+pf.nome+').';if(typeof msgGer==='function')msgGer(G.msg,12000);desenha();
   }
   function derrubaTudo(motivo){
-    tm.forEach(clearTimeout);tm=[];escAte=0;
-    BANCOS.forEach((b,bi)=>b.chaves.forEach((_,j)=>{const i=off(bi)+j;if(cmdDe(i)){const t=document.querySelector('#bancos .tile[data-i="'+i+'"]');if(t)t.click()}}));
+    tm.forEach(clearTimeout);tm=[];escGer++;escFila={};escAte=0;
+    /* v1.10.235 (BUG-20261201-RH3K): com o PLC real a abertura é URGENTE (CH_ABRE_URGENTE): ignora chave "em envio", cancela ligar que ainda esperava na fila e inclui as chaves LIGADAS (feedback) e as de estado INCERTO (comando deu 504),
+       não só as comandadas. Sem PLC (Demo local), banco sem PLC ou se a rota devolver false, segue o clique de sempre (só as comandadas, porque o clique alterna). */
+    const real=typeof window.CH_ABRE_URGENTE==='function'&&typeof window.CH_PLC_ATIVO==='function'&&window.CH_PLC_ATIVO();
+    BANCOS.forEach((b,bi)=>{
+      const clica=[],urg=[];
+      b.chaves.forEach((_,j)=>{const i=off(bi)+j;if(cmdDe(i))clica.push(i);if(cmdDe(i)||ligDe(i)||incertaCh(i))urg.push(i)});
+      const porClique=lista=>lista.forEach(i=>{const t=document.querySelector('#bancos .tile[data-i="'+i+'"]');if(t)t.click()});
+      if(real&&!b.semPlc&&urg.length)Promise.resolve(window.CH_ABRE_URGENTE(b.id,urg)).then(ok=>{if(!ok)porClique(clica)},()=>porClique(clica));
+      else porClique(clica);
+    });
     G.msg=motivo;if(typeof msgGer==='function')msgGer(motivo,12000);desenha();
+  }
+  /* ===== v1.10.250 · CONFERÊNCIA PASSO A PASSO (dentro do Patamar, no MESMO ciclo) =====
+     PARA QUE SERVE (leigo): o operador e o engenheiro conferem, degrau a degrau, se as chaves que o Patamar escolhe estão certas, ANTES de ter gerador.
+     COMO FUNCIONA: roda o ciclo de verdade (sugere → plano de sub-degraus → passos). Em cada passo mostra o que liga/desliga, a carga depois do passo,
+     o alvo e o limite, e espera "Confere" ou "Não confere". Não existe lógica nova de cálculo: usa sugere(), planoDe() e executaPasso() de sempre.
+     DOIS MODOS: SÓ CALCULA (estado das chaves VIRTUAL, nada é comandado) e COMANDANDO AS CHAVES (executa cada passo no PLC/Demo; carga DESACOPLADA).
+     TOLERÂNCIA: diferença de até CF_TOL (0,05 kW) é arredondamento e NÃO reprova. Só reprova o que passa do limite de segurança.
+     MEMÓRIA: cada conferência concluída fica guardada (modelo, kW, modo, resultado) e pode ser exportada; "Revalidar catálogo" roda o ciclo calculado em todos os modelos. */
+  const CF_TOL=0.05,LSC='medidor.guiado.conferidos.v1';
+  let MEM=[];try{const j=JSON.parse(localStorage.getItem(LSC)||'[]');if(Array.isArray(j))MEM=j}catch(e){MEM=[]}
+  const salvaMem=()=>{try{localStorage.setItem(LSC,JSON.stringify(MEM.slice(-200)))}catch(e){ /* ignorado: armazenamento do navegador indisponível; a memória só vale nesta sessão */ }};
+  const cfEtapas=()=>ETAPAS.map((e,k)=>({k,alvo:e.alvo})).filter(x=>x.alvo>0);
+  const cfIdx=c=>off(BANCOS.findIndex(b=>b.id===c.banco))+c.idx;
+  const cfNome=c=>'BC'+c.banco+' #'+(c.idx+1)+' ('+fmtKw(kwEf(cfIdx(c)))+')';
+  const cfPct=p=>{const x=parseFloat(p&&p.rot);return isFinite(x)?x:pctAlvo()};
+  const cfFimTrecho=(pl,n)=>n>=pl.passos.length-1||pl.passos[n+1].rot!==pl.passos[n].rot;
+  const cfNomeModelo=()=>{const m=window.DADOS_MODELO;return m&&m.arquivo?String(m.arquivo):'kW '+String(+G.kw100).replace('.',',')};
+  /** Classifica uma carga contra a regra: erro = passou do limite de segurança; aviso = (só no fim do trecho) fora da faixa do alvo; diferença até CF_TOL (0,05 kW) é arredondamento e não conta. */
+  function cfNivel(tot,pct,fim){
+    const kw100=+G.kw100,alvo=R.alvoKw(kw100,pct),lim=R.limiteKw(kw100,+G.pctLim),exc=R.alvoKw(kw100,+G.exc),fm=v=>fmtKw(Math.round(v*1000)/1000);
+    if(lim!=null&&tot>lim+CF_TOL)return{nivel:'erro',nota:'acima do limite de segurança ('+fm(lim)+' kW)'};
+    if(fim){
+      if(pct>100){if(tot<alvo-CF_TOL){const cap=Math.round(entrada(false).bancos.reduce((t,b)=>t+b.kws.reduce((a,k,j)=>a+(b.habil[j]?k:0),0),0)*1000)/1000;return{nivel:'aviso',nota:'abaixo do alvo mínimo de '+fm(alvo)+' kW — '+(alvo>cap+CF_TOL?'os bancos marcados só têm '+fm(cap)+' kW no total':'nenhuma combinação de chaves fica dentro do excesso permitido')}};if(tot>alvo+exc+CF_TOL)return{nivel:'aviso',nota:'acima do excesso permitido (até '+fm(alvo+exc)+' kW)'}}
+      else if(tot>alvo+CF_TOL)return{nivel:'aviso',nota:'acima do alvo do trecho ('+fm(alvo)+' kW)'};
+    }
+    return{nivel:'ok',nota:''};
+  }
+  /** Estado DEPOIS do passo (sem alterar nada) + classificação: ok / aviso (fora da faixa do trecho) / erro (acima do limite de segurança). */
+  function cfAvalia(p,n){
+    let tot=somaKw(cmdDe);const lig=[],des=[];
+    p.desliga.forEach(c=>{if(cmdDe(cfIdx(c)))tot-=kwEf(cfIdx(c));des.push(cfNome(c))});
+    p.liga.forEach(c=>{if(!cmdDe(cfIdx(c)))tot+=kwEf(cfIdx(c));lig.push(cfNome(c))});
+    tot=Math.round(tot*1000)/1000;
+    const kw100=+G.kw100,pct=cfPct(p),alvo=R.alvoKw(kw100,pct),lim=R.limiteKw(kw100,+G.pctLim),fim=cfFimTrecho(CF.plano,n);
+    const {nivel,nota}=cfNivel(tot,pct,fim);
+    return{lig,des,tot,pct,alvo,lim,fim,dif:Math.round((tot-alvo)*1000)/1000,nivel,nota,rot:p.rot||''};
+  }
+  const cfAplicaVirtual=p=>{p.desliga.forEach(c=>{CF.st[cfIdx(c)]=false});p.liga.forEach(c=>{CF.st[cfIdx(c)]=true})};
+  /** Recusa a Conferência fora do Demo/SIDSE (DSE real) ou com ensaio em curso; devolve o aviso (ou ''). */
+  const cfBloqueio=()=>{if(!sidse())return 'Só com Demo ou SIDSE: com o DSE real a conferência não roda.';if(emCurso())return 'Pare o ensaio (cronômetro) antes.';return ''};
+  const cfMsg=m=>{cfAviso=m;ultC='';desenha();confPinta()};
+  function cfFecha(){
+    CF.on=false;CF.fim=false;CF.auto=null;CF.quiet=false;CF.kw=0;CF.st={};CF.plano=null;CF.idx=-1;CF.pos=-1;cfAviso='';ultC='';
+    if(CF.kw100orig!=null){G.kw100=CF.kw100orig;CF.kw100orig=null}
+    G.manualSug=false;G.plano=null;sincKw();limpaManual();planoDe();ultA='';desenha();pinta();confPinta();
+  }
+  /** Revalida o catálogo: roda o ciclo (só calcula) em todos os modelos, com os bancos marcados agora, e guarda o resumo. */
+  function cfCatalogo(){
+    if(CF.on)return;
+    {const m=cfBloqueio();if(m)return cfMsg(m)}
+    const lista=window.CATDSE?window.CATDSE.busca(''):[];
+    if(!lista.length)return cfMsg('O catálogo está vazio: carregue o catalogo_modelos em “Dados do ensaio”.');
+    {const m=semBancoMsg();if(m)return cfMsg(m)}
+    cfAviso='';Object.assign(CF,{on:true,virt:true,quiet:true,st:{},regs:[],obsEt:[],fim:false,modelo:'catálogo',msg:''});G.manualSug=true;
+    CF.kw100orig=G.kw100;
+    const A=CF.auto={i:0,n:lista.length,semKw:0,ok:0,probs:[],ini:Date.now()};
+    const um=m=>{
+      const pm=window.potModelo(m),kw=pm&&pm.kw>0?pm.kw:0,nome=String(m.arquivo||m.kVA_nome||'?');
+      if(!(kw>0)){A.semKw++;return}
+      CF.kw=kw;G.kw100=kw;CF.st={};let prob=null,passos=0;
+      for(const e of cfEtapas()){
+        CF.idx=e.k;G.plano=null;sugere();const pl=G.plano;CF.plano=pl;
+        if(!pl){prob={nivel:'erro',nota:'sem plano em '+e.alvo+' %: '+(G.msg||'')};break}
+        for(let n=0;n<pl.passos.length;n++){const p=pl.passos[n],a=cfAvalia(p,n);passos++;
+          if(a.nivel!=='ok'&&(!prob||(a.nivel==='erro'&&prob.nivel!=='erro')))prob={nivel:a.nivel,nota:e.alvo+' % passo '+(n+1)+': '+a.nota+' (total '+fmtKw(a.tot)+' kW)'};
+          cfAplicaVirtual(p)}
+      }
+      if(prob)A.probs.push({modelo:nome,kw100:kw,nivel:prob.nivel,nota:prob.nota});else A.ok++;
+    };
+    const lote=()=>{
+      if(CF.auto!==A)return;   // diálogo fechado no meio: revalidação cancelada
+      const t0=Date.now();
+      while(A.i<A.n&&Date.now()-t0<30){try{um(lista[A.i])}catch(x){A.probs.push({modelo:String(lista[A.i].arquivo||'?'),kw100:0,nivel:'erro',nota:'exceção: '+x.message})}A.i++}
+      if(A.i<A.n){CF.quiet=false;ultA='';desenha();confPinta();CF.quiet=true;setTimeout(lote,0);return}
+      CF.quiet=false;CF.kw=0;CF.st={};
+      MEM.push({quando:new Date().toISOString(),modelo:'CATÁLOGO ('+A.n+' modelos)',kw100:0,modo:'catalogo',passos:0,ok:A.ok,nao:0,avisos:A.probs.filter(x=>x.nivel==='aviso').length,erros:A.probs.filter(x=>x.nivel==='erro').length,
+        completo:true,resultado:A.probs.length?'COM PROBLEMAS':'OK',semKw:A.semKw,problemas:A.probs.slice(0,500)});
+      salvaMem();CF.fim=true;A.feito=true;A.fim=Date.now();ultA='';desenha();confPinta();
+    };
+    ultA='';desenha();confPinta();setTimeout(lote,0);
+  }
+  /* exportação da memória (JSON e CSV) */
+  function cfBaixa(nome,txt,tipo){try{const b=new Blob([txt],{type:tipo}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(x){G.msg='Não foi possível baixar o arquivo.'}}
+  const cfCarimbo=()=>{const d=new Date(),z=(n,l=2)=>String(n).padStart(l,'0');return z(d.getFullYear(),4)+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())};   // v1.10.254: AAAAMMDD_HHMMSS, hora local (antes saía em UTC e sem o _)
+  window.PATAMAR_CONF_MEM=()=>MEM.slice();
+  function cfCsv(){
+    const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',L=['quando;modelo;kw100;modo;resultado;etapa_pct;passo;de;trecho;liga;desliga;total_kw;alvo_kw;dif_kw;auto;operador;obs'];
+    MEM.forEach(m=>{if(m.regs&&m.regs.length)m.regs.forEach(r=>L.push([m.quando,m.modelo,m.kw100,m.modo,m.resultado,r.et,r.n,r.de,r.rot,r.liga.join(' + '),r.desliga.join(' + '),r.total,r.alvo,r.dif,r.auto,r.op,r.obs].map(q).join(';')));
+      else L.push([m.quando,m.modelo,m.kw100,m.modo,m.resultado,'','','','','','','','','',m.avisos+' aviso(s) / '+m.erros+' erro(s)','',''].map(q).join(';'))});
+    return '﻿'+L.join('\r\n');
+  }
+  const cfJson=()=>cfBaixa('conferencia_patamar_'+cfCarimbo()+'.json',JSON.stringify({versao:VERSAO,exportado:new Date().toISOString(),conferencias:MEM},null,1),'application/json');
+  const cfCsvBaixa=()=>cfBaixa('conferencia_patamar_'+cfCarimbo()+'.csv',cfCsv(),'text/csv');
+  const cfFechaDlg=()=>{const d=$('dlgConfPat');if(d&&d.open)d.close();else cfSaiConf()};
+  /** Fechar o diálogo no meio de uma conferência com passos feitos guarda como INTERROMPIDA; sem passos, descarta. */
+  function cfSaiConf(){if(CF.on)cfFecha();cfAviso='';ultC=''}   // fechar o diálogo no meio da revalidação a cancela (o laço confere CF.auto)
+  function cfClique(a,t){
+    if(a==='cfCat')cfCatalogo();    else if(a==='cfFecha')cfFechaDlg();
+    else if(a==='cfExp')EXPO.menu(t,[{rot:'JSON',fn:cfJson},{rot:'CSV (Excel)',fn:cfCsvBaixa}]);
+    else if(a==='cfLimpa'){if(window.confirm('Apagar a memória das conferências deste navegador? (Exporte antes se quiser guardar.)')){MEM=[];salvaMem();ultC='';confPinta()}}
+  }
+  const cfRes=r=>'<span class="gd-cf-r gd-cf-'+(r==='OK'?'ok':/AVISO|INTERROMP/.test(r)?'av':'er')+'">'+esc(r)+'</span>';
+  const cfData=iso=>{const d=new Date(iso);return isFinite(d)?String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'):'—'};
+  function cfMemHtml(){
+    if(!MEM.length)return '<div class="cat-i">Nenhuma conferência guardada ainda.</div>';
+    const L=MEM.slice(-8).reverse().map(m=>'<tr><td>'+cfData(m.quando)+'</td><td>'+esc(m.modelo)+'</td><td>'+(m.kw100>0?fmtKw(m.kw100)+' kW':'—')+'</td><td>'+({simulado:'só calcula',plc:'comandando',catalogo:'catálogo'}[m.modo]||m.modo)+'</td><td>'+cfRes(m.resultado)+'</td></tr>').join('');
+    return '<table class="gd-cf-tb"><thead><tr><th>Quando</th><th>Modelo</th><th>100 %</th><th>Modo</th><th>Resultado</th></tr></thead><tbody>'+L+'</tbody></table>'+(MEM.length>8?'<div class="cat-i">8 últimas de '+MEM.length+' <span class="ibub" tabindex="0" data-tip="O arquivo exportado tem todas.">i</span></div>':'');
+  }
+  const IBUB=x=>'<span class="ibub" tabindex="0" data-tip="'+esc(x)+'">i</span>';
+  /** Conteúdo do diálogo 🔍 Conferência quando NÃO há conferência em andamento. */
+  function confIdleHtml(){
+    return '<div class="gd-cf-id"><div class="gd-row"><b>Revalidar catálogo</b>'+IBUB('Roda o ciclo do Patamar em todos os modelos do catálogo, SEM comandar chave nenhuma. Diferença de até '+String(CF_TOL).replace('.',',')+' kW é arredondamento e não reprova. Só vale com Demo ou SIDSE.')+'</div>'+
+      (cfAviso?'<div class="gd-cf-er">'+esc(cfAviso)+'</div>':'')+
+      '<div class="gd-row"><button type="button" data-gd="cfCat" class="on">Revalidar catálogo</button>'+IBUB('Roda o ciclo em todos os modelos do catálogo, com os bancos marcados agora, e aponta os que passam do limite ou saem da faixa.')+'</div>'+
+      cfMemHtml()+
+      '<div class="gd-row">'+(MEM.length?'<button type="button" data-gd="cfExp" aria-haspopup="menu">Exportar ▾</button><button type="button" data-gd="cfLimpa">Limpar memória</button>':'')+'<button type="button" data-gd="cfFecha">Fechar</button></div></div>';
+  }
+  const cfNivelChip=(n,nota)=>'<span class="gd-cf-r gd-cf-'+(n==='ok'?'ok':n==='aviso'?'av':'er')+'">'+(n==='ok'?'✓ dentro da regra':n==='aviso'?'⚠ '+esc(nota):'✗ '+esc(nota))+'</span>';
+  const cfFooter=extra=>'<div class="gd-row">'+(extra||'')+'<button type="button" data-gd="cfFecha">Fechar</button></div>';
+  function confHtml(){
+    const cab='<div class="gd-cf-top">Revalidando o catálogo com os bancos marcados agora '+IBUB('Só calcula: nenhuma chave é comandada. Fechar a janela cancela.')+'</div>';
+    const A=CF.auto;if(!A)return cab;
+    if(!A.feito)return cab+'<div class="gd-cf-card"><b>Modelo '+Math.min(A.i+1,A.n)+' de '+A.n+'</b><div class="gd-cf-bar"><i style="width:'+Math.round(100*A.i/A.n)+'%"></i></div></div>'+cfFooter();
+    const pr=A.probs.map(x=>'<tr><td>'+esc(x.modelo)+'</td><td>'+fmtKw(x.kw100)+' kW</td><td>'+cfNivelChip(x.nivel,x.nota)+'</td></tr>').join('');
+    return cab+'<div class="gd-cf-card"><b>'+A.ok+'</b> sem problema'+(A.probs.length?' · <b>'+A.probs.length+'</b> com problema':'')+(A.semKw?' · '+A.semKw+' sem kW':'')+' · '+Math.round(((A.fim||Date.now())-A.ini)/100)/10+' s'+
+      (A.probs.length?'<div class="gd-cf-sc"><table class="gd-cf-tb"><tbody>'+pr+'</tbody></table></div>':'')+'</div>'+cfFooter('<button type="button" data-gd="cfExp" aria-haspopup="menu">Exportar ▾</button>');
+  }
+  /** Escreve o diálogo 🔍 Conferência (só se estiver aberto; não atrapalha quem digita a observação). */
+  function confPinta(){
+    const d=$('dlgConfPat'),cp=$('dlgConfPatCp');if(!d||!cp||!d.open)return;
+    if(cp.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
+    const H=CF.on?confHtml():confIdleHtml();if(H!==ultC){cp.innerHTML=H;ultC=H}
   }
   /* ---- Rodar ensaio (v1.9.90): FB mãe virtual. O módulo só decide; AQUI ficam os braços (adaptadores) do medidor. ---- */
   const demoOn=()=>!!($('demo')&&$('demo').checked);
@@ -295,7 +458,7 @@
     limpaPrevia:()=>{previaEt=null;sugere()},limpaTracejado:()=>{G.sug=sugVazio();pinta()},
     aplica:()=>{previaEt=null;aplica()},duracaoPlanoS:()=>G.plano?+G.plano.duracaoS||0:0,descarrega:m=>{const pf=perfilAtual();if(pf&&pf.descida)descarregaPerfil(m,pf);else derrubaTudo(m);G.sug=sugVazio();G.sel=Object.fromEntries(BANCOS.map(b=>[b.id,[]]));bancosAtivos().forEach(({b})=>{G.sel[b.id]=b.chaves.map(()=>false)});pinta()},derruba:m=>{derrubaTudo(m);G.sug=sugVazio();G.sel=Object.fromEntries(BANCOS.map(b=>[b.id,[]]));bancosAtivos().forEach(({b})=>{G.sel[b.id]=b.chaves.map(()=>false)});pinta()},
     extra:()=>{const m=window.DADOS_MODELO||{};return{pctLim:+G.pctLim,degrauKw:degrauKw(),pausaS:T.started?0:+G.pausa,tolDseS:+G.tolDseS,
-      escSig:JSON.stringify([G.esc.ativo,G.esc.ligaAntes,G.esc.janelaS,G.esc.pausaSubS,G.esc.sobrePts,G.esc.trechos.map(x=>x.passos),G.comb]),subTxt:(()=>{const p=pctsIntermediarios();return p.length?p.join(' → ')+' → '+pctAlvo()+' %':'sem sub-degraus'})(),
+      escSig:JSON.stringify([G.esc.ativo,G.esc.ligaAntes,G.esc.janelaS,G.esc.pausaSubS,G.esc.lote,G.esc.grupo,G.esc.espacoMs,G.esc.sobrePts,G.esc.trechos.map(x=>x.passos),G.comb]),subTxt:(()=>{const p=pctsIntermediarios();return p.length?p.join(' → ')+' → '+pctAlvo()+' %':'sem sub-degraus'})(),
       menorChaveKw:Math.min(...bancosAtivos().flatMap(({b,bi})=>b.chaves.map((_,j)=>(DIS[off(bi)+j]||!bkLiberado(b.id))?Infinity:kwEf(off(bi)+j)))),
       nHabil:bancosAtivos().reduce((s,{b,bi})=>s+b.chaves.filter((_,j)=>!DIS[off(bi)+j]&&bkLiberado(b.id)).length,0),
       kwMed:MED.kw,vMed:MED.va,hzMed:MED.hz,kva:m.kVA,V:m.V,Hz:m.Hz,acion:Object.fromEntries(BANCOS.map(b=>[b.id,(RD[b.id].acion||[]).reduce((a,x)=>a+(x||0),0)]))}},
@@ -336,14 +499,14 @@
   window.PATAMAR_BANDA_PP=()=>{try{
     const i=Math.min(T.et,ETAPAS.length-1),al=+ETAPAS[i].alvo,kw100=+G.kw100;if(!(kw100>0)||!(al>0))return 3;
     const e=entrada(true),sig=[i,kw100,G.pctLim,G.exc,e.bancos.map(b=>b.id+':'+(b.habil||[]).map(x=>x?1:0).join('')).join(',')].join('|');
-    if(sig!==_bandaK){_bandaK=sig;const e2=Object.assign({},e,{alvoKw:kw100*al/100});
-      if(al>100){e2.modoAlvo='minimo';e2.excessoMaxKw=(+G.exc)/100*kw100}else e2.modoAlvo='abaixo';
+    if(sig!==_bandaK){_bandaK=sig;const e2=Object.assign({},e,{alvoKw:R.alvoKw(kw100,al)});
+      if(al>100){e2.modoAlvo='minimo';e2.excessoMaxKw=R.alvoKw(kw100,+G.exc)}else e2.modoAlvo='abaixo';
       let er=0;try{er=Math.abs(R.sugere(e2).erro)/kw100*100}catch(x){er=0}
       _bandaV=Math.max(3,er+1.5)}
     return _bandaV}catch(x){return 3}};
   window.PATAMAR_ESCALONANDO=()=>Date.now()<escAte;   // v1.10.106: true enquanto os sub-degraus estão sendo aplicados (o cronômetro da etapa espera)
   window.GUIADO_MAE=mae;   // para testes/diagnóstico
-  window.GUIADO_DBG={G,planoDe:()=>{planoDe();return G.plano},inter:()=>pctsIntermediarios(),sugere:()=>sugere(),aplica:()=>aplica(),esc:()=>G.esc};   // v1.10.106: só leitura/diagnóstico do escalonador (testes e Log)
+  window.GUIADO_DBG={G,CF,planoDe:()=>{planoDe();return G.plano},inter:()=>pctsIntermediarios(),sugere:()=>sugere(),aplica:()=>aplica(),esc:()=>G.esc};   // v1.10.106: só leitura/diagnóstico do escalonador (testes e Log)
   window.PATAMAR_GUIADO_ON=()=>!!G.guiadoOn&&mae.armada;
   /* v1.10.229 (Passo 5, B3): se desarmar a "mãe" falhar, o Patamar pode continuar armado e voltar a comandar chaves. Antes o erro era engolido; agora vai para o log de desenvolvimento (DEV.OBS) como erro. */
   const maeFalhaDesarmar=x=>{try{if(window.devObs)window.devObs.log('bco','sistema','Patamar: falha ao DESARMAR a mãe (ela pode continuar armada) — '+(x&&x.message?x.message:x),'erro')}catch(y){/* o próprio log é opcional */}};
@@ -376,10 +539,11 @@
   /** v1.9.89: degrau máximo por CÁLCULO TEÓRICO. Campo vazio = 30 % de kW a 100 % (ASSUMIDO — a engenharia confirma); número digitado vence.
       POR QUÊ: o degrau não pode ser maior que o gerador aguenta de uma vez (segurança). Para 'tudo junto' digite um valor alto. */
   const DEGRAU_TEORICO_PCT=30;
-  const degrauKw=()=>{const kw=+G.kw100;if(G.deg!==''&&G.deg!=null&&!isNaN(+G.deg))return +G.deg;const pf=perfilAtual();return kw>0?Math.round(kw*(pf?pf.passoMaxPct:DEGRAU_TEORICO_PCT))/100:null};
+  const degrauKw=()=>{const kw=+G.kw100;if(G.deg!==''&&G.deg!=null&&!isNaN(+G.deg))return +G.deg;   /* gancho dos testes: G.deg só é preenchido pelo robô/teste, nunca pela tela */const pf=perfilAtual();return kw>0?R.alvoKw(kw,pf?pf.passoMaxPct:DEGRAU_TEORICO_PCT):null};
   /* ---- Tabela de potência (v1.9.89): consulta. Regra (260 kVA x 0,8 = 208 kW = 110 % -> 100 % = 189 = kW_xml do catálogo): 110 % = 100 % x 1,1;
          30/50/107 % são frações do 100 %. Dados: catálogo DSE 60 Hz. NÃO comanda nada. ---- */
   const TABPOT=[[9,[9.3,12.5,15.5]],[11,[15.5]],[13,[14]],[15,[15,17]],[16,[22]],[18,[25]],[20,[27,27.5]],[23,[25]],[24,[33]],[25,[27,30]],[26,[29,36]],[27,[30]],[29,[40]],[32,[40]],[35,[48]],[36,[40]],[38,[42,53]],[39,[53]],[40,[40,44,55]],[47,[65]],[50,[55]],[52,[57]],[54,[75]],[55,[75]],[58,[80]],[62,[68,85]],[69,[95]],[73,[100]],[75,[94]],[76,[94]],[80,[100,110]],[84,[92]],[87,[120]],[91,[100,120,125]],[94,[100,130]],[98,[135]],[102,[140]],[104,[143]],[108,[135]],[109,[120,150,225]],[116,[160]],[124,[136,170]],[132,[165]],[138,[190]],[145,[170,200]],[156,[215]],[164,[225]],[172,[215]],[189,[260]],[200,[275]],[221,[305]],[229,[315]],[233,[320]],[247,[340]],[249,[343]],[251,[343]],[254,[350]],[258,[355]],[262,[360]],[280,[350]],[282,[353]],[291,[400]],[318,[438]],[327,[450]],[331,[415]],[332,[415]],[334,[500]],[364,[500]],[366,[504]],[378,[520]],[400,[550]],[404,[504]],[407,[560]],[411,[565]],[454,[625]],[455,[625]],[458,[630]],[473,[650]],[487,[670]],[492,[615]],[494,[680]],[495,[680]],[496,[620]],[524,[720]],[545,[750]],[560,[770]],[582,[800]],[727,[1000]],[800,[1100]],[909,[1250]],[945,[1300]],[1047,[1440]],[1091,[1500]],[1358,[1698]],[1364,[1875]],[1418,[1950]],[1571,[2160]],[1818,[2500]],[2393,[3291]]];   // [kW placa, [kVA dos modelos]]
+  window.TABPOT=TABPOT;   // v1.10.242: lista de modelos da Tabela de potência exposta só para leitura (o Teste de chaves que a usava foi retirado na 1.10.246)
   function abreTabPot(){
     const d=$('dlgTabPot'),c=$('tpCorpo');if(!d||!c)return;
     const m=window.DADOS_MODELO,placa=m&&+m.kW>0?+m.kW:(+G.kw100>0?+G.kw100:0);
@@ -397,7 +561,8 @@
       (ex.: Potência 90 e modelo 100 -> chaves de 27 kW com sugestão de 30 kW). */
   const kwDoModelo=()=>{const m=window.DADOS_MODELO;const v=m?+m.kW:0;return v>0?v:0};   // v1.10.0: DADOS_MODELO.kW já vem da tabela 60 Hz (ou do .dse) — ver potModelo()
   const kwDigitado=()=>{const p=window.CATDSE.num(($('dPot')||{}).value);return p>0?p:0};
-  function sincKw(){const p=kwDoModelo()||kwDigitado();if(p>0&&p!==+G.kw100){G.kw100=p;salva()}
+  function sincKw(){if(CF.on&&CF.kw>0){G.kw100=CF.kw;return}   /* v1.10.250: conferência de outro modelo usa o kW dele, sem gravar */
+    const p=kwDoModelo()||kwDigitado();if(p>0&&p!==+G.kw100){G.kw100=p;salva()}
     /* v1.9.98: o gerador SIMULADO (Demo) passa a ter a potência do gerador ESCOLHIDO. Antes a base era fixa em 91 kW, e o % de carga lido
        (110 % com 100 kW ligados) não batia com as etapas. Fora do Demo o % vem do DSE real: volta ao valor original. */
     const demo=$('demo')&&$('demo').checked;KW_NOM=demo&&p>0?p:91}
@@ -435,9 +600,10 @@
   const opsPatamar=()=>ETAPAS.map((e,k)=>({e,k})).filter(x=>x.e.alvo>0||(patIdx()===x.k))
     .map(x=>'<option value="'+x.k+'"'+(patIdx()===x.k?' selected':'')+(x.e.alvo>0?'':' disabled')+'>'+(x.k+1)+'. '+x.e.alvo+' % ('+x.e.min+' min)</option>').join('');
   function desenha(){
-    if(!dlg.open)return;
-    desenhaMod();
+    if(!dlg.open||CF.quiet)return;
+    desenhaMod();confPinta();
     if(dlg.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName))return;   // não atrapalha quem está digitando
+    if(CF.on){const HC='<div class="gd-cf-id"><div class="gd-row"><b>🔍 Conferência em andamento</b>'+IBUB('A conferência está no diálogo “🔍 Conferir”. Enquanto ela roda, o Patamar fica parado aqui.')+'<button type="button" data-gd="cfAbre">Abrir</button></div></div>';if(HC!==ultA){corpo.innerHTML=HC;ultA=HC}return}   // v1.10.254: a conferência vive no diálogo próprio; o card só avisa
     const g=guardaExibicao(),sel=g.total,al=alvoKw(),dif=sel-al;   // v1.10.134: exibição conta PLC + bancos manuais; aplica()/planoDe() continuam com guardaAtual() (só PLC) para liberar comando
     const cl=!g.ok?'gd-bad':(dif>0.0001&&pctAlvo()<=100?'gd-warn':'gd-ok');
     const H=
@@ -445,23 +611,17 @@
      (!PORPAT?'<div class="gd-row" style="margin:4px 0 0"><button type="button" data-gd="porpat" title="Muda o salvamento para Por patamar: a etapa grava sozinha e cada patamar escolhe como as chaves entram">Usar salvamento “Por patamar”</button></div>':'')+
      '<div class="gd-row" style="align-items:center"><button type="button" data-gd="sug" class="'+(T.run?'':'on')+'"'+(T.run?' disabled title="Desligado: o cronômetro (INICIAR) está ativo. Sugerir chaves só funciona com ele parado ou pausado."':'')+'>Sugerir chaves</button><button type="button" data-gd="zera">Limpar seleção</button><button type="button" data-gd="ap" class="on" title="Comanda as chaves sugeridas, uma a uma, pelos mesmos botões do card Cargas (valem todas as travas)">Aplicar</button><span class="gd-estado" title="Estado do Patamar Guiado. Para ligar ou desligar: ⚙ Modo › Salvamento › Por patamar.">'+(mae.armada?'Patamar: On':'Patamar: Off')+'</span><span class="ibub" tabindex="0" data-tip="Cada cartão: o % do degrau e como as chaves entram nele. Manual = o sistema sugere e você clica Aplicar. Auto = entram sozinhas. Só vale com o salvamento Por patamar (⚙ Modo).'+(T.started?' Ensaio iniciado: o patamar acompanha a etapa; a cada etapa nova clique em Sugerir e Aplicar.':'')+'">i</span></div>'+
      '<div class="gd-res '+cl+'">'+(g.ok?'':'<p class="gd-res-msg">'+esc(g.mensagem)+'</p>')+'<div class="gd-res-stats"><span>Seleção <b>'+fmtKw(sel)+' kW</b></span><span>Alvo <b>'+pt(al,1)+' kW</b> ('+pctAlvo()+' %)</span><span>Diferença <b>'+(dif>0?'+':'')+pt(dif,1)+' kW</b></span><span>Limite <b>'+(g.limiteKw==null?'—':fmtKw(g.limiteKw)+' kW')+'</b></span></div></div>'+
-     '<div style="font-size:12.5px">'+esc(G.msg||'')+'</div>';
-    const HA2=
-     '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12.5px">Ajustes avançados (valores provisórios — a engenharia confirma)</summary><div class="gd-g" style="margin-top:6px">'+
-      '<label title="Percentual provisório e único para todos os geradores">Limite de segurança (%) <input data-gd="f" data-k="pctLim" type="number" step="1" value="'+G.pctLim+'"></label>'+
-      '<label>Excesso no 107 % (pontos %) <input data-gd="f" data-k="exc" type="number" step="0.5" value="'+G.exc+'"></label>'+
-      '<label title="Vazio = cálculo teórico: '+DEGRAU_TEORICO_PCT+' % de kW a 100 % (provisório)">Degrau máx. (kW) <input data-gd="f" data-k="deg" type="number" step="5" placeholder="teórico: '+(degrauKw()==null?'—':fmtKw(degrauKw()))+'" value="'+esc(String(G.deg))+'"></label>'+
-      '<label title="Só vale com o ensaio PARADO; com o ensaio iniciado os degraus entram sem pausa">Pausa entre degraus (s) <input data-gd="f" data-k="pausa" type="number" step="1" value="'+G.pausa+'"></label>'+
-      '</div>'+escHtml()+'<div class="cat-i">Se o DSE parar de responder, as chaves abrem sozinhas (obrigatório, vale para qualquer controlador; fora do modo Demo).</div></details>'+
+     '<div style="font-size:12.5px">'+esc(G.msg||'')+'</div>';   /* v1.10.257: o bloco da Conferência saiu do card (mexia no layout); fica só no diálogo do chip 🔍 Conferir */
+    const HA2=parametrosFixosHtml()+
      '<p style="font-size:11.5px;opacity:.75;margin:6px 0 0">Só comanda ao clicar em “Aplicar”. O rodízio das chaves é automático; para informar troca de resistência use o botão “🔧 Troca de resistência” do card Cargas.</p>';
     const PLANOHTML='<pre style="font-size:11.5px;max-height:110px;overflow:auto;margin:6px 0 0">'+(G.plano&&G.plano.passos.length?(G.plano.nSub>1?'Sub-degraus: '+G.plano.rots+'\n':'')+(G.plano.avisos||[]).map(a=>'⚠ '+a+'\n').join('')+G.plano.passos.map(p=>'t='+p.t+' s  '+(p.rot?'['+p.rot+'] ':'')+(p.desliga.length?'ABRE '+p.desliga.map(c=>'BC'+c.banco+'#'+(c.idx+1)).join(', ')+'  ':'')+(p.liga.length?'FECHA '+p.liga.map(c=>'BC'+c.banco+'#'+(c.idx+1)).join(', '):'')).join('\n'):'(sem passos)')+'</pre>';
     const DET=combHtml()+'<div class="pd-sec"><h4>Bancos</h4><div class="gd-row">'+BANCOS.map(b=>chkBanco(b.id)).join(' ')+'</div></div>'+
      '<div class="pd-sec"><h4>Resumo por banco</h4>'+resumo()+'</div>'+
      '<div class="pd-sec"><h4>Plano de passos</h4>'+PLANOHTML+'</div>'+
-     '<div class="pd-sec"><h4>Operador e salvamento</h4><div class="gd-row"><span class="enschip '+(auto===true?'ok':'err')+'" title="Card Simulação › Operador. Só existe no Demo.">'+(auto===true?'✓':'✗')+' Operador: Auto</span><span class="enschip '+(salvarManual===true||sidse()?'ok':'err')+'" title="Cabeçalho › ⚙ Modo › Salvamento. Manual vale sempre; automático só com a fonte SIDSE (simulador ideal do DSE).">'+(salvarManual===true||sidse()?'✓':'✗')+' Salvamento: '+(salvarManual===true?'manual':(sidse()?'automático (SIDSE)':'automático (exige SIDSE)'))+'</span></div></div>'+
-     '<div class="pd-sec"><h4>Fonte do DSE</h4><div class="gd-row"><button type="button" data-gd="fSidse" class="'+(sidse()?'on':'')+'" title="SIDSE = Simulador Ideal DSE: valores teóricos, nunca gera falha de DSE. Padrão.">SIDSE (simulador ideal)</button><button type="button" data-gd="fReal" class="'+(!sidse()?'on':'')+'"'+((demoOn()||!dseConectado())&&sidse()?' disabled':'')+' title="'+(demoOn()?'No Demo o DSE é sempre o SIDSE':!dseConectado()?'DSE real não conectado agora':'Usa o DSE real: se ele parar de responder, as chaves abrem por segurança')+'">DSE real</button></div></div>'+
+     '<div class="pd-sec"><h4>Operador · salvamento · fonte do DSE</h4><div class="gd-row pd-chips"><span class="enschip '+(PORPAT||auto===true?'ok':'err')+'" title="Card Simulação › Operador. Só existe no Demo. Em Salvamento \'Por patamar\' não se aplica: o Patamar liga sozinho.">'+(PORPAT?'✓ Operador: não se aplica':(auto===true?'✓':'✗')+' Operador: Auto')+'</span><span class="enschip '+(PORPAT||salvarManual===true||sidse()?'ok':'err')+'" title="Cabeçalho › ⚙ Modo › Salvamento. Manual vale sempre; automático só com a fonte SIDSE (simulador ideal do DSE).">'+(PORPAT||salvarManual===true||sidse()?'✓':'✗')+' Salvamento: '+(PORPAT?'por patamar':salvarManual===true?'manual':(sidse()?'automático (SIDSE)':'automático (exige SIDSE)'))+'</span><span class="enschip pd-fonte '+(sidse()?'ok':'mock')+'" data-gd="fToggle" role="button" tabindex="0" title="'+(sidse()?'Fonte do DSE: SIDSE (simulador ideal, valores teóricos, nunca gera falha de DSE). Toque para trocar para o DSE real.':'Fonte do DSE: DSE real (se parar de responder, as chaves abrem por segurança). Toque para voltar ao SIDSE.')+'">Fonte: '+(sidse()?'SIDSE':'DSE real')+'</span></div></div>'+
      '<div class="pd-sec"><h4>Ferramentas</h4><div class="gd-row"><button type="button" data-gd="mapa" title="Abre o mapa dos FBs com o estado ao vivo">🗺 Mapa dos FBs</button><button type="button" data-gd="mapaJan" title="Abre o mapa numa janela separada, para arrastar à segunda tela (como o gráfico)">↗ Mapa em outra janela</button><button type="button" data-gd="tabpot" title="Consulta: kW de cada patamar por potência de gerador">📋 Tabela de potência</button></div></div>'+
-     '<div class="pd-sec"><h4>Ajustes</h4>'+HA2+'<label class="gd-chk" style="display:flex;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" id="chkPlcNovos"'+(PLC_NOVOS?' checked':'')+'> BC59,5 e BC550 já estão no PLC (recarrega a página)</label></div>';
+     '<div class="pd-sec"><h4>Ajustes</h4>'+HA2+'<label class="gd-chk" style="display:flex;gap:6px;margin-top:8px;font-size:12.5px"><input type="checkbox" id="chkPlcNovos"'+(PLC_NOVOS?' checked':'')+'> BC59,5 e BC550 já estão no PLC (recarrega a página)</label>'+
+       '</div>';
     window.__patDet=DET;atualizaDet(false);const HA=H;if(HA!==ultA){corpo.innerHTML=HA;ultA=HA}   // só mexe no DOM quando algo mudou (não perde o clique do operador)
   }
 
@@ -474,6 +634,9 @@
     if(forca||window.__patDet!==detAnt){cp.innerHTML=window.__patDet||'';detAnt=window.__patDet}
   }
   {const bd=$('bPatDet');if(bd)bd.onclick=abreDetalhes}
+  /** v1.10.254: chip 🔍 Conferir = diálogo próprio da Conferência (abre/fecha). */
+  function abreConf(){const d=$('dlgConfPat');if(!d)return;ultC='';if(!d.open)d.show();confPinta()}
+  {const bc=$('bConfPat');if(bc)bc.onclick=()=>{const d=$('dlgConfPat');if(d.open)d.close();else abreConf()}}
   /* ---- Troca de resistência (v1.9.82): o operador só INFORMA; o desgaste da chave volta a zero ---- */
   const trSel=new Set();let trMsg='',trH='',trAb=null;   // trAb = id do banco aberto (nenhum ao abrir)
   const dataBr=iso=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(iso||'');return m?m[3]+'/'+m[2]+'/'+m[1]:'—'};
@@ -497,14 +660,34 @@
       trMsg='Registrado: '+n+' chave(s) com desgaste zerado em '+dataBr(hoje)+'.';trSel.clear();ultA=''}
     trH='';desenhaTroca()});
   /** Campos do escalonador (v1.10.106). 'e' = valor simples, 'et' = texto dos passos de cada transição. */
-  function escHtml(){
-    const E=G.esc,tr=E.trechos.map((t,i)=>'<label title="Passos, em pontos percentuais, para subir de '+t.de+' % até '+t.ate+' %. Vários valores separados por vírgula (o último se repete). Vazio = sem sub-degraus nesta transição.">'+t.de+' → '+t.ate+' % · passos (pts) <input data-gd="et" data-i="'+i+'" type="text" value="'+esc(t.passos)+'" style="width:86px"></label>').join('');
-    return'<div class="gd-p" style="margin-top:8px">Escalonador de entrada <span style="font-weight:400;opacity:.75">— FB filho 10 (valores assumidos)</span></div><div class="gd-g">'+
-      '<label title="A carga sobe em sub-degraus entre as etapas (só com o ensaio iniciado)."><input data-gd="e" data-k="ativo" type="checkbox"'+(E.ativo?' checked':'')+' style="width:auto"> Sub-degraus ligados</label>'+
-      '<label title="Liga as chaves novas ANTES de tirar as que não servem mais, para a carga nunca cair no meio da subida."><input data-gd="e" data-k="ligaAntes" type="checkbox"'+(E.ligaAntes?' checked':'')+' style="width:auto"> Ligar antes, desligar depois</label>'+
-      '<label title="Tempo entre ligar as chaves novas e desligar as antigas.">Janela ligar→desligar (s) <input data-gd="e" data-k="janelaS" type="number" step="0.5" min="0" value="'+E.janelaS+'"></label>'+
-      '<label title="Tempo entre um sub-degrau e o próximo.">Pausa entre sub-degraus (s) <input data-gd="e" data-k="pausaSubS" type="number" step="0.5" min="0" value="'+E.pausaSubS+'"></label>'+
-      '<label title="Enquanto as chaves antigas e as novas estão ligadas juntas, a carga pode passar do nível do sub-degrau em no máximo estes pontos percentuais. Passou disso: aquele sub-degrau troca as chaves no mesmo instante.">Sobreposição máx. (pts) <input data-gd="e" data-k="sobrePts" type="number" step="0.5" min="0" value="'+E.sobrePts+'"></label>'+tr+'</div>';
+  /** v1.10.249: PARÂMETROS DO PATAMAR — SOMENTE LEITURA. Antes eram campos editáveis (e guardados no navegador de cada operador); agora são fixos,
+   *  definidos em ESC_PADRAO/G (valores da engenharia, ainda provisórios) e só mudam com versão nova do medidor. Nenhum campo aqui altera nada. */
+  function parametrosFixosHtml(){
+    const E=G.esc,n1=v=>String(v).replace('.',','),dg=degrauKw();
+    const lin=(r,v,t)=>'<tr'+(t?' title="'+esc(t)+'"':'')+'><th scope="row">'+r+'</th><td>'+v+'</td></tr>';
+    const trechos=E.trechos.map(t=>lin('Subida '+t.de+' → '+t.ate+' %',listaPassos(t.passos).map(n1).join(' e ')+' pts','Passos em pontos percentuais; o último se repete.')).join('');
+    return'<details class="gd-fix" open><summary>Parâmetros do Patamar <span class="gd-fix-tag">fixos · só leitura</span></summary>'+
+      '<div class="gd-fix-g">'+
+       '<section><h5>Segurança</h5><table>'+
+        lin('Limite de carga',n1(G.pctLim)+' % da potência a 100 %','Acima disso o medidor bloqueia o comando.')+
+        lin('Excesso aceito no 107 %',n1(G.exc)+' pontos (até '+n1(107+G.exc)+' %)')+
+        lin('Degrau máximo',dg==null?'escolha o gerador':fmtKw(dg)+' kW ('+DEGRAU_TEORICO_PCT+' % da potência)','Cálculo teórico, provisório.')+
+        lin('Pausa entre degraus',G.pausa+' s (ensaio parado)')+
+        lin('DSE sem resposta','abre as chaves após '+G.tolDseS+' s','Proteção obrigatória fora do modo Demo.')+
+       '</table></section>'+
+       '<section><h5>Entrada das chaves</h5><table>'+
+        lin('Chaves por grupo',E.grupo)+
+        lin('Tempo entre grupos',E.espacoMs+' ms','Conta depois que o PLC confirmou o grupo anterior.')+
+        lin('Comando',E.lote?'em lote (1 por banco)':'chave a chave')+
+        lin('Ligar antes, desligar depois',E.ligaAntes?'sim, janela de '+E.janelaS+' s':'não')+
+       '</table></section>'+
+       '<section><h5>Sub-degraus</h5><table>'+
+        lin('Sub-degraus',E.ativo?'ligados':'desligados')+
+        trechos+
+        lin('Pausa entre sub-degraus',E.pausaSubS+' s')+
+        lin('Sobreposição máxima',E.sobrePts+' pts','Acima disso o sub-degrau troca as chaves no mesmo instante.')+
+       '</table></section></div>'+
+      '<div class="cat-i">Valores da engenharia (provisórios). Para mudar: versão nova do medidor.</div></details>';
   }
   /** Desenha a sugestão (borda tracejada) nas chaves do card Cargas. */
   let bkNasceu=false;
@@ -516,11 +699,11 @@
   function tracejadoVencido(){try{const ai=aplicarInfo();if(!T.started||T.fim||ai.liberado||typeof carga!=='number'||!dadoOk||!(ai.alvoPct>0)){atingiuDesde=0;return false}
     const banda=window.PATAMAR_BANDA_PP?window.PATAMAR_BANDA_PP():3;if(atingiuEt!==ai.et){atingiuEt=ai.et;atingiuDesde=0}
     if(Math.abs(carga-ai.alvoPct)<=banda){if(!atingiuDesde)atingiuDesde=Date.now();return Date.now()-atingiuDesde>=10000/Math.max(1,T.sp||1)}   /* 10 s de ensaio: no acelerado (Demo 10x) encolhe junto com o relogio */atingiuDesde=0;return false}catch(x){return false}}
-  function pinta(){bkNascimento();
-    const marca=new Set();bancosAtivos().forEach(({b,bi})=>{if(G.sug[b.id])G.sug[b.id].forEach((v,j)=>{if(v)marca.add(off(bi)+j)})});
+  function pinta(){if(CF.quiet)return;bkNascimento();
+    const marca=new Set();if(!CF.on)bancosAtivos().forEach(({b,bi})=>{if(G.sug[b.id])G.sug[b.id].forEach((v,j)=>{if(v)marca.add(off(bi)+j)})});
     {const venc=tracejadoVencido();document.querySelectorAll('#bancos .tile[data-i]').forEach(t=>t.classList.toggle('sug',(dlg.open||mae.armada)&&marca.has(+t.dataset.i)&&!venc))}
     /* v1.10.137: bancos só-consulta (sem PLC) também mostram o tracejado da sugestão — só análise visual, nada é comandado. */
-    document.querySelectorAll('#bancosVis .tile[data-cons]').forEach(t=>{const sel=(G.selCons[t.dataset.cons]||[])[+t.dataset.j],ativo=bancosConsAtivos().some(b=>b.id===t.dataset.cons);t.classList.toggle('sug',!!(dlg.open&&ativo&&sel))});
+    document.querySelectorAll('#bancosVis .tile[data-cons]').forEach(t=>{const sel=(G.selCons[t.dataset.cons]||[])[+t.dataset.j],ativo=bancosConsAtivos().some(b=>b.id===t.dataset.cons);t.classList.toggle('sug',!!(dlg.open&&ativo&&sel&&!CF.on))});
   }
   window.GUIADO={pinta,chaveTrocada:(id,j)=>{R.chaveTrocada(RD[id],j);(DATAS[id]=DATAS[id]||[])[j]=new Date().toISOString().slice(0,10);salvaR()}};
 
@@ -542,7 +725,9 @@
   if(PORPAT&&!G.guiadoOn)G.guiadoOn=true;
   if(G.guiadoOn)mae.arma();   // religa o guiado guardado (depois de tudo definido: a mãe já usa degrauKw/RD)
   /* ---- eventos ---- */
-  const onClickGd=e=>{const t=e.target.closest('[data-gd]');if(!t)return;const a=t.dataset.gd;
+  const onClickGd=e=>{const t=e.target.closest('[data-gd]');if(!t)return;let a=t.dataset.gd;
+    if(a==='cfAbre'){abreConf();return}
+    if(a.slice(0,2)==='cf'){cfClique(a,t);return}   // v1.10.250: conferência passo a passo
     if(a==='pat'){if(!emCurso()){const k=+t.dataset.k;G.pat=G.pat===k?-1:k;if(G.pat<0){G.sug=sugVazio();G.selCons={}}planoDe();ultA='';desenha();pinta()}return}
     if(a==='am'){if(setAplicaEt(+t.dataset.k,t.dataset.m)){ultA='';desenha()}return}   // v1.10.120: Manual/Auto de UM patamar
     if(a==='porpat'){window.__setSalvaModo('P');return}
@@ -552,23 +737,23 @@
     else if(a==='det')abreDetalhes();
     else if(a==='dados')abreDados();
     else if(a==='tabpot')abreTabPot();
-    else if(a==='fSidse'||a==='fReal'){if(a==='fReal'&&(demoOn()||!dseConectado())){G.msg='DSE real indisponível agora (Demo ligado ou DSE sem leitura).'}else{G.fonteDse=a==='fReal'?'REAL':'SIDSE';salva();G.msg='Fonte do DSE: '+(G.fonteDse==='REAL'?'DSE real (proteção de DSE ativa)':'SIDSE (simulador ideal)')}atualizaBtnRodar();desenha()}
+    else if(a==='fSidse'||a==='fReal'||a==='fToggle'){if(a==='fToggle')a=sidse()?'fReal':'fSidse';if(a==='fReal'&&(demoOn()||!dseConectado())){G.msg='DSE real indisponível agora (Demo ligado ou DSE sem leitura).'}else{G.fonteDse=a==='fReal'?'REAL':'SIDSE';salva();G.msg='Fonte do DSE: '+(G.fonteDse==='REAL'?'DSE real (proteção de DSE ativa)':'SIDSE (simulador ideal)')}atualizaBtnRodar();desenha()}
     else if(a==='uc'){if(window.bancosUsoToggle)window.bancosUsoToggle(t.dataset.b,t.checked);desenha()}   // v1.10.135: toggle dos bancos manuais (BC59,5/BC550) direto na linha "Bancos" do Patamar
     else if(a==='rodar')alternaRodar();
     else if(a==='mapaJan')abreMapaJanela();
     else if(a==='mapa'){janMapa=abrePainelMapa();try{if(janMapa)janMapa.postMessage(mae.foto(),'*')}catch(x){ /* ignorado: janela ou canal já fechado */ }}   // v1.10.103: painel dentro da página (a janela separada ia para trás ao clicar em SALVAR)
     };
   const detDlg=$('dlgPatDet');
-  dlg.addEventListener('click',onClickGd);detDlg.addEventListener('click',onClickGd);   // v1.10.151: a janela Detalhes usa os mesmos botões
+  dlg.addEventListener('click',onClickGd);detDlg.addEventListener('click',onClickGd);
+  const confDlg=$('dlgConfPat');confDlg.addEventListener('click',onClickGd);confDlg.addEventListener('close',cfSaiConf);   // v1.10.254: fechar o diálogo encerra a conferência (guarda como INTERROMPIDA se já tinha passos)   // v1.10.151: a janela Detalhes usa os mesmos botões
   const onChangeGd=e=>{const t=e.target,a=t.dataset.gd;if(!a)return;
-    if(a==='f'){G[t.dataset.k]=t.type==='number'&&t.value!==''?+t.value:t.value}
-    else if(a==='e'){const k=t.dataset.k;G.esc[k]=t.type==='checkbox'?t.checked:Math.max(0,+t.value||0)}   // v1.10.106
-    else if(a==='et'){G.esc.trechos[+t.dataset.i].passos=t.value}
+    if(a==='f'&&t.dataset.k==='comb'){G.comb=t.value}   // v1.10.249: só o combustível é escolha do operador; os demais parâmetros são fixos
     else if(a==='u'){G.usa[t.dataset.b]=t.checked;bancoNasce(t.dataset.b,t.checked)}
     else if(a==='p'){G.pat=+t.value}
     salva();planoDe();desenha();pinta()};
   dlg.addEventListener('change',onChangeGd);detDlg.addEventListener('change',onChangeGd);
-  detDlg.addEventListener('change',e=>{if(e.target&&e.target.id==='chkPlcNovos'){try{localStorage.setItem('medidor.plcNovos',e.target.checked?'1':'0')}catch(x){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }location.reload()}});   // v1.10.156
+  detDlg.addEventListener('change',e=>{
+    if(e.target&&e.target.id==='chkPlcNovos'){try{localStorage.setItem('medidor.plcNovos',e.target.checked?'1':'0')}catch(x){ /* ignorado: armazenamento do navegador indisponível; a preferência não é guardada */ }location.reload()}});   // v1.10.156
   /* v1.10.132: o diálogo virou o CORPO do card Patamar (inline). O botão "Patamar Guiado" recolhe/abre esse corpo. Quando outro código fecha
      todos os dialog[open] (ex.: ligar o Demo), o corpo volta sozinho — só fica fechado se o operador o recolheu. */
   let patRec=false;
@@ -600,7 +785,7 @@
     try{if(mae.armada)pinta()}catch(x){ /* ignorado: atualização de tela opcional: o próximo ciclo refaz */ }   /* v1.10.221: reavalia o tracejado (some 10 s depois que a carga chegou ao degrau) */
     atualizaBtnRodar();   // 1 ciclo da mãe por segundo (como um OB cíclico)
     if(!emCurso())APL_ET=-1;
-    {const ai=aplicarInfo(),ba=$('bAplicaPat');if(ba){ba.hidden=!ai.liberado;if(ai.liberado)ba.textContent='✔ Aplicar ('+ai.alvoPct+' %)'}}
+    {const ai=aplicarInfo(),ba=$('bAplicaPat');if(ba){ba.hidden=!ai.liberado||CF.on;if(ai.liberado)ba.textContent='✔ Aplicar ('+ai.alvoPct+' %)'}}
    // v1.10.120: só aparece quando há sugestão esperando o operador
     try{if(janMapa&&!janMapa.closed)janMapa.postMessage(mae.foto(),'*')}catch(x){ /* ignorado: janela ou canal já fechado */ }   // v1.9.97: mapa dos FBs ao vivo (sem servidor)
     try{if(janMapaExt&&!janMapaExt.closed)janMapaExt.postMessage(mae.foto(),'*')}catch(x){ /* ignorado: janela ou canal já fechado */ }   // v1.10.106: mapa em janela própria

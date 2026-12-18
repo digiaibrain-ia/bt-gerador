@@ -19,7 +19,7 @@ const MODULOS = {
   perfil:   { mutate: ['dashboard/modulos-fonte/fb_perfil_combustivel_v0.1.js'], teste: 'tests/fb/perfil_combustivel.test.js tests/propriedades/perfil_combustivel.prop.test.js' },
   serie:    { mutate: ['dashboard/modulos-fonte/decodifica_serie_mwm_v0.3.js'], teste: 'tests/serie/decodifica_serie_mwm_v0.3.test.js tests/propriedades/decodifica_serie_mwm.prop.test.js' },
   fbv:      { mutate: ['dashboard/modulos-fonte/fbs_virtuais_v0.14.js:59-72', 'dashboard/modulos-fonte/fbs_virtuais_v0.14.js:101-203'], teste: 'tests/fb/fbs_virtuais.test.js tests/propriedades/fbs_virtuais.prop.test.js' },
-  rodizio:  { mutate: ['dashboard/modulos-fonte/rodizio_chaves_v0.6.js:267-358'], teste: '--test-name-pattern="guarda|A1|A5|planoEntrada|borda|limiteKw|podeLigar|picoPlano|registraUso" tests/fb/rodizio_chaves.test.js tests/propriedades/rodizio_chaves.prop.test.js' },
+  rodizio:  { mutate: ['dashboard/modulos-fonte/rodizio_chaves_v0.7.js:269-380'], teste: '--test-name-pattern="guarda|A1|A5|planoEntrada|borda|limiteKw|podeLigar|picoPlano|registraUso" tests/fb/rodizio_chaves.test.js tests/propriedades/rodizio_chaves.prop.test.js' },
   rnc:      { mutate: ['nodered/gerador/rnc/rnc_core_v1.2.js'], teste: 'tests/propriedades/rnc_core_v1.2.prop.test.js' },
   cap:      { mutate: ['tests/mutacao/alvos/cap_c2.js'], teste: 'tests/propriedades/capacidade_c2.prop.test.js', env: 'CAP_C2_ARQ=tests/mutacao/alvos/cap_c2.js', gera: true },   // no C2 do fluxo chaves-56 v3.9 (gerado por gera_alvos.js)
   capres:   { mutate: ['tests/mutacao/alvos/cap_reserva.js'], teste: 'tests/propriedades/capacidade_reserva.prop.test.js', env: 'CAP_RESERVA_ARQ=tests/mutacao/alvos/cap_reserva.js', gera: true },   // Passo 9: no de reserva do C2 (chaves-56 v3.10)
