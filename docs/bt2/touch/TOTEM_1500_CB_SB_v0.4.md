@@ -7,7 +7,7 @@
 | JSON por banco | `totem/public/bancos/bc56.json`, `bc400.json` (kW das chaves, tensões, DB e offsets cb/sb/habilitada) |
 | UDT | `udt_TotemBanco_v0.4.udt`: a estrutura única `cb` / `sb` / `setup` (igual ao DB principal). Os dois DBs são criados dele e o FB recebe o banco inteiro neste tipo |
 | DB por banco | `plc/bt2/totem_1500_v0.4/db3950_TotemBC56_v0.4.db`, `db3960_TotemBC400_v0.4.db`: `cb.ligar` X0.0 · `sb.ligada` X2.0 · `setup.habilitada` X4.0 (16 bits cada; 13 chaves reais) |
-| FB | `fb950_totemEco_v0.4.scl`: lê CbLigar, escreve SbLigada após 300 ms (desligar imediato); chave desabilitada/reserva tem o CB zerado (como o FB100). Uma instância por banco: `chamadas_totem_v0.4.scl` |
+| FB | `fb950_totemEco_v0.4.scl`: lê CbLigar, escreve SbLigada após 300 ms (desligar imediato); chave desabilitada/reserva tem o CB zerado (como o FB100). Uma instância por banco (DBs de instância prontos, 3955 e 3965), chamadas no OB30 (`ob30_totem_v0.4.scl`, 100 ms): `ob30_totem_v0.4.scl` |
 | Fluxo Node-RED | `nodered/flows/bt2/totem-1500-api-v0.3.json`, gerado por `nodered/gerador/gerar_totem_1500_v0.4.py` dos JSONs dos bancos. `GET /api/totem/bcXX` (cb, sb, hab) · `POST …/chave {indice, ligar}` (só dá 200 quando o SB confirma; senão 504) · `POST …/habilitar {indice, habilitada}`. IP do PLC: variável `PLC_TOTEM_IP` |
 | Tela | verde = SB · laranja = CB enviado e SB ainda não confirmou · amarela = desabilitada (hab do PLC) · tracejada = sem leitura. Rota dos sinais: Simulação (padrão) ou PLC 1500 |
 

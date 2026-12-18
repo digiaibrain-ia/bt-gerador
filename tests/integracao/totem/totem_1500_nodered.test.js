@@ -32,18 +32,10 @@ test('PLC: UDT unico (cb/sb/setup, igual ao DB principal), DBs criados desse UDT
   assert.match(fb, /S7_Optimized_Access := 'FALSE'/); assert.match(fb, /VAR_IN_OUT\s+Banco\s*:\s*"udt_TotemBanco";/);
   assert.ok(!/"db\d+_|%[IQM]|PEEK|POKE/i.test(fb), 'o FB nao pode referenciar DB fixo nem I/O');
   assert.match(fb, /#Banco\.sb\.ligada\[#i\] := #tmr\[#i\]\.Q/); assert.match(fb, /#Banco\.cb\.ligar\[#i\] := FALSE/); assert.match(fb, /#Banco\.setup\.habilitada\[#i\] := \(#i <= #NumChaves\)/);
-  const ch = semComentarios(fs.readFileSync(path.join(PLC, 'chamadas_totem_v0.4.scl'), 'utf8'));
-  for (const b of bancos) assert.match(ch, new RegExp('Banco := "' + b.plc.nomeDb + '"\\)'));
-});
-
-test('arquivo unico totem_tudo_v0.4.scl esta em dia e tem o UDT ANTES dos DBs e do FB', () => {
-  const antes = fs.readFileSync(path.join(PLC, 'totem_tudo_v0.4.scl'), 'utf8');
-  execFileSync('python3', [path.join(R, 'plc/bt2/gerador/gerar_totem_tudo_v0.4.py')]);
-  assert.strictEqual(fs.readFileSync(path.join(PLC, 'totem_tudo_v0.4.scl'), 'utf8'), antes, 'rode plc/bt2/gerador/gerar_totem_tudo_v0.4.py e commite');
-  const pos = x => antes.search(x);
-  assert.ok(pos(/^TYPE "udt_TotemBanco"/m) >= 0 && pos(/^TYPE "udt_TotemBanco"/m) < pos(/^DATA_BLOCK "db3950_TotemBC56"/m) && pos(/^DATA_BLOCK "db3950_TotemBC56"/m) < pos(/^DATA_BLOCK "db3960_TotemBC400"/m) && pos(/^DATA_BLOCK "db3960_TotemBC400"/m) < pos(/^FUNCTION_BLOCK "fb950_totemEco"/m)
-    && pos(/^FUNCTION_BLOCK "fb950_totemEco"/m) < pos(/^DATA_BLOCK "db3955i_totemEco_BC56"/m) && pos(/^DATA_BLOCK "db3955i_totemEco_BC56"/m) < pos(/^DATA_BLOCK "db3965i_totemEco_BC400"/m), 'ordem: UDT, DBs, FB, instancias');
-  for (const i of ['db3955i_totemEco_BC56', 'db3965i_totemEco_BC400']) assert.match(antes, new RegExp('DATA_BLOCK "' + i + '"[\\s\\S]*?"fb950_totemEco"\\s+BEGIN'), i + ' tem que ser instancia do fb950_totemEco');
+  const ob = semComentarios(fs.readFileSync(path.join(PLC, 'ob30_totem_v0.4.scl'), 'utf8'));
+  assert.match(ob, /ORGANIZATION_BLOCK "CyclicInterrupt"/); assert.match(ob, /END_ORGANIZATION_BLOCK/);
+  for (const [inst, b] of [['db3955i_totemEco_BC56', bancos[0]], ['db3965i_totemEco_BC400', bancos[1]]]) assert.match(ob, new RegExp('"' + inst + '"\\(NumChaves := 13,\\s+AtrasoMs := T#300MS,\\s+Banco := "' + b.plc.nomeDb + '"\\);'));
+  for (const i of ['db3955i_totemEco_BC56_v0.4.db', 'db3965i_totemEco_BC400_v0.4.db']) assert.match(fs.readFileSync(path.join(PLC, i), 'utf8'), /"fb950_totemEco"\s+BEGIN/);
 });
 
 test('gerador: fluxo em dia com os JSONs dos bancos, sem IP; cb/sb/hab (48 variaveis por banco) nos enderecos certos', () => {
