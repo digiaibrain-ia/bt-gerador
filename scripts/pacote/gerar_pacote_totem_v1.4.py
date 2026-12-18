@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Gera totem/dist/pacote_totem_v1.3.zip (pequeno): tela, servidor, PM2, fluxo do Node-RED, DBs/FB do PLC e LEIA-ME. Extrair em C:\\BT2. Nao inclui totem.env nem IPs."""
+"""Gera totem/dist/pacote_totem_v1.4.zip (pequeno): tela, servidor, PM2, fluxo do Node-RED, DBs/FB do PLC e LEIA-ME. Extrair em C:\\BT2. Nao inclui totem.env nem IPs."""
 import zipfile, pathlib, re, sys, subprocess
 R = pathlib.Path(__file__).resolve().parents[2]; T = R/'totem'
-subprocess.check_call([sys.executable, str(R/'scripts/totem/gera_config_embutida.py')]); subprocess.check_call([sys.executable, str(R/'nodered/gerador/gerar_totem_1500_v0.3.py')])
+subprocess.check_call([sys.executable, str(R/'scripts/totem/gera_config_embutida.py')]); subprocess.check_call([sys.executable, str(R/'nodered/gerador/gerar_totem_1500_v0.4.py')])
 arq = [(p, 'totem/' + str(p.relative_to(T))) for p in sorted((T/'public').rglob('*')) if p.is_file()]
 arq += [(T/'servidor/totem-server.js', 'totem/servidor/totem-server.js'), (T/'pm2/ecosystem.totem.config.js', 'totem/pm2/ecosystem.totem.config.js'), (T/'LEIA-ME.md', 'totem/LEIA-ME.md'),
         (R/'config/totem.env.example', 'totem/totem.env.example'), (R/'nodered/flows/bt2/totem-1500-api-v0.3.json', 'totem/nodered/totem-1500-flow.json')]
-arq += [(p, 'totem/plc/' + p.name) for p in sorted((R/'plc/bt2/totem_1500_v0.3').glob('*'))]
-ip = re.compile(r'\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b'); out = T/'dist/pacote_totem_v1.3.zip'; out.parent.mkdir(parents=True, exist_ok=True)
+arq += [(p, 'totem/plc/' + p.name) for p in sorted((R/'plc/bt2/totem_1500_v0.4').glob('*'))]
+ip = re.compile(r'\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b'); out = T/'dist/pacote_totem_v1.4.zip'; out.parent.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
     for f, d in arq:
         if ip.search(f.read_text(encoding='utf-8').replace('127.0.0.1', '')): sys.exit('IP encontrado em ' + str(f))

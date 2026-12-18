@@ -12,25 +12,28 @@ const { criaServidor } = require('../../../totem/servidor/totem-server.js');
 const { emulaFb } = require('./emula_fb950.js');
 const R = path.join(__dirname, '../../..');
 const FLUXO = path.join(R, 'nodered/flows/bt2/totem-1500-api-v0.3.json');
-const PUB = path.join(R, 'totem/public'), PLC = path.join(R, 'plc/bt2/totem_1500_v0.3');
+const PUB = path.join(R, 'totem/public'), PLC = path.join(R, 'plc/bt2/totem_1500_v0.4');
 const bancos = ['bc56.json', 'bc400.json'].map(f => JSON.parse(fs.readFileSync(path.join(PUB, 'bancos', f), 'utf8')));
 const semComentarios = t => t.split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
 
-test('DBs e FB do PLC: estrutura CB/SB/habilitada igual a do projeto principal, FB sem I/O e sem DB fixo', () => {
+test('PLC: UDT unico (cb/sb/setup, igual ao DB principal), DBs criados desse UDT, FB com o banco inteiro em IN_OUT, sem I/O e sem DB fixo', () => {
   assert.deepStrictEqual(bancos.map(b => [b.id, b.rota, b.plc.db, b.chavesKw.length, b.plc.cb, b.plc.sb, b.plc.habilitada]), [['56', 'bc56', 3950, 13, 'X0.0', 'X2.0', 'X4.0'], ['400', 'bc400', 3960, 13, 'X0.0', 'X2.0', 'X4.0']]);
   const principal = fs.readFileSync(path.join(R, 'plc/bt2/bancos_cargas/db3000_BC56_Chaves_v0.3.db'), 'utf8');
   assert.match(principal, /cb : Struct[\s\S]*ligar : Array\[1\.\.16\] of Bool/); assert.match(principal, /sb : Struct[\s\S]*ligada : Array\[1\.\.16\] of Bool/); assert.match(principal, /habilitada\s*: Array\[1\.\.16\] of Bool/);
+  const udt = fs.readFileSync(path.join(PLC, 'udt_TotemBanco_v0.4.udt'), 'utf8');
+  assert.match(udt, /TYPE "udt_TotemBanco"/); assert.match(udt, /END_TYPE/);
+  for (const re of [/cb : Struct\s+\/\/ X0\.0[\s\S]*?ligar : Array\[1\.\.16\] of Bool;/, /sb : Struct\s+\/\/ X2\.0[\s\S]*?ligada : Array\[1\.\.16\] of Bool;/, /setup : Struct\s+\/\/ X4\.0[\s\S]*?habilitada : Array\[1\.\.16\] of Bool;/]) assert.match(udt, re);
   for (const b of bancos) {
-    const f = fs.readFileSync(path.join(PLC, b.plc.nomeDb + '_v0.3.db'), 'utf8');
+    const f = fs.readFileSync(path.join(PLC, b.plc.nomeDb + '_v0.4.db'), 'utf8');
     assert.match(f, new RegExp('DATA_BLOCK "' + b.plc.nomeDb + '"')); assert.match(f, /S7_Optimized_Access := 'FALSE'/); assert.match(f, new RegExp('\\(DB' + b.plc.db + '\\)'));
-    for (const re of [/cb : Struct\s+\/\/ X0\.0[\s\S]*?ligar : Array\[1\.\.16\] of Bool;/, /sb : Struct\s+\/\/ X2\.0[\s\S]*?ligada : Array\[1\.\.16\] of Bool;/, /setup : Struct\s+\/\/ X4\.0[\s\S]*?habilitada : Array\[1\.\.16\] of Bool;/]) assert.match(f, re);
+    assert.match(semComentarios(f), /^\s*"udt_TotemBanco"\s*$/m, 'o DB tem que ser criado do UDT');
   }
-  const fb = semComentarios(fs.readFileSync(path.join(PLC, 'fb950_totemEco_v0.3.scl'), 'utf8'));
-  assert.match(fb, /VAR_IN_OUT[\s\S]*CbLigar\s*:\s*Array\[1\.\.16\] of Bool[\s\S]*SbLigada\s*:\s*Array\[1\.\.16\] of Bool[\s\S]*Habilitada\s*:\s*Array\[1\.\.16\] of Bool/);
+  const fb = semComentarios(fs.readFileSync(path.join(PLC, 'fb950_totemEco_v0.4.scl'), 'utf8'));
+  assert.match(fb, /S7_Optimized_Access := 'FALSE'/); assert.match(fb, /VAR_IN_OUT\s+Banco\s*:\s*"udt_TotemBanco";/);
   assert.ok(!/"db\d+_|%[IQM]|PEEK|POKE/i.test(fb), 'o FB nao pode referenciar DB fixo nem I/O');
-  assert.match(fb, /#SbLigada\[#i\] := #tmr\[#i\]\.Q/); assert.match(fb, /#CbLigar\[#i\] := FALSE/);
-  const ch = semComentarios(fs.readFileSync(path.join(PLC, 'chamadas_totem_v0.3.scl'), 'utf8'));
-  for (const b of bancos) assert.match(ch, new RegExp('CbLigar := "' + b.plc.nomeDb + '"\\.cb\\.ligar, SbLigada := "' + b.plc.nomeDb + '"\\.sb\\.ligada, Habilitada := "' + b.plc.nomeDb + '"\\.setup\\.habilitada'));
+  assert.match(fb, /#Banco\.sb\.ligada\[#i\] := #tmr\[#i\]\.Q/); assert.match(fb, /#Banco\.cb\.ligar\[#i\] := FALSE/); assert.match(fb, /#Banco\.setup\.habilitada\[#i\] := \(#i <= #NumChaves\)/);
+  const ch = semComentarios(fs.readFileSync(path.join(PLC, 'chamadas_totem_v0.4.scl'), 'utf8'));
+  for (const b of bancos) assert.match(ch, new RegExp('Banco := "' + b.plc.nomeDb + '"\\)'));
 });
 
 test('gerador: fluxo em dia com os JSONs dos bancos, sem IP; cb/sb/hab (48 variaveis por banco) nos enderecos certos', () => {

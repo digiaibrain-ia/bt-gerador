@@ -1,0 +1,8 @@
+// ============================================================================
+// chamadas_totem v0.4 (RASCUNHO, NAO COMPILADO). Duas chamadas, uma por banco (no OB30 em SCL, ou no OB1).
+// Ordem de importacao no TIA: 1) udt_TotemBanco  2) db3950_TotemBC56 e db3960_TotemBC400  3) fb950_totemEco  4) DBs de instancia  5) este OB.
+// DBs de instancia do FB950: "db3955i_totemEco_BC56" e "db3965i_totemEco_BC400".
+// ============================================================================
+"db3955i_totemEco_BC56"(NumChaves := 13, AtrasoMs := T#300MS, Banco := "db3950_TotemBC56");
+
+"db3965i_totemEco_BC400"(NumChaves := 13, AtrasoMs := T#300MS, Banco := "db3960_TotemBC400");

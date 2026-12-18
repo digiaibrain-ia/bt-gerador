@@ -1,4 +1,4 @@
-# Totem BT2 (PC touch) — v1.3 — chaves com CB / SB / habilitar no PLC 1500 de ensaio
+# Totem BT2 (PC touch) — v1.4 — chaves com CB / SB / habilitar no PLC 1500 de ensaio
 
 Tela fixa 1024×768. Duas rotas dos sinais (⚙ Chaves › Rota dos sinais): **Simulação** (só animação) e **PLC 1500 de ensaio** (DB3950 BC56 · DB3960 BC400).
 Carga de potência sempre DESACOPLADA em teste.
@@ -15,8 +15,9 @@ Carga de potência sempre DESACOPLADA em teste.
 5. PM2: `pm2 delete node-red` · `pm2 start C:\BT2\totem\pm2\ecosystem.totem.config.js` · `pm2 save` · `pm2 status` (totem-bt2 e node-red `online`).
 6. Edge: `http://127.0.0.1:8088`. Quiosque: `msedge --kiosk http://127.0.0.1:8088 --edge-kiosk-type=fullscreen`.
 
-## PLC 1500 (TIA)
-Importar `plc\db3950_TotemBC56_v0.3.db`, `plc\db3960_TotemBC400_v0.3.db` (acesso otimizado **desligado**) e `plc\fb950_totemEco_v0.3.scl`; criar os DBs de instância `db3955i_totemEco_BC56` e `db3965i_totemEco_BC400`; chamar como em `plc\chamadas_totem_v0.3.scl`; PUT/GET ligado; compilar e carregar. (Se importou a versão 0.2 dos DBs, apague-os antes: o layout mudou.)
+## PLC 1500 (TIA) — v0.4 (estrutura única em UDT)
+Ordem de importação (pasta `plc\`): 1) `udt_TotemBanco_v0.4.udt` · 2) `db3950_TotemBC56_v0.4.db` e `db3960_TotemBC400_v0.4.db` (criados do UDT; acesso otimizado **desligado**) · 3) `fb950_totemEco_v0.4.scl` · 4) DBs de instância `db3955i_totemEco_BC56` e `db3965i_totemEco_BC400` · 5) as duas chamadas de `chamadas_totem_v0.4.scl` num OB cíclico (OB30, **linguagem SCL**) ou no OB1 · PUT/GET ligado · compilar e carregar.
+**Monitorar:** os dados (cb, sb, setup) ficam no DB do banco (`db3950_TotemBC56`, `db3960_TotemBC400`). O DB de instância mostra só o que é do FB (tmr, iniciou). Se importou a versão 0.3 (DBs com STRUCT solta), apague os DBs 3950/3960 e a chamada antes: agora eles nascem do UDT.
 
 ## Se algo falhar
 `pm2 logs node-red --lines 20 --nostream` · `pm2 logs totem-bt2 --lines 20 --nostream` · `Test-NetConnection <IP-PLC> -Port 102`. Tela mostra "sem leitura" = Node-RED sem PLC/nó S7/variável.
