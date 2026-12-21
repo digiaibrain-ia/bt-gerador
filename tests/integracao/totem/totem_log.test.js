@@ -32,7 +32,7 @@ test('log: toque -> reacao medida, comando confirmado, POST com ms; travada simu
     assert.ok(q('toque').some(x => /BC56 chave 3/.test(x.acao) && typeof x.det.reacaoMs === 'number'), 'toque com tempo de reacao');
     assert.ok(q('comando').some(x => /LIGAR CONFIRMADO/.test(x.acao)));
     assert.ok(q('http').some(x => /^POST bc56\/chave → 200 \(\d+ ms\)/.test(x.acao)), 'POST com ms');
-    assert.ok(q('sessao').some(x => /Totem aberto · UI v1\.10/.test(x.acao)));
+    assert.ok(q('sessao').some(x => /Totem aberto · UI v1\.11/.test(x.acao)));
     assert.ok(ev.every(x => x.app === 'totem' && x.sessao && x.n), 'formato do evento');
     // travada: JavaScript ocupado por ~1,2 s
     await p.evaluate(() => { const t = Date.now(); while (Date.now() - t < 1200); });
@@ -49,6 +49,22 @@ test('log: toque -> reacao medida, comando confirmado, POST com ms; travada simu
     const [dl] = await Promise.all([g.waitForEvent('download'), g.click('#bJson')]);
     const j = JSON.parse(fs.readFileSync(await dl.path(), 'utf8')); assert.ok(j.eventos.length > 5 && j.eventos.every(x => x.app === 'totem'));
     const [dm] = await Promise.all([g.waitForEvent('download'), g.click('#bMd')]); assert.match(fs.readFileSync(await dm.path(), 'utf8'), /# Log do totem[\s\S]*Travadas e falhas/);
+  } finally { await e.fecha(); }
+}, { timeout: 60000 });
+
+test('log: aba escondida NAO gera travada; gerenciador agrupa repetidos (×N) e o botao Marcar instante grava marcador', async () => {
+  const e = await monta();
+  try {
+    const p = await e.ctx.newPage(); await p.goto(e.url); await p.waitForSelector('.tile'); await p.waitForFunction(() => document.querySelector('.tile.off'));
+    const g = await e.ctx.newPage(); await g.goto(e.url + 'logs.html');
+    await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await p.evaluate(() => { const t = Date.now(); while (Date.now() - t < 900); }); await esp(800);                     // relogio atrasado com a aba "escondida"
+    assert.ok(!(await eventos(p)).some(x => x.tipo === 'travada'), 'aba escondida nao e travada');
+    await p.evaluate(() => { for (let i = 0; i < 6; i++) window.TOTEM.log.reg('nav', 'travada', 'Tela parada por ' + (700 + i) + ' ms (relógio atrasou)', 'aviso', { atrasoMs: 700 + i }); });
+    await g.waitForFunction(() => /×6/.test(document.getElementById('cont').textContent), null, { timeout: 8000 });
+    g.on('dialog', d => d.accept('congelou na chave 3')); await g.click('#bMarca');
+    await g.waitForFunction(() => /MARCADOR: congelou na chave 3/.test(document.getElementById('cont').textContent), null, { timeout: 4000 });
+    await g.reload(); await g.waitForFunction(() => /MARCADOR/.test(document.getElementById('cont').textContent), null, { timeout: 4000 });   // marcador sobrevive ao F5
   } finally { await e.fecha(); }
 }, { timeout: 60000 });
 

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gerenciador de logs · Totem v1.0</title>
-<!-- logs.html v1.0 · 21/12/2026 — gerenciador de logs do TOTEM (so desenvolvedor). SO OBSERVA: nao comanda chave nem PLC.
+<title>Gerenciador de logs · Totem v1.1</title>
+<!-- logs.html v1.1 · 21/12/2026 — gerenciador de logs do TOTEM (so desenvolvedor). SO OBSERVA: nao comanda chave nem PLC.
   Recebe os eventos da tela do totem (js/03_log.js) pelo BroadcastChannel 'bt2-dev-obs' (mesmo protocolo do gerenciador do medidor, app:'totem')
   e le a copia guardada no navegador (localStorage 'totem.log.v1'). Abra em OUTRA aba/janela do MESMO navegador: http://127.0.0.1:8088/logs.html
   Mostra: linha do tempo, filtros, painel "Travadas" (cada travada com os eventos que vieram antes) e exporta JSON e Markdown para mandar de volta ao Claude. -->
@@ -27,34 +27,37 @@ table{width:100%;border-collapse:collapse;font-size:12px}th{position:sticky;top:
 td{padding:3px 8px;border-bottom:1px solid var(--line);vertical-align:top}tr{cursor:pointer}tr:hover td{background:rgba(29,95,168,.08)}tr.sel td{background:rgba(29,95,168,.18)}
 td.h{white-space:nowrap;font-variant-numeric:tabular-nums}td.d{color:var(--mut);white-space:nowrap}
 .r-ok{color:var(--ok)}.r-aviso{color:var(--warn);font-weight:700}.r-falha{color:var(--bad);font-weight:700}.r-info{color:var(--mut)}
+tr.m td{background:rgba(29,95,168,.15);font-weight:700}tr.m td:first-child{border-left:4px solid var(--blue)}
 tr.f td:first-child{border-left:4px solid var(--bad)}tr.a td:first-child{border-left:4px solid var(--warn)}
 #det{max-height:34vh;overflow:auto;border-top:2px solid var(--line);background:var(--card);padding:8px 14px;white-space:pre-wrap;font:12px/1.4 ui-monospace,Consolas,monospace}
 .vazio{color:var(--mut);padding:18px}
 .trav{padding:8px 14px}.trav details{border:1px solid var(--line);border-radius:6px;margin:6px 0;background:var(--card)}.trav summary{cursor:pointer;padding:6px 10px;font-weight:600}.trav pre{margin:0;padding:6px 10px;font:12px/1.4 ui-monospace,Consolas,monospace;white-space:pre-wrap}
 @media (max-width:700px){.chips{margin-left:0}}
 </style></head><body>
-<header><h1>Gerenciador de logs · Totem<small>v1.0 · 21/12/2026</small></h1>
+<header><h1>Gerenciador de logs · Totem<small>v1.1 · 21/12/2026</small></h1>
 <div class="chips"><span class="chip" id="cTot">0 eventos</span><span class="chip" id="cFal">0 falhas</span><span class="chip" id="cAvi">0 avisos</span><span class="chip" id="cTrav">0 travadas</span><span class="chip" id="cMax">maior parada —</span><span class="chip" id="cCan">canal: aguardando</span></div></header>
 <div class="bar">
 <label>Resultado <select id="fRes"><option value="">todos</option><option value="falha">falha</option><option value="aviso">aviso</option><option value="ok">ok</option><option value="info">info</option><option value="pior">só aviso+falha</option></select></label>
 <label>Tipo <select id="fTipo"><option value="">todos</option></select></label>
 <label>Texto <input type="text" id="fTxt" placeholder="ex.: BC56 chave 3" size="18"></label>
+<label><input type="checkbox" id="agrupa" checked> agrupar repetidos</label>
 <label><input type="checkbox" id="oculta"> esconder pulsos e GET</label>
 <label><input type="checkbox" id="auto" checked> rolar para o fim</label>
 <label><input type="checkbox" id="pausa"> pausar</label>
 <span style="flex:1"></span>
-<button class="pri" id="bJson">Baixar JSON</button><button class="pri" id="bMd">Baixar Markdown</button><button class="dng" id="bLimpa">Limpar tela</button></div>
+<button id="bMarca" title="Registra AGORA um marcador na linha do tempo (ex.: ao ver a tela congelar). Atalho: tecla M">⚑ Marcar instante</button><button class="pri" id="bJson">Baixar JSON</button><button class="pri" id="bMd">Baixar Markdown</button><button class="dng" id="bLimpa">Limpar tela</button></div>
 <div class="tabs"><button class="a" data-a="log">Linha do tempo</button><button data-a="trav">Travadas</button><button data-a="ajuda">Legenda</button></div>
 <main><div id="cont"></div><div id="det"><span class="vazio">Clique numa linha para ver o evento completo.</span></div></main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),pad=(n,l=2)=>String(n).padStart(l,'0'),esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
-const LS='totem.log.v1',MAX=8000;let ev=[],idx=new Set(),aba='log',limpoEm=0,sujo=true,viewL=[],canalN=0;
+const LS='totem.log.v1',LSM='totem.log.marcas',MAX=8000;let ev=[],idx=new Set(),aba='log',limpoEm=0,sujo=true,viewL=[],canalN=0,marcaN=0;
 const chave=e=>e.sessao+'|'+e.n;
 function add(l){for(const e of l){if(!e||typeof e!=='object'||e.app&&e.app!=='totem')continue;e._ts=Date.parse(e.t)||0;if(e._ts<=limpoEm)continue;const k=chave(e);if(idx.has(k))continue;idx.add(k);ev.push(e);sujo=true}
   if(ev.length>MAX){ev.splice(0,ev.length-MAX).forEach(x=>idx.delete(chave(x)))}}
 function ordena(){ev.sort((a,b)=>a._ts-b._ts||(a.sessao<b.sessao?-1:a.sessao>b.sessao?1:0)||a.n-b.n)}
 function leLS(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&Array.isArray(j.ev))add(j.ev)}catch(e){}}
+try{const m=JSON.parse(localStorage.getItem(LSM)||'[]');marcaN=m.length;add(m)}catch(e){}
 leLS();
 let can=null;try{can=new BroadcastChannel('bt2-dev-obs');can.onmessage=m=>{const d=m.data;if(!d||$('pausa').checked)return;
   if(d.k==='ev'&&d.e){add([d.e]);canalN++}else if(d.k==='backlog'&&Array.isArray(d.eventos)){add(d.eventos);canalN+=d.eventos.length}$('cCan').textContent='canal: recebendo ('+canalN+')';$('cCan').className='chip ok'};
@@ -68,18 +71,20 @@ function passa(e){const r=$('fRes').value,t=$('fTipo').value,x=$('fTxt').value.t
   if(t&&e.tipo!==t)return false;if(x&&(e.acao+' '+JSON.stringify(e.det||'')).toLowerCase().indexOf(x)<0)return false;
   if($('oculta').checked&&(e.tipo==='pulso'||(e.tipo==='http'&&/^GET/.test(e.acao))))return false;return true}
 function atualizaTipos(){const s=$('fTipo'),v=s.value,t=[...new Set(ev.map(e=>e.tipo))].sort();if(s.options.length!==t.length+1){s.innerHTML='<option value="">todos</option>'+t.map(x=>'<option>'+esc(x)+'</option>').join('');s.value=v}}
-const travadas=()=>ev.filter(e=>e.tipo==='travada'||e.tipo==='tarefa-longa'||(e.tipo==='sessao'&&e.res==='falha')||(e.tipo==='toque'&&e.res==='falha')||(e.tipo==='http'&&e.res==='falha'));
+const travadas=()=>ev.filter(e=>e.tipo==='marca'||e.tipo==='travada'||e.tipo==='tarefa-longa'||(e.tipo==='sessao'&&e.res==='falha')||(e.tipo==='toque'&&e.res==='falha')||(e.tipo==='http'&&e.res==='falha'));
 function chips(){const f=ev.filter(e=>e.res==='falha').length,a=ev.filter(e=>e.res==='aviso').length,tv=ev.filter(e=>e.tipo==='travada'||e.tipo==='tarefa-longa'),mx=Math.max(0,...tv.map(e=>e.det&&(e.det.atrasoMs||e.det.ms)||0));
   $('cTot').textContent=ev.length+' eventos';$('cFal').textContent=f+' falhas';$('cFal').className='chip'+(f?' bad':'');$('cAvi').textContent=a+' avisos';$('cAvi').className='chip'+(a?' warn':'');
   $('cTrav').textContent=tv.length+' travadas';$('cTrav').className='chip'+(tv.length?' bad':'');$('cMax').textContent='maior parada '+(mx?(mx>=1000?(mx/1000).toFixed(1).replace('.',',')+' s':mx+' ms'):'—')}
-function linha(e,i,ant){return '<tr data-i="'+i+'" class="'+(e.res==='falha'?'f':e.res==='aviso'?'a':'')+'"><td class="h">'+hora(e._ts)+'</td><td class="d">'+(ant?delta(e._ts-ant):'')+'</td><td>'+esc(e.card)+'</td><td>'+esc(e.tipo)+'</td><td class="r-'+esc(e.res)+'">'+esc(e.res)+'</td><td>'+esc(e.acao)+'</td></tr>'}
+const LIM=3,gk=e=>e.tipo+'|'+e.res+'|'+String(e.acao).replace(/\d+/g,'#');
+function agrupa(l){if(!$('agrupa').checked)return l.map(e=>({e,n:1,u:e}));const o=[];for(let i=0;i<l.length;){let j=i;while(j+1<l.length&&l[j+1].tipo!=='marca'&&l[i].tipo!=='marca'&&gk(l[j+1])===gk(l[i]))j++;const n=j-i+1;if(n>=LIM)o.push({e:l[i],n,u:l[j],itens:l.slice(i,j+1)});else for(let k=i;k<=j;k++)o.push({e:l[k],n:1,u:l[k]});i=j+1}return o}
+function linha(g,i,ant){const e=g.e;return '<tr data-i="'+i+'" class="'+(e.tipo==='marca'?'m':e.res==='falha'?'f':e.res==='aviso'?'a':'')+'"><td class="h">'+hora(e._ts)+'</td><td class="d">'+(ant?delta(e._ts-ant):'')+'</td><td>'+esc(e.card)+'</td><td>'+esc(e.tipo)+'</td><td class="r-'+esc(e.res)+'">'+esc(e.res)+'</td><td>'+esc(e.acao)+(g.n>1?' <b>×'+g.n+'</b> <span class="d">até '+hora(g.u._ts)+'</span>':'')+'</td></tr>'}
 function render(){
   if(!sujo)return;sujo=false;ordena();chips();atualizaTipos();const c=$('cont'),rolar=$('auto').checked;
-  if(aba==='log'){viewL=ev.filter(passa).slice(-1500);let ant=0;
-    c.innerHTML=viewL.length?'<table><thead><tr><th>Hora</th><th>Δ</th><th>Card</th><th>Tipo</th><th>Res.</th><th>Evento</th></tr></thead><tbody>'+viewL.map((e,i)=>{const h=linha(e,i,ant);ant=e._ts;return h}).join('')+'</tbody></table>':'<div class="vazio">Nenhum evento. Abra o totem (http://127.0.0.1:8088) neste mesmo navegador e toque nas chaves.</div>';
+  if(aba==='log'){viewL=agrupa(ev.filter(passa).slice(-3000)).slice(-1500);let ant=0;
+    c.innerHTML=viewL.length?'<table><thead><tr><th>Hora</th><th>Δ</th><th>Card</th><th>Tipo</th><th>Res.</th><th>Evento</th></tr></thead><tbody>'+viewL.map((e,i)=>{const h=linha(e,i,ant);ant=e.u._ts;return h}).join('')+'</tbody></table>':'<div class="vazio">Nenhum evento. Abra o totem (http://127.0.0.1:8088) neste mesmo navegador e toque nas chaves.</div>';
     if(rolar)c.scrollTop=c.scrollHeight}
-  else if(aba==='trav'){const t=travadas();c.innerHTML='<div class="trav">'+(t.length?t.slice(-60).reverse().map(e=>{const i=ev.indexOf(e),antes=ev.slice(Math.max(0,i-12),i);
-      return '<details><summary class="r-'+e.res+'">'+hora(e._ts)+' · '+esc(e.tipo)+' · '+esc(e.acao)+'</summary><pre>Eventos ANTES (mais recente embaixo):\n'+antes.map(x=>hora(x._ts)+'  '+delta(e._ts-x._ts).replace('+','-')+'  '+x.res.padEnd(5)+' '+esc(x.acao)).join('\n')+'\n\nDETALHE: '+esc(JSON.stringify(e.det,null,1))+'</pre></details>'}).join(''):'<div class="vazio">Nenhuma travada registrada.</div>')+'</div>'}
+  else if(aba==='trav'){const t=travadas();c.innerHTML='<div class="trav">'+(t.length?agrupa(t).slice(-60).reverse().map(g=>{const e=g.e,i=ev.indexOf(e),antes=ev.slice(Math.max(0,i-12),i);
+      return '<details><summary class="r-'+e.res+'">'+hora(e._ts)+' · '+esc(e.tipo)+' · '+esc(e.acao)+(g.n>1?' ×'+g.n+' até '+hora(g.u._ts):'')+'</summary><pre>Eventos ANTES (mais recente embaixo):\n'+antes.map(x=>hora(x._ts)+'  '+delta(e._ts-x._ts).replace('+','-')+'  '+x.res.padEnd(5)+' '+esc(x.acao)).join('\n')+'\n\nDETALHE: '+esc(JSON.stringify(e.det,null,1))+'</pre></details>'}).join(''):'<div class="vazio">Nenhuma travada registrada.</div>')+'</div>'}
   else c.innerHTML='<div class="trav"><pre>'+esc(AJUDA)+'</pre></div>'}
 const AJUDA=`Resultado:  ok = confirmado · info = registro · aviso = fora do normal · falha = erro ou sem resposta
 Tipos:
@@ -92,21 +97,28 @@ Tipos:
   bloqueio     toque ignorado (sem leitura, chave em envio)
   sessao       totem aberto; ou "sessão anterior NÃO fechou" = a tela travou/desligou antes
   pulso        a cada 30 s: contagens, memória e nós do DOM
+Marcar instante (botão ⚑ ou tecla M): grava um marcador na hora em que você VÊ o congelamento; mande o arquivo e eu olho em volta dele.
+Repetidos: 3 ou mais iguais em sequência viram uma linha ×N (desmarque "agrupar repetidos" para ver todos).
+A aba do totem escondida NÃO conta como travada (o Edge atrasa os relógios de propósito).
 Como achar um congelamento: aba "Travadas" → abra a linha → veja os 12 eventos de antes. Depois baixe o JSON/Markdown e mande ao Claude.`;
 setInterval(render,500);render();
-$('cont').addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr)return;document.querySelectorAll('tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');const x=viewL[+tr.dataset.i];
-  $('det').textContent=x?x.t+'\n'+x.card+' · '+x.tipo+' · '+x.res+'\n'+x.acao+'\n\n'+JSON.stringify(x.det,null,2)+'\n\nsessão '+x.sessao+' #'+x.n+' · UI v'+x.v+' · rota '+x.modo:''});
+$('cont').addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr)return;document.querySelectorAll('tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');const g=viewL[+tr.dataset.i],x=g&&g.e;
+  $('det').textContent=x?(g.n>1?'REPETIDO ×'+g.n+' de '+hora(x._ts)+' até '+hora(g.u._ts)+' (maior valor: '+Math.max(...g.itens.map(y=>y.det&&(y.det.atrasoMs||y.det.ms)||0))+' ms)\nHoras: '+g.itens.slice(0,40).map(y=>hora(y._ts)).join(' · ')+(g.n>40?' …':'')+'\n\n':'')+x.t+'\n'+x.card+' · '+x.tipo+' · '+x.res+'\n'+x.acao+'\n\n'+JSON.stringify(x.det,null,2)+'\n\nsessão '+x.sessao+' #'+x.n+' · UI v'+x.v+' · rota '+x.modo:''});
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{aba=b.dataset.a;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('a',x===b));sujo=true;render()});
-['fRes','fTipo','fTxt','oculta','auto'].forEach(i=>$(i).addEventListener('input',()=>{sujo=true;render()}));
-$('bLimpa').onclick=()=>{limpoEm=Date.now();ev=[];idx.clear();sujo=true;try{localStorage.removeItem(LS)}catch(e){}render()};
+['fRes','fTipo','fTxt','oculta','auto','agrupa'].forEach(i=>$(i).addEventListener('input',()=>{sujo=true;render()}));
+function marca(){let nota='';try{nota=prompt('Marcar instante — o que você viu? (opcional, ex.: "tela congelou ao ligar chave 3")','')||''}catch(e){}
+  const e={sessao:'gerenciador',n:++marcaN,t:new Date().toISOString(),app:'totem',card:'gerenciador',tipo:'marca',acao:'⚑ MARCADOR'+(nota?': '+nota:''),res:'aviso',det:{nota},v:null,modo:null};
+  add([e]);try{const m=JSON.parse(localStorage.getItem(LSM)||'[]');m.push(e);localStorage.setItem(LSM,JSON.stringify(m.slice(-200)))}catch(x){}sujo=true;render()}
+$('bMarca').onclick=marca;document.addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!e.ctrlKey&&!e.altKey){e.preventDefault();marca()}});
+$('bLimpa').onclick=()=>{limpoEm=Date.now();ev=[];idx.clear();sujo=true;try{localStorage.removeItem(LS);localStorage.removeItem(LSM)}catch(e){}render()};
 function stamp(){const d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())}
 function baixa(nome,tipo,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:tipo}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const limpo=e=>{const o={};for(const k in e)if(k[0]!=='_')o[k]=e[k];return o};
-$('bJson').onclick=()=>{ordena();baixa('totem_logs_'+stamp()+'.json','application/json',JSON.stringify({gerador:'logs.html v1.0',geradoEm:new Date().toISOString(),eventos:ev.map(limpo)},null,1))};
+$('bJson').onclick=()=>{ordena();baixa('totem_logs_'+stamp()+'.json','application/json',JSON.stringify({gerador:'logs.html v1.1',geradoEm:new Date().toISOString(),eventos:ev.map(limpo)},null,1))};
 $('bMd').onclick=()=>{ordena();const t=travadas(),f=ev.filter(e=>e.res==='falha'),a=ev.filter(e=>e.res==='aviso');
   let m='# Log do totem — '+new Date().toLocaleString('pt-BR')+'\n\n- Eventos: '+ev.length+' · falhas: '+f.length+' · avisos: '+a.length+' · travadas: '+t.filter(e=>e.tipo==='travada'||e.tipo==='tarefa-longa').length+'\n- UI: '+[...new Set(ev.map(e=>e.v))].join(', ')+' · rota(s): '+[...new Set(ev.map(e=>e.modo))].join(', ')+'\n\n';
-  m+='## Travadas e falhas (com 8 eventos antes)\n\n';const lista=t.slice(-30);if(!lista.length)m+='Nenhuma.\n\n';
-  lista.forEach(e=>{const i=ev.indexOf(e);m+='### '+hora(e._ts)+' · '+e.tipo+' · '+e.acao+'\n```\n'+ev.slice(Math.max(0,i-8),i).map(x=>hora(x._ts)+' '+x.res.padEnd(5)+' '+x.acao).join('\n')+'\n```\n'+(e.det?'detalhe: `'+JSON.stringify(e.det)+'`\n':'')+'\n'});
-  m+='## Linha do tempo (últimos 400)\n\n| hora | res | tipo | evento |\n|---|---|---|---|\n'+ev.slice(-400).map(e=>'| '+hora(e._ts)+' | '+e.res+' | '+e.tipo+' | '+String(e.acao).replace(/\|/g,'/')+' |').join('\n')+'\n';
+  m+='## Travadas e falhas (com 8 eventos antes)\n\n';const lista=agrupa(t).slice(-30).map(g=>{const e=Object.assign({},g.e);if(g.n>1)e.acao+=' ×'+g.n+' até '+hora(g.u._ts);return e});if(!lista.length)m+='Nenhuma.\n\n';
+  lista.forEach(e=>{const i=ev.findIndex(x=>x._ts===e._ts&&x.n===e.n&&x.sessao===e.sessao);m+='### '+hora(e._ts)+' · '+e.tipo+' · '+e.acao+'\n```\n'+ev.slice(Math.max(0,i-8),i).map(x=>hora(x._ts)+' '+x.res.padEnd(5)+' '+x.acao).join('\n')+'\n```\n'+(e.det?'detalhe: `'+JSON.stringify(e.det)+'`\n':'')+'\n'});
+  m+='## Linha do tempo (repetidos agrupados)\n\n| hora | res | tipo | evento |\n|---|---|---|---|\n'+agrupa(ev.slice(-1500)).slice(-400).map(g=>'| '+hora(g.e._ts)+' | '+g.e.res+' | '+g.e.tipo+' | '+String(g.e.acao).replace(/\|/g,'/')+(g.n>1?' **×'+g.n+'** até '+hora(g.u._ts):'')+' |').join('\n')+'\n';
   baixa('totem_logs_'+stamp()+'.md','text/markdown',m)};
 </script></body></html>

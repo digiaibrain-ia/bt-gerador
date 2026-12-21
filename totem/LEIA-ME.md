@@ -24,7 +24,7 @@ Só liga se: banco ligado, seletora em automático, ET200 com comunicação, sem
 Atenção: o vigia "HTML sumiu" (30 s) do PC BT2 zera o CB se o medidor estiver fechado — mantenha o medidor aberto.
 **Erro `Could not find type "udt_TotemBanco"`:** gere o UDT sozinho primeiro. **Monitorar:** os dados ficam no DB do banco (`db3950_TotemBC56`, `db3960_TotemBC400`).
 
-## Log para achar travamento (UI v1.10)
+## Log para achar travamento (UI v1.11)
 A tela do totem agora registra sozinha (só observa, não comanda nada): cada toque (e quanto a tela demorou a reagir), cada POST ao Node-RED (ms), GET lento/falho, travadas do navegador, erros, e se a sessão anterior não fechou.
 Para ver: abra **outra aba do mesmo Edge** em `http://127.0.0.1:8088/logs.html` (aba "Travadas" mostra os 12 eventos de antes de cada parada). Depois do congelamento: **Baixar Markdown** (ou JSON) e mande para mim.
 Se o totem travar de vez, abra de novo o totem e o `logs.html`: o aviso "sessão anterior NÃO fechou" aparece, com o último sinal de vida.

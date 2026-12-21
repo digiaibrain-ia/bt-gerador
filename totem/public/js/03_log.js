@@ -34,9 +34,13 @@
   } catch (e) { /* ok */ }
 
   /* travadas: atraso do relogio (o JavaScript ficou ocupado ou o navegador parou) e quadro sem desenhar */
-  let ult = performance.now(), maxLag = 0;
+  let ult = performance.now(), maxLag = 0, ignoraAte = 0;
+  /* aba escondida/minimizada: o Edge atrasa os relogios de proposito (~1 s). Isso NAO e travada: nao registra e recomeca a medir ao voltar. */
+  document.addEventListener('visibilitychange', () => { ult = performance.now(); ignoraAte = ult + 1500; });
   setInterval(() => {
-    const agora = performance.now(), lag = agora - ult - 250; ult = agora; if (lag > maxLag) maxLag = lag;
+    const agora = performance.now(), lag = agora - ult - 250; ult = agora;
+    if (document.visibilityState !== 'visible' || agora < ignoraAte) return;
+    if (lag > maxLag) maxLag = lag;
     if (lag > 300) { num.travadas++; reg('nav', 'travada', 'Tela parada por ' + Math.round(lag) + ' ms (relógio atrasou)', lag > 1500 ? 'falha' : 'aviso', { atrasoMs: Math.round(lag), visivel: document.visibilityState }); }
   }, 250);
   try {
