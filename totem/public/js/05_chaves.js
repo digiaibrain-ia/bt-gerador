@@ -16,6 +16,7 @@
   const NOMES_ROTA = { local: 'Simulação', plc: 'PLC 1500 de ensaio' };
   let CFG, ROTA = 'local', LOCAL = true, PREVIEW = false, msgT = null, timers = [];
   const B = {};   // id -> {cfg, hab[16], d (estado atual) | null, ts, erro, pend:{idx:t0}, busy, gen}
+  const LG = (c, t, a, r, d) => { if (window.TOTEM.log) window.TOTEM.log.reg(c, t, a, r, d); };
   const fmtKw = n => String(n).replace('.', ',');
   const falsos = () => Array(16).fill(false);
 
@@ -68,7 +69,8 @@
       if (r.ok && j && j.ok === true && [j.cb, j.sb, j.hab].every(Array.isArray)) { b.hab = j.hab.slice(); b.d = montaD(b.hab, j.cb.slice(), j.sb.slice()); b.ts = Date.now(); b.erro = ''; } else b.erro = (j && j.erro) || 'erro ' + r.status;
     } catch (x) { if (gen === b.gen) b.erro = 'sem resposta'; }
     finally { b.busy = false; }
-    if (gen === b.gen) { if (b.erro && b.erro !== b.erroMostrado) msg(b.cfg.nome + ': ' + b.erro); b.erroMostrado = b.erro; pinta(b); }
+    if (gen === b.gen) { if (b.erro !== b.erroMostrado) LG('leitura', 'comunicacao', b.cfg.nome + ': ' + (b.erro ? 'leitura do PLC FALHOU — ' + b.erro : 'leitura do PLC voltou ao normal'), b.erro ? 'falha' : 'ok', { erro: b.erro || null });
+      if (b.erro && b.erro !== b.erroMostrado) msg(b.cfg.nome + ': ' + b.erro); b.erroMostrado = b.erro; pinta(b); }
   }
   async function post(b, rota, corpo) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), CFG.parametros.timeoutPostMs);
@@ -92,14 +94,17 @@
   }
   async function toque(b, i) {
     if (PREVIEW) return msg('Pré-visualização: toque nas chaves bloqueado.');
+    const nome = 'BC' + b.cfg.id + ' chave ' + (i + 1);
     if (LOCAL) return toqueLocal(b, i);
-    if (semLeitura(b)) return msg('Sem leitura do PLC (' + b.cfg.nome + '): comando bloqueado.');
-    if (b.pend[i] !== undefined) return;                                // ja ha comando em envio nesta chave (toque repetido)
+    if (semLeitura(b)) { LG('chaves', 'bloqueio', nome + ': comando bloqueado, sem leitura do PLC', 'aviso', { idadeMs: b.ts ? Date.now() - b.ts : null }); return msg('Sem leitura do PLC (' + b.cfg.nome + '): comando bloqueado.'); }
+    if (b.pend[i] !== undefined) { LG('chaves', 'bloqueio', nome + ': toque ignorado, comando ainda em envio há ' + (Date.now() - b.pend[i]) + ' ms', 'aviso'); return; }
     if (b.hab[i] !== true) return msg('Chave ' + (i + 1) + ' desabilitada (habilite em ⚙ Chaves).');
     const quer = !(b.d.ligada[i] === true || b.d.cbLigar[i] === true);   // desligada -> liga; SB ligado ou CB enviado -> desliga
     b.pend[i] = Date.now(); pinta(b);
-    try { await post(b, 'chave', { indice: i + 1, ligar: quer }); msg(''); }
-    catch (e) { msg(e.message); }
+    const pendentes = Object.keys(b.pend).length;
+    LG('chaves', 'comando', nome + ': enviando ' + (quer ? 'LIGAR' : 'DESLIGAR') + ' (' + pendentes + ' em envio neste banco)', 'info', { ligar: quer, pendentes });
+    try { await post(b, 'chave', { indice: i + 1, ligar: quer }); msg(''); LG('chaves', 'comando', nome + ': ' + (quer ? 'LIGAR' : 'DESLIGAR') + ' CONFIRMADO pelo retorno (SB) em ' + (Date.now() - b.pend[i]) + ' ms', 'ok', { ms: Date.now() - b.pend[i] }); }
+    catch (e) { msg(e.message); LG('chaves', 'comando', nome + ': ' + (quer ? 'LIGAR' : 'DESLIGAR') + ' NÃO confirmado: ' + e.message, 'falha', { ms: Date.now() - b.pend[i] }); }
     finally { await le(b); delete b.pend[i]; pinta(b); }
   }
   /* Liga Comando: so na simulacao (o DB nao tem esse bit). Desligar o banco derruba as chaves, como faria o PLC. */
@@ -118,7 +123,7 @@
       return pinta(b);
     }
     if (semLeitura(b)) return msg('Sem leitura do PLC (' + b.cfg.nome + '): não é possível alterar.');
-    try { await post(b, 'habilitar', { indice: i + 1, habilitada: quer }); msg(''); } catch (e) { msg(e.message); }
+    try { await post(b, 'habilitar', { indice: i + 1, habilitada: quer }); msg(''); LG('chaves', 'habilitar', 'BC' + b.cfg.id + ' chave ' + (i + 1) + ': ' + (quer ? 'HABILITADA' : 'DESABILITADA'), 'ok'); } catch (e) { msg(e.message); LG('chaves', 'habilitar', 'BC' + b.cfg.id + ' chave ' + (i + 1) + ': falhou — ' + e.message, 'falha'); }
     await le(b);
   }
   function monta(b) {
@@ -137,7 +142,7 @@
   /* troca a rota: descarta o estado anterior, para os GETs e recomeca */
   function aplicaRota(r) {
     timers.forEach(clearInterval); timers = [];
-    ROTA = r; LOCAL = r === 'local'; PREVIEW = !LOCAL && window.TOTEM.semServidor;
+    ROTA = r; LOCAL = r === 'local'; if (window.TOTEM.log) { window.TOTEM.log.contexto({ rota: r }); LG('sistema', 'rota', 'Rota: ' + NOMES_ROTA[r], 'info'); } PREVIEW = !LOCAL && window.TOTEM.semServidor;
     window.TOTEM.salva('rota', r);
     CFG.bancos.forEach(c => {
       const b = B[c.id]; b.gen += 1; b.d = null; b.ts = 0; b.erro = ''; b.erroMostrado = ''; b.pend = {}; b.busy = false;

@@ -5,6 +5,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 window.TOTEM.carrega().then(cfg => {
   document.title = 'Totem BT2 v' + cfg.versao;
   $('uiVer').textContent = 'UI v' + cfg.versao + (cfg.data ? ' · ' + cfg.data : '');
+  if (TOTEM.log) { TOTEM.log.contexto({ ver: cfg.versao }); TOTEM.log.inicio(cfg); }
   TOTEM.cronometro.inicia(cfg.etapas);
   TOTEM.tensao.inicia(cfg.tensaoGerador);
   TOTEM.chaves.inicia(cfg);
