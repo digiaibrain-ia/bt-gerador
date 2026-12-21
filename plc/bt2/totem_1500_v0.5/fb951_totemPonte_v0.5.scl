@@ -1,0 +1,71 @@
+// ============================================================================
+// fb951_totemPonte v0.5 (RASCUNHO, NAO COMPILADO) - PONTE DO TOTEM PARA O BANCO PRINCIPAL (19/12/2026). Substitui o fb950_totemEco (eco simulado) no OB30.
+// O QUE FAZ : copia o PEDIDO do totem (Totem.cb.ligar[i]) para o COMANDO do banco principal (CbPrincipal[i] = db3000/db3100 cb.ligar[i]) e traz o RETORNO REAL
+//             (SbPrincipal[i] = sb.ligada[i]) de volta para o totem (Totem.sb.ligada[i]). Assim a chave do totem so fica verde quando o contator REAL confirma.
+// REGRAS    : - LIGAR (borda de subida do pedido) so e aceito com banco ligado, seletora em Auto, comunicacao com o ET200 OK, sem Setup em andamento (chaveSel = 0),
+//               chave habilitada no principal e sem contator colado. Se recusado, o pedido do totem e DERRUBADO (a tela nao fica verde).
+//             - DESLIGAR (borda de descida) e SEMPRE permitido.
+//             - Se o banco principal derrubar o comando (banco desligado, seletora, falha, vigia do PC BT2...), o pedido do totem cai junto (nao religa sozinho).
+//             - So age na BORDA (nao reescreve o comando a cada ciclo): nao briga com o FB101/FB100, que continuam mandando no banco.
+//             - Chave de reserva (> NumChaves) ou desabilitada no totem: pedido zerado.
+// NAO FAZ   : nao mexe em Liga Comando (cbBanco.ligar), seletora, habilitacao do principal, nem em entrada/saida fisica. Nao escreve em DB nenhum fora dos 5 parametros.
+// ATENCAO   : ISTO COMANDA O BANCO DE VERDADE (via FB101/ET200). Carga de potencia DESACOPLADA em teste de bancada.
+// ============================================================================
+FUNCTION_BLOCK "fb951_totemPonte"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.5
+   VAR_INPUT
+      NumChaves    : Int  := 13;      // chaves reais do banco (BC56 = 13, BC400 = 13)
+      BancoLigado  : Bool;            // principal: cbBanco.ligar     ("Liga Comando")
+      SeletoraAuto : Bool;            // principal: sbBanco.seletoraAuto
+      ComOk        : Bool;            // principal: sbBanco.comEt200Ok
+      ChaveSel     : UInt;            // principal: setup.chaveSel (0 = nenhuma; Setup em andamento bloqueia)
+   END_VAR
+   VAR_IN_OUT
+      Totem           : "udt_TotemBanco";            // db3950_TotemBC56 ou db3960_TotemBC400
+      CbPrincipal     : Array[1..16] of Bool;        // principal: cb.ligar        (COMANDO que o FB101 manda ao ET200)
+      SbPrincipal     : Array[1..16] of Bool;        // principal: sb.ligada       (RETORNO real)
+      HabPrincipal    : Array[1..16] of Bool;        // principal: setup.habilitada
+      ColadoPrincipal : Array[1..16] of Bool;        // principal: sbRet.contatorColado
+   END_VAR
+   VAR
+      cbAnt   : Array[1..16] of Bool;   // pedido do totem no ciclo anterior (deteccao de borda)
+      iniciou : Bool;
+      libera  : Bool;
+      i       : Int;
+   END_VAR
+
+BEGIN
+   IF NOT #iniciou THEN                                     // 1a varredura: totem habilita as chaves reais; zera pedido/retorno do totem (NAO toca no principal)
+      FOR #i := 1 TO 16 DO
+         #Totem.setup.habilitada[#i] := (#i <= #NumChaves);
+         #Totem.cb.ligar[#i]         := FALSE;
+         #Totem.sb.ligada[#i]        := FALSE;
+         #cbAnt[#i]                  := FALSE;
+      END_FOR;
+      #iniciou := TRUE;
+   END_IF;
+
+   #libera := #BancoLigado AND #SeletoraAuto AND #ComOk AND (#ChaveSel = 0);
+
+   FOR #i := 1 TO 16 DO
+      IF (#i > #NumChaves) OR (NOT #Totem.setup.habilitada[#i]) THEN
+         #Totem.cb.ligar[#i] := FALSE;                      // reserva ou desabilitada no totem: nao liga
+      END_IF;
+
+      IF #Totem.cb.ligar[#i] AND (NOT #cbAnt[#i]) THEN                          // PEDIDO DE LIGAR (borda de subida)
+         IF #libera AND #HabPrincipal[#i] AND (NOT #ColadoPrincipal[#i]) THEN
+            #CbPrincipal[#i] := TRUE;
+         ELSE
+            #Totem.cb.ligar[#i] := FALSE;                   // recusado: derruba o pedido
+         END_IF;
+      ELSIF (NOT #Totem.cb.ligar[#i]) AND #cbAnt[#i] THEN                       // PEDIDO DE DESLIGAR (borda de descida): sempre permitido
+         #CbPrincipal[#i] := FALSE;
+      ELSIF #Totem.cb.ligar[#i] AND #cbAnt[#i] AND (NOT #CbPrincipal[#i]) THEN  // o principal derrubou o comando: o pedido cai junto
+         #Totem.cb.ligar[#i] := FALSE;
+      END_IF;
+
+      #cbAnt[#i] := #Totem.cb.ligar[#i];
+      #Totem.sb.ligada[#i] := #SbPrincipal[#i];             // RETORNO REAL do banco
+   END_FOR;
+END_FUNCTION_BLOCK

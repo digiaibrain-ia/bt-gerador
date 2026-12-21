@@ -22,5 +22,11 @@ Depois: **confira o número de cada DB** (botão direito › Propriedades › Ge
 **Erro `Could not find type "udt_TotemBanco"`:** o DB foi gerado antes do UDT. Gere o UDT sozinho primeiro, confira em Tipos de dados PLC e só então os DBs.
 **Monitorar:** os dados (cb, sb, setup) ficam no DB do banco (`db3950_TotemBC56`, `db3960_TotemBC400`). O DB de instância mostra só o que é do FB (tmr, iniciou). Se importou a versão 0.3, apague os DBs 3950/3960 e a chamada antes.
 
+## Ponte para o banco principal — v0.5 (COMANDA O BANCO REAL)
+O `fb951_totemPonte` copia o pedido do totem (`db3950_TotemBC56.cb.ligar[i]`, `db3960_TotemBC400.cb.ligar[i]`) para o CB do banco principal (`db3000_BC56_Chaves`, `db3100_BC400_Chaves`), para todas as chaves, e devolve o **SB real** ao totem. **Carga de potência DESACOPLADA no teste.**
+Importe depois da v0.4 (pasta `plc\`): `fb951_totemPonte_v0.5.scl` · `db3956i_totemPonte_BC56_v0.5.db` e `db3966i_totemPonte_BC400_v0.5.db` (instâncias; número manual 3956 e 3966) · `ob30_totem_ponte_v0.5.scl` (**substitui** o OB30 do eco; o FB950 deixa de ser chamado).
+Só liga se: banco ligado (Liga Comando), seletora em automático, ET200 com comunicação, sem Setup em andamento, chave habilitada no principal e sem contator colado. Se alguma falhar, o pedido do totem é apagado e o POST responde 504. Desligar é sempre permitido. Se o principal derrubar o comando, o pedido do totem cai e não religa sozinho.
+Atenção: o vigia "HTML sumiu" (30 s) do fluxo do PC BT2 zera o CB se o medidor estiver fechado — mantenha o medidor aberto no teste.
+
 ## Se algo falhar
 `pm2 logs node-red --lines 20 --nostream` · `pm2 logs totem-bt2 --lines 20 --nostream` · `Test-NetConnection <IP-PLC> -Port 102`. Tela mostra "sem leitura" = Node-RED sem PLC/nó S7/variável.
