@@ -32,7 +32,7 @@ test('log: toque -> reacao medida, comando confirmado, POST com ms; travada simu
     assert.ok(q('toque').some(x => /BC56 chave 3/.test(x.acao) && typeof x.det.reacaoMs === 'number'), 'toque com tempo de reacao');
     assert.ok(q('comando').some(x => /LIGAR CONFIRMADO/.test(x.acao)));
     assert.ok(q('http').some(x => /^POST bc56\/chave → 200 \(\d+ ms\)/.test(x.acao)), 'POST com ms');
-    assert.ok(q('sessao').some(x => /Totem aberto · UI v1\.11/.test(x.acao)));
+    assert.ok(q('sessao').some(x => /Totem aberto · UI v1\.12/.test(x.acao)));
     assert.ok(ev.every(x => x.app === 'totem' && x.sessao && x.n), 'formato do evento');
     // travada: JavaScript ocupado por ~1,2 s
     await p.evaluate(() => { const t = Date.now(); while (Date.now() - t < 1200); });
@@ -65,6 +65,19 @@ test('log: aba escondida NAO gera travada; gerenciador agrupa repetidos (×N) e 
     g.on('dialog', d => d.accept('congelou na chave 3')); await g.click('#bMarca');
     await g.waitForFunction(() => /MARCADOR: congelou na chave 3/.test(document.getElementById('cont').textContent), null, { timeout: 4000 });
     await g.reload(); await g.waitForFunction(() => /MARCADOR/.test(document.getElementById('cont').textContent), null, { timeout: 4000 });   // marcador sobrevive ao F5
+  } finally { await e.fecha(); }
+}, { timeout: 60000 });
+
+test('logs_v1.2 (igual ao do medidor): recebe os eventos do totem pelo canal, tem Marcar instante e Exportar ▾', async () => {
+  const e = await monta();
+  try {
+    const p = await e.ctx.newPage(), erros = []; p.on('pageerror', x => erros.push(x.message)); await p.goto(e.url); await p.waitForSelector('.tile');
+    const g = await e.ctx.newPage(); g.on('pageerror', x => erros.push(x.message)); await g.goto(e.url + 'logs_v1.2.html');
+    await p.click('.tile[data-b="56"][data-i="1"]'); await p.waitForFunction(() => window.TOTEM.log.eventos().some(x => x.tipo === 'comando' && x.res === 'ok'), null, { timeout: 8000 });
+    await g.waitForFunction(() => /BC56 chave 2/.test(document.getElementById('cont').textContent), null, { timeout: 8000 });
+    assert.ok(await g.locator('#bMarca').isVisible() && await g.locator('#bExp').isVisible());
+    await g.click('#bExp'); await g.waitForSelector('.expmenu', { state: 'visible' }); assert.match(await g.textContent('.expmenu'), /JSON[\s\S]*Markdown[\s\S]*PDF/);
+    assert.deepStrictEqual(erros, []);
   } finally { await e.fecha(); }
 }, { timeout: 60000 });
 
