@@ -22,7 +22,7 @@ test('SCL da ponte: so escreve o COMANDO do principal (CbPrincipal), na borda, c
   assert.match(fb, /ELSIF \(NOT #Totem\.cb\.ligar\[#i\]\) AND #cbAnt\[#i\] THEN[\s\S]*?#CbPrincipal\[#i\] := FALSE;/);        // desligar sempre permitido
   assert.match(fb, /#Totem\.sb\.ligada\[#i\] := #SbPrincipal\[#i\]/);                                                        // retorno REAL
   assert.strictEqual((fb.match(/#CbPrincipal\[#i\] := TRUE/g) || []).length, 1, 'so uma escrita TRUE, dentro da trava');
-  const ob = semComentarios(fs.readFileSync(path.join(PLC5, 'ob30_totem_ponte_v0.5.scl'), 'utf8'));
+  const ob = semComentarios(fs.readFileSync(path.join(PLC5, 'ob30_totem_v0.5.scl'), 'utf8'));
   for (const [inst, tot, main] of [['db3956i_totemPonte_BC56', 'db3950_TotemBC56', 'db3000_BC56_Chaves'], ['db3966i_totemPonte_BC400', 'db3960_TotemBC400', 'db3100_BC400_Chaves']]) {
     const m = new RegExp('"' + inst + '"\\(([\\s\\S]*?)\\);').exec(ob); assert.ok(m, inst + ' nao chamado');
     const c = m[1]; assert.match(c, new RegExp('Totem := "' + tot + '"'));

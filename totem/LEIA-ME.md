@@ -15,18 +15,14 @@ Carga de potência sempre DESACOPLADA em teste.
 5. PM2: `pm2 delete node-red` · `pm2 start C:\BT2\totem\pm2\ecosystem.totem.config.js` · `pm2 save` · `pm2 status` (totem-bt2 e node-red `online`).
 6. Edge: `http://127.0.0.1:8088`. Quiosque: `msedge --kiosk http://127.0.0.1:8088 --edge-kiosk-type=fullscreen`.
 
-## PLC 1500 (TIA) — v0.4 (estrutura única em UDT)
-Pasta `plc\`. Importe **nesta ordem** (Fontes externas › adicionar › botão direito › Gerar blocos a partir da fonte):
-1) `udt_TotemBanco_v0.4.udt` · 2) `db3950_TotemBC56_v0.4.db` e `db3960_TotemBC400_v0.4.db` · 3) `fb950_totemEco_v0.4.scl` · 4) `db3955i_totemEco_BC56_v0.4.db` e `db3965i_totemEco_BC400_v0.4.db` (instâncias) · 5) `ob30_totem_v0.4.scl` (OB30 cíclico 100 ms com as 2 chamadas; se o OB30 "CyclicInterrupt" já existe, pode substituir).
-Depois: **confira o número de cada DB** (botão direito › Propriedades › Geral › Número › Manual): 3950, 3960, 3955 e 3965 — o Node-RED usa o NÚMERO, não o nome. PUT/GET ligado na CPU, acesso otimizado dos DBs 3950/3960 desligado. Compilar (FB950 primeiro) e carregar.
-**Erro `Could not find type "udt_TotemBanco"`:** o DB foi gerado antes do UDT. Gere o UDT sozinho primeiro, confira em Tipos de dados PLC e só então os DBs.
-**Monitorar:** os dados (cb, sb, setup) ficam no DB do banco (`db3950_TotemBC56`, `db3960_TotemBC400`). O DB de instância mostra só o que é do FB (tmr, iniciou). Se importou a versão 0.3, apague os DBs 3950/3960 e a chamada antes.
-
-## Ponte para o banco principal — v0.5 (COMANDA O BANCO REAL)
-O `fb951_totemPonte` copia o pedido do totem (`db3950_TotemBC56.cb.ligar[i]`, `db3960_TotemBC400.cb.ligar[i]`) para o CB do banco principal (`db3000_BC56_Chaves`, `db3100_BC400_Chaves`), para todas as chaves, e devolve o **SB real** ao totem. **Carga de potência DESACOPLADA no teste.**
-Importe depois da v0.4 (pasta `plc\`): `fb951_totemPonte_v0.5.scl` · `db3956i_totemPonte_BC56_v0.5.db` e `db3966i_totemPonte_BC400_v0.5.db` (instâncias; número manual 3956 e 3966) · `ob30_totem_ponte_v0.5.scl` (**substitui** o OB30 do eco; o FB950 deixa de ser chamado).
-Só liga se: banco ligado (Liga Comando), seletora em automático, ET200 com comunicação, sem Setup em andamento, chave habilitada no principal e sem contator colado. Se alguma falhar, o pedido do totem é apagado e o POST responde 504. Desligar é sempre permitido. Se o principal derrubar o comando, o pedido do totem cai e não religa sozinho.
-Atenção: o vigia "HTML sumiu" (30 s) do fluxo do PC BT2 zera o CB se o medidor estiver fechado — mantenha o medidor aberto no teste.
+## PLC 1500 (TIA) — v0.5 (ponte para o banco principal, COMANDA O BANCO REAL)
+Pasta `plc\`. **Carga de potência DESACOPLADA no teste.** Importe **nesta ordem** (Fontes externas › adicionar › botão direito › Gerar blocos a partir da fonte):
+1) `udt_TotemBanco_v0.5.udt` (sozinho; confira em Tipos de dados PLC) · 2) `db3950_TotemBC56_v0.5.db` e `db3960_TotemBC400_v0.5.db` · 3) `fb951_totemPonte_v0.5.scl` · 4) `db3956i_totemPonte_BC56_v0.5.db` e `db3966i_totemPonte_BC400_v0.5.db` (instâncias) · 5) `ob30_totem_v0.5.scl` (OB30 "CyclicInterrupt" 100 ms; pode substituir o existente, o FB950 deixa de ser chamado).
+Depois: **confira o número de cada DB** (Propriedades › Geral › Número › Manual): 3950, 3960, 3956 e 3966. PUT/GET ligado, acesso otimizado dos DBs 3950/3960 desligado.
+O `fb951_totemPonte` copia o pedido do totem (`db3950_TotemBC56.cb.ligar[i]`, `db3960_TotemBC400.cb.ligar[i]`) para o CB do principal (`db3000_BC56_Chaves`, `db3100_BC400_Chaves`), nas 13 chaves, e devolve o **SB real**.
+Só liga se: banco ligado, seletora em automático, ET200 com comunicação, sem Setup em andamento, chave habilitada no principal e sem contator colado. Senão apaga o pedido e o POST responde 504. Desligar é sempre permitido. Se o principal derrubar o comando, o pedido cai e não religa sozinho.
+Atenção: o vigia "HTML sumiu" (30 s) do PC BT2 zera o CB se o medidor estiver fechado — mantenha o medidor aberto.
+**Erro `Could not find type "udt_TotemBanco"`:** gere o UDT sozinho primeiro. **Monitorar:** os dados ficam no DB do banco (`db3950_TotemBC56`, `db3960_TotemBC400`).
 
 ## Se algo falhar
 `pm2 logs node-red --lines 20 --nostream` · `pm2 logs totem-bt2 --lines 20 --nostream` · `Test-NetConnection <IP-PLC> -Port 102`. Tela mostra "sem leitura" = Node-RED sem PLC/nó S7/variável.
