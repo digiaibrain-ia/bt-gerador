@@ -11,7 +11,7 @@ const { ENV_TESTE, esperaAte, get, post } = require('../ajudas.js');
 const { criaServidor } = require('../../../totem/servidor/totem-server.js');
 const { emulaFb } = require('./emula_fb950.js');
 const R = path.join(__dirname, '../../..');
-const FLUXO = path.join(R, 'nodered/flows/bt2/totem-1500-api-v0.3.json');
+const FLUXO = path.join(R, 'nodered/flows/bt2/totem-1500-api-v0.4.json');
 const PUB = path.join(R, 'totem/public'), PLC = path.join(R, 'plc/bt2/totem_1500_v0.4');
 const bancos = ['bc56.json', 'bc400.json'].map(f => JSON.parse(fs.readFileSync(path.join(PUB, 'bancos', f), 'utf8')));
 const semComentarios = t => t.split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
@@ -40,8 +40,8 @@ test('PLC: UDT unico (cb/sb/setup, igual ao DB principal), DBs criados desse UDT
 
 test('gerador: fluxo em dia com os JSONs dos bancos, sem IP; cb/sb/hab (48 variaveis por banco) nos enderecos certos', () => {
   const antes = fs.readFileSync(FLUXO, 'utf8');
-  execFileSync('python3', [path.join(R, 'nodered/gerador/gerar_totem_1500_v0.3.py')]);
-  assert.strictEqual(fs.readFileSync(FLUXO, 'utf8'), antes, 'rode nodered/gerador/gerar_totem_1500_v0.3.py e commite');
+  execFileSync('python3', [path.join(R, 'nodered/gerador/gerar_totem_1500_v0.4.py')]);
+  assert.strictEqual(fs.readFileSync(FLUXO, 'utf8'), antes, 'rode nodered/gerador/gerar_totem_1500_v0.4.py e commite');
   const fl = JSON.parse(antes);
   for (const b of bancos) {
     const ep = fl.find(n => n.id === 'tot_' + b.rota + '_ep');
@@ -55,12 +55,12 @@ test('gerador: fluxo em dia com os JSONs dos bancos, sem IP; cb/sb/hab (48 varia
   assert.ok(!/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/.test(antes));
 });
 
-test('Node-RED real + PLC simulado + FB950 emulado: GET le cb/sb/hab; chave so da 200 quando o SB confirma; hab; erros; FB parado = 504; so escreve cb e hab', async () => {
+test('Node-RED real + PLC simulado + FB950 emulado: GET le cb/sb/hab; chave so da 200 quando o SB confirma; hab; erros; FB parado = 202 pendente; so escreve cb e hab', async () => {
   const h = await sobe({ fluxosCaminho: [FLUXO], env: ENV_TESTE });
   const fb56 = emulaFb(h.plc, 3950), fb400 = emulaFb(h.plc, 3960);
   try {
     assert.ok(await esperaAte(async () => (await get(h, '/api/totem/bc56')).status === 200 && (await get(h, '/api/totem/bc400')).status === 200, 15000), 'sem leitura');
-    let g = await get(h, '/api/totem/bc56'); assert.strictEqual(g.j.flow, 'totem-1500-v0.3');
+    let g = await get(h, '/api/totem/bc56'); assert.strictEqual(g.j.flow, 'totem-1500-v0.4');
     assert.deepStrictEqual(g.j.hab, Array.from({ length: 16 }, (_, i) => i < 13)); assert.deepStrictEqual(g.j.cb, Array(16).fill(false)); assert.deepStrictEqual(g.j.sb, Array(16).fill(false));
     let r = await post(h, '/api/totem/bc56/chave', { indice: 1, ligar: true }); assert.strictEqual(r.status, 200, JSON.stringify(r.j)); assert.strictEqual(r.j.sb, true);
     assert.strictEqual(h.plc.ler('DB3950,X0.0'), true); assert.strictEqual(h.plc.ler('DB3950,X2.0'), true);                      // cb e sb da chave 1
@@ -77,12 +77,17 @@ test('Node-RED real + PLC simulado + FB950 emulado: GET le cb/sb/hab; chave so d
     r = await post(h, '/api/totem/bc56/habilitar', { indice: 2, habilitada: 'sim' }); assert.strictEqual(r.status, 400);
     // FB parado (nada copia CB -> SB): o fluxo NAO diz que ligou
     fb56.para(); r = await post(h, '/api/totem/bc56/chave', { indice: 3, ligar: true });
-    assert.strictEqual(r.status, 504, JSON.stringify(r.j)); assert.strictEqual(r.j.incerto, true); assert.match(r.j.erro, /retorno \(SB\) nao confirmou/);
+    assert.strictEqual(r.status, 202, JSON.stringify(r.j)); assert.strictEqual(r.j.pendente, true); assert.strictEqual(r.j.ok, true); assert.match(r.j.aviso, /retorno \(SB\) ainda nao confirmou/);
     assert.strictEqual(h.plc.ler('DB3950,X0.2'), true); assert.strictEqual(h.plc.ler('DB3950,X2.2'), false);                       // CB gravado, SB nao veio
+    // SB que nao desce ao DESLIGAR (caso da bancada): cb false mantido, sb true => 202 pendente (nao e erro); PLC que derruba o cb => 504
+    h.plc.escrever('DB3950,X2.3', true); r = await post(h, '/api/totem/bc56/chave', { indice: 4, ligar: false });
+    assert.strictEqual(r.status, 202, JSON.stringify(r.j)); assert.strictEqual(r.j.pendente, true); assert.strictEqual(r.j.sb, true); h.plc.escrever('DB3950,X2.3', false);
+    const derruba = setInterval(() => h.plc.escrever('DB3950,X0.4', false), 50); r = await post(h, '/api/totem/bc56/chave', { indice: 5, ligar: true }); clearInterval(derruba);
+    assert.strictEqual(r.status, 504, JSON.stringify(r.j)); assert.strictEqual(r.j.incerto, true); assert.match(r.j.erro, /nao manteve o comando/);
     // PLC sem leitura: 503 e comando NAO enviado
     h.plc.falhas.leitura = true; await new Promise(res => setTimeout(res, 3000));
     assert.strictEqual((await get(h, '/api/totem/bc56')).status, 503);
-    const antes = h.plc.escritas.length; r = await post(h, '/api/totem/bc56/chave', { indice: 4, ligar: true }); assert.strictEqual(r.status, 503); assert.strictEqual(h.plc.escritas.length, antes);
+    const antes = h.plc.escritas.length; r = await post(h, '/api/totem/bc56/chave', { indice: 6, ligar: true }); assert.strictEqual(r.status, 503); assert.strictEqual(h.plc.escritas.length, antes);
     h.plc.falhas.leitura = false;
     // o fluxo escreve SO cb e hab (nunca o SB, que e do PLC)
     assert.deepStrictEqual(h.plc.trace.filter(t => !/^DB(3950|3960),X(0\.\d|1\.\d|4\.\d|5\.\d)$/.test(t.addr)), [], 'o fluxo escreveu fora de cb/hab');

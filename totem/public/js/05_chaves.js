@@ -40,7 +40,8 @@
     if (semLeitura(b)) return 'unk';
     if (b.hab[i] !== true) return 'dis';
     const d = b.d, pend = b.pend[i] !== undefined || d.cbLigar[i] !== d.ligada[i];   // CB != SB: comando enviado, retorno ainda nao confirmou
-    return (d.ligada[i] ? 'on' : 'off') + (pend ? ' pend' : '');
+    if (b.nc[i] !== undefined && d.cbLigar[i] === d.ligada[i]) delete b.nc[i];       // o retorno enfim bateu com o comando: sai do "nao confirmado"
+    return (d.ligada[i] ? 'on' : 'off') + (b.nc[i] !== undefined ? ' nc' : pend ? ' pend' : '');
   }
   function pinta(b) {
     const sem = semLeitura(b), d = b.d, lib = !sem && liberado(b);
@@ -49,7 +50,7 @@
       const e = estado(b, i), cn = 'tile ' + e + (!sem && !lib && !e.startsWith('dis') ? ' blk' : '');
       if (t.className !== cn) t.className = cn;
       if (!sem && d.ligada[i] === true && b.hab[i] === true) soma += b.cfg.chavesKw[i];
-      const tag = sem ? '?' : e === 'dis' ? 'DESAB.' : e.startsWith('on') ? 'LIGADA' : 'DESLIG.';
+      const tag = sem ? '?' : e === 'dis' ? 'DESAB.' : e.includes(' nc') ? 'NÃO CONF.' : e.startsWith('on') ? 'LIGADA' : 'DESLIG.';
       if (t.lastChild.textContent !== tag) t.lastChild.textContent = tag;
     });
     b.elKw.firstChild.textContent = sem ? '— ' : fmtKw(soma) + ' ';
@@ -80,7 +81,7 @@
     finally { clearTimeout(t); }
     const j = await r.json().catch(() => null);
     if (!r.ok || !j || j.ok !== true) throw new Error((j && j.erro) || 'O PLC não aceitou o comando (erro ' + r.status + ').');
-    return j;
+    return j;               // 202 + pendente:true = o PLC manteve o comando, mas o retorno (SB) so atrasou (a tela segue lendo)
   }
   /* SIMULACAO: o "comando" (cbLigar) muda na hora e o "retorno" (ligada) depois de atrasoSimMs: laranja -> verde. */
   function toqueLocal(b, i) {
@@ -99,12 +100,26 @@
     if (semLeitura(b)) { LG('chaves', 'bloqueio', nome + ': comando bloqueado, sem leitura do PLC', 'aviso', { idadeMs: b.ts ? Date.now() - b.ts : null }); return msg('Sem leitura do PLC (' + b.cfg.nome + '): comando bloqueado.'); }
     if (b.pend[i] !== undefined) { LG('chaves', 'bloqueio', nome + ': toque ignorado, comando ainda em envio há ' + (Date.now() - b.pend[i]) + ' ms', 'aviso'); return; }
     if (b.hab[i] !== true) return msg('Chave ' + (i + 1) + ' desabilitada (habilite em ⚙ Chaves).');
+    if (b.nc[i] !== undefined) {                                        // "nao confirmado": reler o estado ANTES de aceitar novo toque
+      await le(b);
+      if (b.nc[i] !== undefined && b.d && b.d.cbLigar[i] !== b.d.ligada[i]) { pinta(b); LG('chaves', 'bloqueio', nome + ': toque ignorado, chave NÃO CONFIRMADA (cb ' + b.d.cbLigar[i] + ', sb ' + b.d.ligada[i] + ')', 'aviso'); return msg('Chave ' + (i + 1) + ': o PLC ainda não confirmou o comando anterior (retorno SB diferente do comando). Aguarde.'); }
+      delete b.nc[i];
+    }
     const quer = !(b.d.ligada[i] === true || b.d.cbLigar[i] === true);   // desligada -> liga; SB ligado ou CB enviado -> desliga
     b.pend[i] = Date.now(); pinta(b);
-    const pendentes = Object.keys(b.pend).length;
-    LG('chaves', 'comando', nome + ': enviando ' + (quer ? 'LIGAR' : 'DESLIGAR') + ' (' + pendentes + ' em envio neste banco)', 'info', { ligar: quer, pendentes });
-    try { await post(b, 'chave', { indice: i + 1, ligar: quer }); msg(''); LG('chaves', 'comando', nome + ': ' + (quer ? 'LIGAR' : 'DESLIGAR') + ' CONFIRMADO pelo retorno (SB) em ' + (Date.now() - b.pend[i]) + ' ms', 'ok', { ms: Date.now() - b.pend[i] }); }
-    catch (e) { msg(e.message); LG('chaves', 'comando', nome + ': ' + (quer ? 'LIGAR' : 'DESLIGAR') + ' NÃO confirmado: ' + e.message, 'falha', { ms: Date.now() - b.pend[i] }); }
+    const pendentes = Object.keys(b.pend).length, t0 = b.pend[i], rot = quer ? 'LIGAR' : 'DESLIGAR';
+    LG('chaves', 'comando', nome + ': enviando ' + rot + ' (' + pendentes + ' em envio neste banco)', 'info', { ligar: quer, pendentes });
+    try {
+      const j = await post(b, 'chave', { indice: i + 1, ligar: quer }); msg('');
+      if (j.pendente) {                                                // o PLC manteve o CB, o SB ainda nao veio: segue lendo ate confirmar ou esgotar confirmaMs
+        msg('Chave ' + (i + 1) + ': aguardando o retorno (SB) do PLC…');
+        LG('chaves', 'comando', nome + ': ' + rot + ' PENDENTE, o retorno (SB) ainda não confirmou (cb ' + j.cb + ', sb ' + j.sb + ')', 'aviso', { ms: Date.now() - t0, cb: j.cb, sb: j.sb });
+        const lim = Date.now() + (CFG.parametros.confirmaMs || 8000);
+        while (Date.now() < lim) { await new Promise(r => setTimeout(r, 600)); await le(b); if (b.d && b.d.ligada[i] === quer && b.d.cbLigar[i] === quer) break; }
+        if (b.d && b.d.ligada[i] === quer && b.d.cbLigar[i] === quer) { msg(''); LG('chaves', 'comando', nome + ': ' + rot + ' CONFIRMADO tarde, em ' + (Date.now() - t0) + ' ms', 'ok', { ms: Date.now() - t0 }); }
+        else { b.nc[i] = Date.now(); msg('Chave ' + (i + 1) + ': NÃO CONFIRMADA pelo PLC (' + rot.toLowerCase() + '). O retorno (SB) não acompanhou o comando: confira a chave no banco.'); LG('chaves', 'comando', nome + ': ' + rot + ' NÃO CONFIRMADO após ' + (Date.now() - t0) + ' ms (cb ' + (b.d && b.d.cbLigar[i]) + ', sb ' + (b.d && b.d.ligada[i]) + ')', 'falha', { ms: Date.now() - t0 }); }
+      } else LG('chaves', 'comando', nome + ': ' + rot + ' CONFIRMADO pelo retorno (SB) em ' + (Date.now() - t0) + ' ms', 'ok', { ms: Date.now() - t0 });
+    } catch (e) { msg(e.message); LG('chaves', 'comando', nome + ': ' + rot + ' NÃO confirmado: ' + e.message, 'falha', { ms: Date.now() - t0 }); }
     finally { await le(b); delete b.pend[i]; pinta(b); }
   }
   /* Liga Comando: so na simulacao (o DB nao tem esse bit). Desligar o banco derruba as chaves, como faria o PLC. */
@@ -145,7 +160,7 @@
     ROTA = r; LOCAL = r === 'local'; if (window.TOTEM.log) { window.TOTEM.log.contexto({ rota: r }); LG('sistema', 'rota', 'Rota: ' + NOMES_ROTA[r], 'info'); } PREVIEW = !LOCAL && window.TOTEM.semServidor;
     window.TOTEM.salva('rota', r);
     CFG.bancos.forEach(c => {
-      const b = B[c.id]; b.gen += 1; b.d = null; b.ts = 0; b.erro = ''; b.erroMostrado = ''; b.pend = {}; b.busy = false;
+      const b = B[c.id]; b.gen += 1; b.d = null; b.ts = 0; b.erro = ''; b.erroMostrado = ''; b.pend = {}; b.nc = {}; b.busy = false;
       if (LOCAL) { b.hab = habLocal(c); b.d = montaD(b.hab, falsos(), falsos()); b.ts = Date.now() + 1e12; }
       else if (PREVIEW) { b.d = demo(c); b.hab = b.d.habilitada; b.ts = Date.now() + 1e12; }
       pinta(b);
@@ -176,7 +191,7 @@
       const perm = rotasPermitidas(cfg), salva = window.TOTEM.le('rota', null), padrao = (cfg.chaves || {}).modo;
       const inicial = perm.includes(salva) ? salva : perm.includes(padrao) ? padrao : perm[0];
       const area = $('bancos'); area.innerHTML = '';
-      cfg.bancos.forEach(c => { const b = B[c.id] = { cfg: c, hab: habLocal(c), d: null, ts: 0, erro: '', pend: {}, busy: false, gen: 0 }; area.appendChild(monta(b)); });
+      cfg.bancos.forEach(c => { const b = B[c.id] = { cfg: c, hab: habLocal(c), d: null, ts: 0, erro: '', pend: {}, nc: {}, busy: false, gen: 0 }; area.appendChild(monta(b)); });
       area.addEventListener('click', e => { const l = e.target.closest('.lc'); if (l) toqueBanco(B[l.dataset.b]); });
       /* CHAVES: cada dedo e tratado no proprio "pointerdown" (nao no "click"), para que 2, 3 ou mais chaves possam ser tocadas AO MESMO TEMPO
          (multitoque; depende da tela touch suportar multitoque). O trava por chave (pend) evita comando duplicado no mesmo tile. */

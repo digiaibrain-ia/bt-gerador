@@ -64,6 +64,7 @@ dialog{border:0;border-radius:12px;padding:0;width:520px;box-shadow:0 8px 40px #
 .sw-box{fill:#d9dde4;stroke:#aab1bd;stroke-width:3}.sw-lv{fill:#8b94a3;stroke:#6b7686;stroke-width:2}.tile .lv{transition:transform .15s}
 .tile.on{border-color:var(--ok);background:#e8f6ed}.tile.on .sw-box{fill:#bfe6cc;stroke:var(--ok)}.tile.on .sw-lv{fill:var(--ok);stroke:#157a38}.tile.on .lv{transform:translateY(-31px)}.tile.on .tag{color:#17803b}
 .tile.pend{outline:2px solid var(--cmd);outline-offset:-2px}
+.tile.nc{outline:3px dashed var(--cmd);outline-offset:-3px;background-image:repeating-linear-gradient(135deg,rgba(224,138,0,.18) 0 8px,transparent 8px 16px)}.tile.nc .tag{color:var(--cmd);font-weight:800}
 .tile.dis{background:var(--dis)!important;border-color:var(--disb)!important;color:#4a3b00}.tile.dis .sw-box{fill:#f3e2a8;stroke:var(--disb)}.tile.dis .sw-lv{fill:#d9b24a;stroke:var(--disb)}.tile.dis .tag{color:#7a5d00}
 .tile.blk{opacity:.45;cursor:not-allowed}
 .tile.unk{outline:2px dashed var(--bad);outline-offset:-3px;cursor:not-allowed}.tile.unk .tag{color:var(--bad)}

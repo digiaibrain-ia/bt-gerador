@@ -1,0 +1,886 @@
+[
+  {
+    "id": "tot_bc56_tab",
+    "type": "tab",
+    "label": "TOTEM · BC 56 kW (CB / SB / habilita, DB3950) v0.4",
+    "disabled": false,
+    "info": "Gerado por nodered/gerador/gerar_totem_1500_v0.4.py a partir de totem/public/bancos/bc56.json. IP do PLC: variavel PLC_TOTEM_IP.",
+    "env": []
+  },
+  {
+    "id": "tot_bc56_ep",
+    "type": "s7 endpoint",
+    "transport": "iso-on-tcp",
+    "address": "${PLC_TOTEM_IP}",
+    "port": "102",
+    "rack": "0",
+    "slot": "1",
+    "localtsaphi": "01",
+    "localtsaplo": "00",
+    "remotetsaphi": "01",
+    "remotetsaplo": "00",
+    "connmode": "rack-slot",
+    "adapter": "",
+    "busaddr": "2",
+    "cycletime": "300",
+    "timeout": "2000",
+    "name": "PLC 1500 de ensaio (DB3950)",
+    "vartable": [
+      {
+        "name": "cb1",
+        "addr": "DB3950,X0.0"
+      },
+      {
+        "name": "cb2",
+        "addr": "DB3950,X0.1"
+      },
+      {
+        "name": "cb3",
+        "addr": "DB3950,X0.2"
+      },
+      {
+        "name": "cb4",
+        "addr": "DB3950,X0.3"
+      },
+      {
+        "name": "cb5",
+        "addr": "DB3950,X0.4"
+      },
+      {
+        "name": "cb6",
+        "addr": "DB3950,X0.5"
+      },
+      {
+        "name": "cb7",
+        "addr": "DB3950,X0.6"
+      },
+      {
+        "name": "cb8",
+        "addr": "DB3950,X0.7"
+      },
+      {
+        "name": "cb9",
+        "addr": "DB3950,X1.0"
+      },
+      {
+        "name": "cb10",
+        "addr": "DB3950,X1.1"
+      },
+      {
+        "name": "cb11",
+        "addr": "DB3950,X1.2"
+      },
+      {
+        "name": "cb12",
+        "addr": "DB3950,X1.3"
+      },
+      {
+        "name": "cb13",
+        "addr": "DB3950,X1.4"
+      },
+      {
+        "name": "cb14",
+        "addr": "DB3950,X1.5"
+      },
+      {
+        "name": "cb15",
+        "addr": "DB3950,X1.6"
+      },
+      {
+        "name": "cb16",
+        "addr": "DB3950,X1.7"
+      },
+      {
+        "name": "sb1",
+        "addr": "DB3950,X2.0"
+      },
+      {
+        "name": "sb2",
+        "addr": "DB3950,X2.1"
+      },
+      {
+        "name": "sb3",
+        "addr": "DB3950,X2.2"
+      },
+      {
+        "name": "sb4",
+        "addr": "DB3950,X2.3"
+      },
+      {
+        "name": "sb5",
+        "addr": "DB3950,X2.4"
+      },
+      {
+        "name": "sb6",
+        "addr": "DB3950,X2.5"
+      },
+      {
+        "name": "sb7",
+        "addr": "DB3950,X2.6"
+      },
+      {
+        "name": "sb8",
+        "addr": "DB3950,X2.7"
+      },
+      {
+        "name": "sb9",
+        "addr": "DB3950,X3.0"
+      },
+      {
+        "name": "sb10",
+        "addr": "DB3950,X3.1"
+      },
+      {
+        "name": "sb11",
+        "addr": "DB3950,X3.2"
+      },
+      {
+        "name": "sb12",
+        "addr": "DB3950,X3.3"
+      },
+      {
+        "name": "sb13",
+        "addr": "DB3950,X3.4"
+      },
+      {
+        "name": "sb14",
+        "addr": "DB3950,X3.5"
+      },
+      {
+        "name": "sb15",
+        "addr": "DB3950,X3.6"
+      },
+      {
+        "name": "sb16",
+        "addr": "DB3950,X3.7"
+      },
+      {
+        "name": "hab1",
+        "addr": "DB3950,X4.0"
+      },
+      {
+        "name": "hab2",
+        "addr": "DB3950,X4.1"
+      },
+      {
+        "name": "hab3",
+        "addr": "DB3950,X4.2"
+      },
+      {
+        "name": "hab4",
+        "addr": "DB3950,X4.3"
+      },
+      {
+        "name": "hab5",
+        "addr": "DB3950,X4.4"
+      },
+      {
+        "name": "hab6",
+        "addr": "DB3950,X4.5"
+      },
+      {
+        "name": "hab7",
+        "addr": "DB3950,X4.6"
+      },
+      {
+        "name": "hab8",
+        "addr": "DB3950,X4.7"
+      },
+      {
+        "name": "hab9",
+        "addr": "DB3950,X5.0"
+      },
+      {
+        "name": "hab10",
+        "addr": "DB3950,X5.1"
+      },
+      {
+        "name": "hab11",
+        "addr": "DB3950,X5.2"
+      },
+      {
+        "name": "hab12",
+        "addr": "DB3950,X5.3"
+      },
+      {
+        "name": "hab13",
+        "addr": "DB3950,X5.4"
+      },
+      {
+        "name": "hab14",
+        "addr": "DB3950,X5.5"
+      },
+      {
+        "name": "hab15",
+        "addr": "DB3950,X5.6"
+      },
+      {
+        "name": "hab16",
+        "addr": "DB3950,X5.7"
+      }
+    ]
+  },
+  {
+    "id": "tot_bc56_in",
+    "type": "s7 in",
+    "endpoint": "tot_bc56_ep",
+    "mode": "all",
+    "variable": "",
+    "diff": false,
+    "name": "le DB3950 (cb, sb, hab)",
+    "x": 200,
+    "y": 60,
+    "wires": [
+      [
+        "tot_bc56_cache"
+      ]
+    ],
+    "z": "tot_bc56_tab"
+  },
+  {
+    "id": "tot_bc56_cache",
+    "type": "function",
+    "name": "guarda cb / sb / hab (cache)",
+    "func": "const v = msg.payload || {}, lista = p => { const a = []; for (let i = 1; i <= 16; i++) a.push(v[p + i] === true); return a; };\nflow.set('cb', lista('cb')); flow.set('sb', lista('sb')); flow.set('hab', lista('hab')); flow.set('ts', Date.now());\nreturn null;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 60,
+    "wires": [
+      []
+    ],
+    "z": "tot_bc56_tab"
+  },
+  {
+    "id": "tot_bc56_get",
+    "type": "http in",
+    "name": "GET /api/totem/bc56",
+    "url": "/api/totem/bc56",
+    "method": "get",
+    "upload": false,
+    "x": 180,
+    "y": 140,
+    "wires": [
+      [
+        "tot_bc56_getf"
+      ]
+    ],
+    "z": "tot_bc56_tab"
+  },
+  {
+    "id": "tot_bc56_getf",
+    "type": "function",
+    "name": "monta resposta",
+    "func": "const ts = flow.get('ts') || 0;\nmsg.headers = { 'Content-Type': 'application/json' };\nif (!flow.get('cb') || Date.now() - ts > 2500) { msg.statusCode = 503; msg.payload = { ok: false, erro: 'PLC sem leitura recente (' + (ts ? Math.round((Date.now() - ts) / 1000) + ' s' : 'nenhuma ainda') + ') - verifique rede/PLC e o DB3950' }; return msg; }\nmsg.statusCode = 200; msg.payload = { ok: true, flow: 'totem-1500-v0.4', banco: '56', db: 3950, cb: flow.get('cb'), sb: flow.get('sb'), hab: flow.get('hab'), idadeMs: Date.now() - ts };\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 140,
+    "wires": [
+      [
+        "tot_bc56_resp"
+      ]
+    ],
+    "z": "tot_bc56_tab"
+  },
+  {
+    "id": "tot_bc56_post",
+    "type": "http in",
+    "name": "POST /api/totem/bc56/chave",
+    "url": "/api/totem/bc56/chave",
+    "method": "post",
+    "upload": false,
+    "x": 200,
+    "y": 240,
+    "wires": [
+      [
+        "tot_bc56_postf"
+      ]
+    ],
+    "z": "tot_bc56_tab"
+  },
+  {
+    "id": "tot_bc56_postf",
+    "type": "function",
+    "name": "valida e grava CB",
+    "func": "const b = msg.payload || {}, N = 13;\nconst falha = (code, t) => { msg.statusCode = code; msg.headers = { 'Content-Type': 'application/json' }; msg.payload = { ok: false, erro: t }; return [null, null, msg]; };\nif (!Number.isInteger(b.indice) || b.indice < 1 || b.indice > N) return falha(400, 'indice deve ser inteiro de 1 a ' + N);\nif (!flow.get('cb') || Date.now() - (flow.get('ts') || 0) > 2500) return falha(503, 'PLC sem leitura recente - comando NAO enviado');\nif (typeof b.ligar !== 'boolean') return falha(400, 'ligar deve ser true/false');\nif (b.ligar && flow.get('hab')[b.indice - 1] !== true) return falha(400, 'chave ' + b.indice + ' esta desabilitada (habilite antes de ligar)');\nmsg._tipo = 'chave'; msg._i = b.indice; msg._v = b.ligar; msg._tent = 0;\nreturn [{ variable: 'cb' + b.indice, payload: b.ligar }, msg, null];     // grava o COMANDO (cb) no DB3950",
+    "outputs": 3,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 240,
+    "wires": [
+      [
+        "tot_bc56_s7w"
+      ],
+      [
+        "tot_bc56_atraso"
+      ],
+      [
+        "tot_bc56_resp"
+      ]
+    ],
+    "z": "tot_bc56_tab"
+  },
+  {
+    "id": "tot_bc56_posth",
+    "type": "http in",
+    "name": "POST /api/totem/bc56/habilitar",
+    "url": "/api/totem/bc56/habilitar",
+    "method": "post",
+    "upload": false,
+    "x": 210,
+    "y": 340,
+    "wires": [
+      [
+        "tot_bc56_posthf"
+      ]
+    ],
+    "z": "tot_bc56_tab"
+  },
+  {
+    "id": "tot_bc56_posthf",
+    "type": "function",
+    "name": "valida e grava habilitada",
+    "func": "const b = msg.payload || {}, N = 13;\nconst falha = (code, t) => { msg.statusCode = code; msg.headers = { 'Content-Type': 'application/json' }; msg.payload = { ok: false, erro: t }; return [null, null, msg]; };\nif (!Number.isInteger(b.indice) || b.indice < 1 || b.indice > N) return falha(400, 'indice deve ser inteiro de 1 a ' + N);\nif (!flow.get('cb') || Date.now() - (flow.get('ts') || 0) > 2500) return falha(503, 'PLC sem leitura recente - comando NAO enviado');\nif (typeof b.habilitada !== 'boolean') return falha(400, 'habilitada deve ser true/false');\nmsg._tipo = 'hab'; msg._i = b.indice; msg._v = b.habilitada; msg._tent = 0;\nreturn [{ variable: 'hab' + b.indice, payload: b.habilitada }, msg, null];  // grava habilitar/desabilitar no DB3950",
+    "outputs": 3,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 340,
+    "wires": [
+      [
+        "tot_bc56_s7w"
+      ],
+      [
+        "tot_bc56_atraso"
+      ],
+      [
+        "tot_bc56_resp"
+      ]
+    ],
+    "z": "tot_bc56_tab"
+  },
+  {
+    "id": "tot_bc56_s7w",
+    "type": "s7 out",
+    "endpoint": "tot_bc56_ep",
+    "variable": "",
+    "name": "escreve no DB3950",
+    "x": 780,
+    "y": 290,
+    "wires": [],
+    "z": "tot_bc56_tab"
+  },
+  {
+    "id": "tot_bc56_atraso",
+    "type": "delay",
+    "name": "espera 600 ms (> ciclo S7 300 ms)",
+    "pauseType": "delay",
+    "timeout": "600",
+    "timeoutUnits": "milliseconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "outputs": 1,
+    "x": 790,
+    "y": 360,
+    "wires": [
+      [
+        "tot_bc56_confere"
+      ]
+    ],
+    "z": "tot_bc56_tab"
+  },
+  {
+    "id": "tot_bc56_confere",
+    "type": "function",
+    "name": "confere pela releitura (SB)",
+    "func": "const cb = flow.get('cb') || [], sb = flow.get('sb') || [], hab = flow.get('hab') || [], i = msg._i - 1, v = msg._v;\nmsg.headers = { 'Content-Type': 'application/json' };\nconst ok = msg._tipo === 'chave' ? (cb[i] === v && sb[i] === v) : (hab[i] === v);     // chave: so vale quando o RETORNO (sb) confirma\nif (ok) { msg.statusCode = 200; msg.payload = msg._tipo === 'chave' ? { ok: true, indice: msg._i, ligar: v, cb: cb[i], sb: sb[i] } : { ok: true, indice: msg._i, habilitada: v }; return [msg, null]; }\nif (++msg._tent < 4) return [null, msg];                                              // ainda nao leu o valor novo: espera mais 600 ms\nif (msg._tipo === 'chave' && cb[i] === v) { msg.statusCode = 202; msg.payload = { ok: true, pendente: true, indice: msg._i, ligar: v, cb: cb[i], sb: sb[i], aviso: 'comando mantido no PLC (cb ' + cb[i] + '), mas o retorno (SB) ainda nao confirmou (sb ' + sb[i] + ') - continue lendo o estado' }; return [msg, null]; }   // v0.4: so atrasou: NAO e erro\nmsg.statusCode = 504; msg.payload = { ok: false, incerto: true, erro: msg._tipo === 'chave' ? 'o PLC nao manteve o comando (cb ' + cb[i] + ', sb ' + sb[i] + ', esperado ' + v + ') - recusado ou derrubado, confira o estado antes de repetir' : 'habilitar/desabilitar enviado, mas o PLC nao mostrou o bit (lido ' + hab[i] + ', esperado ' + v + ')' };\nreturn [msg, null];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1070,
+    "y": 360,
+    "wires": [
+      [
+        "tot_bc56_resp"
+      ],
+      [
+        "tot_bc56_atraso"
+      ]
+    ],
+    "z": "tot_bc56_tab"
+  },
+  {
+    "id": "tot_bc56_resp",
+    "type": "http response",
+    "name": "HTTP response",
+    "statusCode": "",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "x": 1120,
+    "y": 140,
+    "wires": [],
+    "z": "tot_bc56_tab"
+  },
+  {
+    "id": "tot_bc400_tab",
+    "type": "tab",
+    "label": "TOTEM · BC 400 kW (CB / SB / habilita, DB3960) v0.4",
+    "disabled": false,
+    "info": "Gerado por nodered/gerador/gerar_totem_1500_v0.4.py a partir de totem/public/bancos/bc400.json. IP do PLC: variavel PLC_TOTEM_IP.",
+    "env": []
+  },
+  {
+    "id": "tot_bc400_ep",
+    "type": "s7 endpoint",
+    "transport": "iso-on-tcp",
+    "address": "${PLC_TOTEM_IP}",
+    "port": "102",
+    "rack": "0",
+    "slot": "1",
+    "localtsaphi": "01",
+    "localtsaplo": "00",
+    "remotetsaphi": "01",
+    "remotetsaplo": "00",
+    "connmode": "rack-slot",
+    "adapter": "",
+    "busaddr": "2",
+    "cycletime": "300",
+    "timeout": "2000",
+    "name": "PLC 1500 de ensaio (DB3960)",
+    "vartable": [
+      {
+        "name": "cb1",
+        "addr": "DB3960,X0.0"
+      },
+      {
+        "name": "cb2",
+        "addr": "DB3960,X0.1"
+      },
+      {
+        "name": "cb3",
+        "addr": "DB3960,X0.2"
+      },
+      {
+        "name": "cb4",
+        "addr": "DB3960,X0.3"
+      },
+      {
+        "name": "cb5",
+        "addr": "DB3960,X0.4"
+      },
+      {
+        "name": "cb6",
+        "addr": "DB3960,X0.5"
+      },
+      {
+        "name": "cb7",
+        "addr": "DB3960,X0.6"
+      },
+      {
+        "name": "cb8",
+        "addr": "DB3960,X0.7"
+      },
+      {
+        "name": "cb9",
+        "addr": "DB3960,X1.0"
+      },
+      {
+        "name": "cb10",
+        "addr": "DB3960,X1.1"
+      },
+      {
+        "name": "cb11",
+        "addr": "DB3960,X1.2"
+      },
+      {
+        "name": "cb12",
+        "addr": "DB3960,X1.3"
+      },
+      {
+        "name": "cb13",
+        "addr": "DB3960,X1.4"
+      },
+      {
+        "name": "cb14",
+        "addr": "DB3960,X1.5"
+      },
+      {
+        "name": "cb15",
+        "addr": "DB3960,X1.6"
+      },
+      {
+        "name": "cb16",
+        "addr": "DB3960,X1.7"
+      },
+      {
+        "name": "sb1",
+        "addr": "DB3960,X2.0"
+      },
+      {
+        "name": "sb2",
+        "addr": "DB3960,X2.1"
+      },
+      {
+        "name": "sb3",
+        "addr": "DB3960,X2.2"
+      },
+      {
+        "name": "sb4",
+        "addr": "DB3960,X2.3"
+      },
+      {
+        "name": "sb5",
+        "addr": "DB3960,X2.4"
+      },
+      {
+        "name": "sb6",
+        "addr": "DB3960,X2.5"
+      },
+      {
+        "name": "sb7",
+        "addr": "DB3960,X2.6"
+      },
+      {
+        "name": "sb8",
+        "addr": "DB3960,X2.7"
+      },
+      {
+        "name": "sb9",
+        "addr": "DB3960,X3.0"
+      },
+      {
+        "name": "sb10",
+        "addr": "DB3960,X3.1"
+      },
+      {
+        "name": "sb11",
+        "addr": "DB3960,X3.2"
+      },
+      {
+        "name": "sb12",
+        "addr": "DB3960,X3.3"
+      },
+      {
+        "name": "sb13",
+        "addr": "DB3960,X3.4"
+      },
+      {
+        "name": "sb14",
+        "addr": "DB3960,X3.5"
+      },
+      {
+        "name": "sb15",
+        "addr": "DB3960,X3.6"
+      },
+      {
+        "name": "sb16",
+        "addr": "DB3960,X3.7"
+      },
+      {
+        "name": "hab1",
+        "addr": "DB3960,X4.0"
+      },
+      {
+        "name": "hab2",
+        "addr": "DB3960,X4.1"
+      },
+      {
+        "name": "hab3",
+        "addr": "DB3960,X4.2"
+      },
+      {
+        "name": "hab4",
+        "addr": "DB3960,X4.3"
+      },
+      {
+        "name": "hab5",
+        "addr": "DB3960,X4.4"
+      },
+      {
+        "name": "hab6",
+        "addr": "DB3960,X4.5"
+      },
+      {
+        "name": "hab7",
+        "addr": "DB3960,X4.6"
+      },
+      {
+        "name": "hab8",
+        "addr": "DB3960,X4.7"
+      },
+      {
+        "name": "hab9",
+        "addr": "DB3960,X5.0"
+      },
+      {
+        "name": "hab10",
+        "addr": "DB3960,X5.1"
+      },
+      {
+        "name": "hab11",
+        "addr": "DB3960,X5.2"
+      },
+      {
+        "name": "hab12",
+        "addr": "DB3960,X5.3"
+      },
+      {
+        "name": "hab13",
+        "addr": "DB3960,X5.4"
+      },
+      {
+        "name": "hab14",
+        "addr": "DB3960,X5.5"
+      },
+      {
+        "name": "hab15",
+        "addr": "DB3960,X5.6"
+      },
+      {
+        "name": "hab16",
+        "addr": "DB3960,X5.7"
+      }
+    ]
+  },
+  {
+    "id": "tot_bc400_in",
+    "type": "s7 in",
+    "endpoint": "tot_bc400_ep",
+    "mode": "all",
+    "variable": "",
+    "diff": false,
+    "name": "le DB3960 (cb, sb, hab)",
+    "x": 200,
+    "y": 60,
+    "wires": [
+      [
+        "tot_bc400_cache"
+      ]
+    ],
+    "z": "tot_bc400_tab"
+  },
+  {
+    "id": "tot_bc400_cache",
+    "type": "function",
+    "name": "guarda cb / sb / hab (cache)",
+    "func": "const v = msg.payload || {}, lista = p => { const a = []; for (let i = 1; i <= 16; i++) a.push(v[p + i] === true); return a; };\nflow.set('cb', lista('cb')); flow.set('sb', lista('sb')); flow.set('hab', lista('hab')); flow.set('ts', Date.now());\nreturn null;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 60,
+    "wires": [
+      []
+    ],
+    "z": "tot_bc400_tab"
+  },
+  {
+    "id": "tot_bc400_get",
+    "type": "http in",
+    "name": "GET /api/totem/bc400",
+    "url": "/api/totem/bc400",
+    "method": "get",
+    "upload": false,
+    "x": 180,
+    "y": 140,
+    "wires": [
+      [
+        "tot_bc400_getf"
+      ]
+    ],
+    "z": "tot_bc400_tab"
+  },
+  {
+    "id": "tot_bc400_getf",
+    "type": "function",
+    "name": "monta resposta",
+    "func": "const ts = flow.get('ts') || 0;\nmsg.headers = { 'Content-Type': 'application/json' };\nif (!flow.get('cb') || Date.now() - ts > 2500) { msg.statusCode = 503; msg.payload = { ok: false, erro: 'PLC sem leitura recente (' + (ts ? Math.round((Date.now() - ts) / 1000) + ' s' : 'nenhuma ainda') + ') - verifique rede/PLC e o DB3960' }; return msg; }\nmsg.statusCode = 200; msg.payload = { ok: true, flow: 'totem-1500-v0.4', banco: '400', db: 3960, cb: flow.get('cb'), sb: flow.get('sb'), hab: flow.get('hab'), idadeMs: Date.now() - ts };\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 450,
+    "y": 140,
+    "wires": [
+      [
+        "tot_bc400_resp"
+      ]
+    ],
+    "z": "tot_bc400_tab"
+  },
+  {
+    "id": "tot_bc400_post",
+    "type": "http in",
+    "name": "POST /api/totem/bc400/chave",
+    "url": "/api/totem/bc400/chave",
+    "method": "post",
+    "upload": false,
+    "x": 200,
+    "y": 240,
+    "wires": [
+      [
+        "tot_bc400_postf"
+      ]
+    ],
+    "z": "tot_bc400_tab"
+  },
+  {
+    "id": "tot_bc400_postf",
+    "type": "function",
+    "name": "valida e grava CB",
+    "func": "const b = msg.payload || {}, N = 13;\nconst falha = (code, t) => { msg.statusCode = code; msg.headers = { 'Content-Type': 'application/json' }; msg.payload = { ok: false, erro: t }; return [null, null, msg]; };\nif (!Number.isInteger(b.indice) || b.indice < 1 || b.indice > N) return falha(400, 'indice deve ser inteiro de 1 a ' + N);\nif (!flow.get('cb') || Date.now() - (flow.get('ts') || 0) > 2500) return falha(503, 'PLC sem leitura recente - comando NAO enviado');\nif (typeof b.ligar !== 'boolean') return falha(400, 'ligar deve ser true/false');\nif (b.ligar && flow.get('hab')[b.indice - 1] !== true) return falha(400, 'chave ' + b.indice + ' esta desabilitada (habilite antes de ligar)');\nmsg._tipo = 'chave'; msg._i = b.indice; msg._v = b.ligar; msg._tent = 0;\nreturn [{ variable: 'cb' + b.indice, payload: b.ligar }, msg, null];     // grava o COMANDO (cb) no DB3960",
+    "outputs": 3,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 240,
+    "wires": [
+      [
+        "tot_bc400_s7w"
+      ],
+      [
+        "tot_bc400_atraso"
+      ],
+      [
+        "tot_bc400_resp"
+      ]
+    ],
+    "z": "tot_bc400_tab"
+  },
+  {
+    "id": "tot_bc400_posth",
+    "type": "http in",
+    "name": "POST /api/totem/bc400/habilitar",
+    "url": "/api/totem/bc400/habilitar",
+    "method": "post",
+    "upload": false,
+    "x": 210,
+    "y": 340,
+    "wires": [
+      [
+        "tot_bc400_posthf"
+      ]
+    ],
+    "z": "tot_bc400_tab"
+  },
+  {
+    "id": "tot_bc400_posthf",
+    "type": "function",
+    "name": "valida e grava habilitada",
+    "func": "const b = msg.payload || {}, N = 13;\nconst falha = (code, t) => { msg.statusCode = code; msg.headers = { 'Content-Type': 'application/json' }; msg.payload = { ok: false, erro: t }; return [null, null, msg]; };\nif (!Number.isInteger(b.indice) || b.indice < 1 || b.indice > N) return falha(400, 'indice deve ser inteiro de 1 a ' + N);\nif (!flow.get('cb') || Date.now() - (flow.get('ts') || 0) > 2500) return falha(503, 'PLC sem leitura recente - comando NAO enviado');\nif (typeof b.habilitada !== 'boolean') return falha(400, 'habilitada deve ser true/false');\nmsg._tipo = 'hab'; msg._i = b.indice; msg._v = b.habilitada; msg._tent = 0;\nreturn [{ variable: 'hab' + b.indice, payload: b.habilitada }, msg, null];  // grava habilitar/desabilitar no DB3960",
+    "outputs": 3,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 340,
+    "wires": [
+      [
+        "tot_bc400_s7w"
+      ],
+      [
+        "tot_bc400_atraso"
+      ],
+      [
+        "tot_bc400_resp"
+      ]
+    ],
+    "z": "tot_bc400_tab"
+  },
+  {
+    "id": "tot_bc400_s7w",
+    "type": "s7 out",
+    "endpoint": "tot_bc400_ep",
+    "variable": "",
+    "name": "escreve no DB3960",
+    "x": 780,
+    "y": 290,
+    "wires": [],
+    "z": "tot_bc400_tab"
+  },
+  {
+    "id": "tot_bc400_atraso",
+    "type": "delay",
+    "name": "espera 600 ms (> ciclo S7 300 ms)",
+    "pauseType": "delay",
+    "timeout": "600",
+    "timeoutUnits": "milliseconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "outputs": 1,
+    "x": 790,
+    "y": 360,
+    "wires": [
+      [
+        "tot_bc400_confere"
+      ]
+    ],
+    "z": "tot_bc400_tab"
+  },
+  {
+    "id": "tot_bc400_confere",
+    "type": "function",
+    "name": "confere pela releitura (SB)",
+    "func": "const cb = flow.get('cb') || [], sb = flow.get('sb') || [], hab = flow.get('hab') || [], i = msg._i - 1, v = msg._v;\nmsg.headers = { 'Content-Type': 'application/json' };\nconst ok = msg._tipo === 'chave' ? (cb[i] === v && sb[i] === v) : (hab[i] === v);     // chave: so vale quando o RETORNO (sb) confirma\nif (ok) { msg.statusCode = 200; msg.payload = msg._tipo === 'chave' ? { ok: true, indice: msg._i, ligar: v, cb: cb[i], sb: sb[i] } : { ok: true, indice: msg._i, habilitada: v }; return [msg, null]; }\nif (++msg._tent < 4) return [null, msg];                                              // ainda nao leu o valor novo: espera mais 600 ms\nif (msg._tipo === 'chave' && cb[i] === v) { msg.statusCode = 202; msg.payload = { ok: true, pendente: true, indice: msg._i, ligar: v, cb: cb[i], sb: sb[i], aviso: 'comando mantido no PLC (cb ' + cb[i] + '), mas o retorno (SB) ainda nao confirmou (sb ' + sb[i] + ') - continue lendo o estado' }; return [msg, null]; }   // v0.4: so atrasou: NAO e erro\nmsg.statusCode = 504; msg.payload = { ok: false, incerto: true, erro: msg._tipo === 'chave' ? 'o PLC nao manteve o comando (cb ' + cb[i] + ', sb ' + sb[i] + ', esperado ' + v + ') - recusado ou derrubado, confira o estado antes de repetir' : 'habilitar/desabilitar enviado, mas o PLC nao mostrou o bit (lido ' + hab[i] + ', esperado ' + v + ')' };\nreturn [msg, null];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 1070,
+    "y": 360,
+    "wires": [
+      [
+        "tot_bc400_resp"
+      ],
+      [
+        "tot_bc400_atraso"
+      ]
+    ],
+    "z": "tot_bc400_tab"
+  },
+  {
+    "id": "tot_bc400_resp",
+    "type": "http response",
+    "name": "HTTP response",
+    "statusCode": "",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "x": 1120,
+    "y": 140,
+    "wires": [],
+    "z": "tot_bc400_tab"
+  }
+]

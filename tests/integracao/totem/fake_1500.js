@@ -14,7 +14,7 @@ function criaFake1500(opts) {
     const b = estado[m[1]], rota = m[2];
     if (req.method === 'GET' && !rota) {
       estado.gets++;
-      return estado.semLeitura ? dur(503, { ok: false, erro: 'PLC sem leitura recente (9 s) - verifique rede/PLC' }) : dur(200, { ok: true, flow: 'totem-1500-v0.3', cb: b.cb, sb: b.sb, hab: b.hab, idadeMs: 10 });
+      return estado.semLeitura ? dur(503, { ok: false, erro: 'PLC sem leitura recente (9 s) - verifique rede/PLC' }) : dur(200, { ok: true, flow: 'totem-1500-v0.4', cb: b.cb, sb: b.sb, hab: b.hab, idadeMs: 10 });
     }
     if (req.method !== 'POST' || !rota) return dur(405, {});
     const c = []; req.on('data', d => c.push(d)); req.on('end', () => {
@@ -29,7 +29,7 @@ function criaFake1500(opts) {
       if (typeof j.ligar !== 'boolean') return dur(400, { ok: false, erro: 'ligar deve ser true/false' });
       if (j.ligar && !b.hab[i]) return dur(400, { ok: false, erro: 'chave ' + j.indice + ' esta desabilitada (habilite antes de ligar)' });
       b.cb[i] = j.ligar;
-      if (estado.semFb) return setTimeout(() => dur(504, { ok: false, incerto: true, erro: 'comando enviado, mas o retorno (SB) nao confirmou (cb ' + j.ligar + ', sb false, esperado ' + j.ligar + ') - confira o estado antes de repetir' }), 400);
+      if (estado.semFb) return setTimeout(() => dur(202, { ok: true, pendente: true, indice: j.indice, ligar: j.ligar, cb: j.ligar, sb: false, aviso: 'comando mantido no PLC, mas o retorno (SB) ainda nao confirmou' }), 400);
       setTimeout(() => { b.sb[i] = j.ligar; }, j.ligar ? estado.atraso : 0);
       setTimeout(() => dur(200, { ok: true, indice: j.indice, ligar: j.ligar }), (j.ligar ? estado.atraso : 0) + 150);
     });

@@ -8,7 +8,7 @@ const { sobe } = require('../harness.js');
 const { ENV_TESTE, esperaAte, get, post } = require('../ajudas.js');
 const { emulaPonte } = require('./emula_ponte.js');
 const R = path.join(__dirname, '../../..');
-const FLUXO = path.join(R, 'nodered/flows/bt2/totem-1500-api-v0.3.json');
+const FLUXO = path.join(R, 'nodered/flows/bt2/totem-1500-api-v0.4.json');
 const PLC5 = path.join(R, 'plc/bt2/totem_1500_v0.5');
 const semComentarios = t => t.split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
 

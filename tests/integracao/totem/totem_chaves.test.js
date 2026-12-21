@@ -9,7 +9,7 @@ const PUB = path.join(__dirname, '../../../totem/public');
 
 function pubRota(modo) {   // copia da pasta publica com a rota inicial escolhida
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'totem-pub-')); fs.cpSync(PUB, d, { recursive: true });
-  const c = JSON.parse(fs.readFileSync(path.join(d, 'totem.config.json'), 'utf8')); c.chaves.modo = modo; fs.writeFileSync(path.join(d, 'totem.config.json'), JSON.stringify(c));
+  const c = JSON.parse(fs.readFileSync(path.join(d, 'totem.config.json'), 'utf8')); c.chaves.modo = modo; c.parametros.confirmaMs = 1500; fs.writeFileSync(path.join(d, 'totem.config.json'), JSON.stringify(c));
   return d;
 }
 const tile = (b, i) => '.tile[data-b="' + b + '"][data-i="' + (i - 1) + '"]';
@@ -53,10 +53,14 @@ test('rota PLC: FB parado (SB nao vem) nao fica verde e avisa; sem leitura bloqu
   try {
     await e.p.waitForFunction(() => document.querySelector('.tile.off'));
     e.plc.estado.semFb = true; await e.p.click(tile('56', 1));
-    await e.p.waitForFunction(() => /SB\) nao confirmou/.test(document.getElementById('msg').textContent), null, { timeout: 5000 });
-    assert.ok(!(await cls(e.p, '56', 1)).includes('on'));
-    assert.ok((await cls(e.p, '56', 1)).includes('pend'), 'CB sem SB deve ficar laranja'); e.plc.estado.semFb = false;
-    e.plc.estado.bc56.cb[0] = false; await espera(e.p, '56', 1, 'off');
+    await e.p.waitForFunction(() => /aguardando o retorno/.test(document.getElementById('msg').textContent), null, { timeout: 5000 });     // 202 pendente: nao e erro
+    await espera(e.p, '56', 1, 'nc', 8000);                                                                                              // passou confirmaMs sem SB: NAO CONFIRMADO
+    assert.match(await e.p.textContent('#msg'), /NÃO CONFIRMADA/); assert.ok(!(await cls(e.p, '56', 1)).includes('on'));
+    assert.match(await e.p.textContent(tile('56', 1)), /NÃO CONF\./);
+    const antesNc = e.plc.estado.posts.length; await e.p.click(tile('56', 1));                                                          // novo toque: relê e RECUSA enquanto cb != sb
+    await e.p.waitForFunction(() => /ainda não confirmou o comando anterior/.test(document.getElementById('msg').textContent), null, { timeout: 4000 });
+    assert.strictEqual(e.plc.estado.posts.length, antesNc, 'nao pode mandar outro comando antes de o estado bater'); e.plc.estado.semFb = false;
+    e.plc.estado.bc56.cb[0] = false; await e.p.waitForFunction(s => { const c = document.querySelector(s).classList; return c.contains('off') && !c.contains('nc'); }, tile('56', 1), { timeout: 5000 });   // cb==sb limpa o nao-confirmado
     const antes = e.plc.estado.posts.length;
     await e.p.click(tile('56', 11)); assert.match(await e.p.textContent('#msg'), /desabilitada/); assert.strictEqual(e.plc.estado.posts.length, antes);
     e.plc.estado.semLeitura = true; await espera(e.p, '400', 1, 'unk', 9000);

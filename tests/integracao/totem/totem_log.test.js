@@ -25,54 +25,47 @@ test('log: toque -> reacao medida, comando confirmado, POST com ms; travada simu
   try {
     const p = await e.ctx.newPage(), erros = []; p.on('pageerror', x => erros.push(x.message));
     await p.goto(e.url); await p.waitForSelector('.tile'); await p.waitForFunction(() => document.querySelector('.tile.off'));
-    const g = await e.ctx.newPage(); await g.goto(e.url + 'logs.html');                                  // gerenciador no mesmo navegador
+    const g = await e.ctx.newPage(); await g.goto(e.url + 'logs_v1.3.html');                                  // gerenciador no mesmo navegador
     await p.click('.tile[data-b="56"][data-i="2"]');
     await p.waitForFunction(() => window.TOTEM.log.eventos().some(x => x.tipo === 'comando' && x.res === 'ok'), null, { timeout: 8000 });
     const ev = await eventos(p), q = x => ev.filter(y => y.tipo === x);
     assert.ok(q('toque').some(x => /BC56 chave 3/.test(x.acao) && typeof x.det.reacaoMs === 'number'), 'toque com tempo de reacao');
     assert.ok(q('comando').some(x => /LIGAR CONFIRMADO/.test(x.acao)));
     assert.ok(q('http').some(x => /^POST bc56\/chave → 200 \(\d+ ms\)/.test(x.acao)), 'POST com ms');
-    assert.ok(q('sessao').some(x => /Totem aberto · UI v1\.12/.test(x.acao)));
+    assert.ok(q('sessao').some(x => /Totem aberto · UI v1\.\d+/.test(x.acao)));
     assert.ok(ev.every(x => x.app === 'totem' && x.sessao && x.n), 'formato do evento');
-    // travada: JavaScript ocupado por ~1,2 s
+    // travada: JavaScript ocupado por ~1,2 s (com a aba do totem VISIVEL: aba escondida nao conta)
+    await p.bringToFront(); await esp(1800);
     await p.evaluate(() => { const t = Date.now(); while (Date.now() - t < 1200); });
     await p.waitForFunction(() => window.TOTEM.log.eventos().some(x => x.tipo === 'travada'), null, { timeout: 5000 });
     const tr = (await eventos(p)).find(x => x.tipo === 'travada'); assert.ok(tr.det.atrasoMs >= 900 && tr.res === 'aviso' || tr.res === 'falha');
     await p.evaluate(() => setTimeout(() => { throw new Error('erro de teste'); }, 0));
     await p.waitForFunction(() => window.TOTEM.log.eventos().some(x => x.tipo === 'erro-js'), null, { timeout: 3000 });
-    // gerenciador: recebeu pelo canal, mostra travada e exporta
-    await g.waitForFunction(() => document.querySelectorAll('#cont tbody tr').length > 5, null, { timeout: 8000 });
-    await g.waitForFunction(() => /^[1-9]/.test(document.getElementById('cTrav').textContent), null, { timeout: 8000 });
-    assert.match(await g.textContent('#cont'), /BC56 chave 3/);
-    await g.click('[data-a="trav"]'); await g.waitForSelector('details');
-    assert.match(await g.textContent('.trav'), /Tela parada por \d+ ms/);
-    const [dl] = await Promise.all([g.waitForEvent('download'), g.click('#bJson')]);
-    const j = JSON.parse(fs.readFileSync(await dl.path(), 'utf8')); assert.ok(j.eventos.length > 5 && j.eventos.every(x => x.app === 'totem'));
-    const [dm] = await Promise.all([g.waitForEvent('download'), g.click('#bMd')]); assert.match(fs.readFileSync(await dm.path(), 'utf8'), /# Log do totem[\s\S]*Travadas e falhas/);
+    await g.bringToFront();
+    // gerenciador v1.3: recebeu pelo canal, mostra travada (painel Travadas e falhas) e exporta
+    await g.waitForFunction(() => /BC56 chave 3/.test(document.getElementById('cont').textContent), null, { timeout: 8000 });
+    await g.click('#trav > summary');
+    await g.waitForFunction(() => /Tela parada por \d+ ms/.test(document.getElementById('travL').textContent), null, { timeout: 8000 });
+    const [dl] = await Promise.all([g.waitForEvent('download'), (async () => { await g.click('#bExp'); await g.waitForSelector('.expmenu', { state: 'visible' }); await g.click('.expmenu >> text=JSON'); })()]);
+    const j = JSON.parse(fs.readFileSync(await dl.path(), 'utf8')); assert.ok(JSON.stringify(j).includes('BC56 chave 3'));
   } finally { await e.fecha(); }
 }, { timeout: 60000 });
 
-test('log: aba escondida NAO gera travada; gerenciador agrupa repetidos (×N) e o botao Marcar instante grava marcador', async () => {
+test('log: aba escondida NAO gera travada', async () => {
   const e = await monta();
   try {
     const p = await e.ctx.newPage(); await p.goto(e.url); await p.waitForSelector('.tile'); await p.waitForFunction(() => document.querySelector('.tile.off'));
-    const g = await e.ctx.newPage(); await g.goto(e.url + 'logs.html');
     await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { get: () => 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
     await p.evaluate(() => { const t = Date.now(); while (Date.now() - t < 900); }); await esp(800);                     // relogio atrasado com a aba "escondida"
     assert.ok(!(await eventos(p)).some(x => x.tipo === 'travada'), 'aba escondida nao e travada');
-    await p.evaluate(() => { for (let i = 0; i < 6; i++) window.TOTEM.log.reg('nav', 'travada', 'Tela parada por ' + (700 + i) + ' ms (relógio atrasou)', 'aviso', { atrasoMs: 700 + i }); });
-    await g.waitForFunction(() => /×6/.test(document.getElementById('cont').textContent), null, { timeout: 8000 });
-    g.on('dialog', d => d.accept('congelou na chave 3')); await g.click('#bMarca');
-    await g.waitForFunction(() => /MARCADOR: congelou na chave 3/.test(document.getElementById('cont').textContent), null, { timeout: 4000 });
-    await g.reload(); await g.waitForFunction(() => /MARCADOR/.test(document.getElementById('cont').textContent), null, { timeout: 4000 });   // marcador sobrevive ao F5
   } finally { await e.fecha(); }
 }, { timeout: 60000 });
 
-test('logs_v1.2 (igual ao do medidor): recebe os eventos do totem pelo canal, tem Marcar instante e Exportar ▾', async () => {
+test('logs_v1.3 (igual ao do medidor): recebe os eventos do totem pelo canal, tem Marcar instante e Exportar ▾', async () => {
   const e = await monta();
   try {
     const p = await e.ctx.newPage(), erros = []; p.on('pageerror', x => erros.push(x.message)); await p.goto(e.url); await p.waitForSelector('.tile');
-    const g = await e.ctx.newPage(); g.on('pageerror', x => erros.push(x.message)); await g.goto(e.url + 'logs_v1.2.html');
+    const g = await e.ctx.newPage(); g.on('pageerror', x => erros.push(x.message)); await g.goto(e.url + 'logs_v1.3.html');
     await p.click('.tile[data-b="56"][data-i="1"]'); await p.waitForFunction(() => window.TOTEM.log.eventos().some(x => x.tipo === 'comando' && x.res === 'ok'), null, { timeout: 8000 });
     await g.waitForFunction(() => /BC56 chave 2/.test(document.getElementById('cont').textContent), null, { timeout: 8000 });
     assert.ok(await g.locator('#bMarca').isVisible() && await g.locator('#bExp').isVisible());

@@ -1,5 +1,5 @@
 {
-  "versao": "1.12",
+  "versao": "1.13",
   "bancos": [
     "bancos/bc56.json",
     "bancos/bc400.json"
@@ -12,7 +12,8 @@
     "tensaoPiscaMaxMs": 8000,
     "semLeituraMs": 5000,
     "mensagemMs": 6000,
-    "atrasoSimMs": 600
+    "atrasoSimMs": 600,
+    "confirmaMs": 8000
   },
   "regras": {
     "verdeSoComRetorno": true,
