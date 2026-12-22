@@ -9,11 +9,11 @@ const { ENV_TESTE, esperaAte, get, post } = require('../ajudas.js');
 const { emulaPonte } = require('./emula_ponte.js');
 const R = path.join(__dirname, '../../..');
 const FLUXO = path.join(R, 'nodered/flows/bt2/totem-1500-api-v0.4.json');
-const PLC5 = path.join(R, 'plc/bt2/totem_1500_v0.5');
+const PLC5 = path.join(R, 'plc/bt2/totem_1500_v0.5'), PLC6 = path.join(R, 'plc/bt2/totem_1500_v0.6');
 const semComentarios = t => t.split('\n').filter(l => !l.trim().startsWith('//')).join('\n');
 
 test('SCL da ponte: so escreve o COMANDO do principal (CbPrincipal), na borda, com as travas; sem I/O; OB30 liga cada banco ao DB certo', () => {
-  const fb = semComentarios(fs.readFileSync(path.join(PLC5, 'fb951_totemPonte_v0.5.scl'), 'utf8'));
+  const fb = semComentarios(fs.readFileSync(path.join(PLC6, 'fb951_totemPonte_v0.6.scl'), 'utf8'));
   assert.match(fb, /Totem\s*:\s*"udt_TotemBanco"/);
   assert.ok(!/%[IQM]|PEEK|POKE|"db\d+_/i.test(fb), 'sem I/O e sem DB fixo');
   assert.deepStrictEqual([...new Set((fb.match(/#(CbPrincipal|SbPrincipal|HabPrincipal|ColadoPrincipal)\[#i\]\s*:=/g) || []).map(x => x.replace(/\[#i\]\s*:=/, '')))], ['#CbPrincipal'], 'so o CbPrincipal pode ser escrito');
@@ -75,3 +75,17 @@ test('ponte (gemeo JS) + Node-RED real do totem: liga/desliga pelo principal, tr
     assert.deepStrictEqual(h.plc.trace.filter(t => !/^DB(3950|3960),/.test(t.addr)), [], 'o Node-RED do totem escreveu fora dos DBs do totem');
   } finally { p56.para(); p400.para(); await h.para(); }
 }, { timeout: 120000 });
+
+test('v0.6 (REGIONs e comentarios): a LOGICA do fb950 e do fb951 e identica a das versoes anteriores; ASCII puro; cada REGION tem 5+ linhas de comentario', () => {
+  const norm = p => { let t = fs.readFileSync(p, 'utf8'); t = t.slice(t.indexOf('FUNCTION_BLOCK')); return t.split('\n').filter(l => !/^\s*(TITLE|AUTHOR|VERSION)\b|^\s*(END_)?REGION\b/.test(l)).join('\n').replace(/\/\/.*/g, '').replace(/\s+/g, ' ').trim(); };
+  const pares = [['totem_1500_v0.4/fb950_totemEco_v0.4.scl', 'totem_1500_v0.6/fb950_totemEco_v0.6.scl'], ['totem_1500_v0.5/fb951_totemPonte_v0.5.scl', 'totem_1500_v0.6/fb951_totemPonte_v0.6.scl']];
+  for (const [a, b] of pares) {
+    assert.strictEqual(norm(path.join(R, 'plc/bt2', b)), norm(path.join(R, 'plc/bt2', a)), b + ': a logica mudou');
+    const t = fs.readFileSync(path.join(R, 'plc/bt2', b), 'utf8');
+    assert.ok(!/[^\x00-\x7f]/.test(t), b + ': caractere fora do ASCII'); assert.ok(!t.includes('/*'), b + ': /* */ nao e SCL');
+    assert.match(t, /TITLE = fb95[01]_\w+ v0\.6 \(FB95[01]\)\n\{ S7_Optimized_Access := 'FALSE' \}\nAUTHOR : 'Reginaldo Lobo'\nVERSION : 0\.6/);
+    const regs = [...t.matchAll(/REGION "([^"]+)"\n((?:\s*\/\/.*\n)+)/g)]; assert.ok(regs.length >= 2, b + ': REGIONs');
+    for (const m of regs) assert.ok(m[2].trim().split('\n').length >= 5, b + ' / ' + m[1] + ': comentario de secao com menos de 5 linhas');
+    assert.strictEqual((t.match(/REGION "/g) || []).length, (t.match(/END_REGION/g) || []).length);
+  }
+});
