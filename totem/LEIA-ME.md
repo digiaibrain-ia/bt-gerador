@@ -25,14 +25,17 @@ Só liga se: banco ligado, seletora em automático, ET200 com comunicação, sem
 Atenção: o vigia "HTML sumiu" (30 s) do PC BT2 zera o CB se o medidor estiver fechado — mantenha o medidor aberto.
 **Erro `Could not find type "udt_TotemBanco"`:** gere o UDT sozinho primeiro. **Monitorar:** os dados ficam no DB do banco (`db3950_TotemBC56`, `db3960_TotemBC400`).
 
-## Log para achar travamento (UI v1.17)
+## Log para achar travamento (UI v1.18)
 A tela do totem agora registra sozinha (só observa, não comanda nada): cada toque (e quanto a tela demorou a reagir), cada POST ao Node-RED (ms), GET lento/falho, travadas do navegador, erros, e se a sessão anterior não fechou.
 Para ver: abra **outra aba do mesmo Edge** em `http://127.0.0.1:8088/logs_v1.3.html` (aba "Travadas" mostra os 12 eventos de antes de cada parada). Depois do congelamento: **Baixar Markdown** (ou JSON) e mande para mim.
 Se o totem travar de vez, abra de novo o totem e o `logs.html`: o aviso "sessão anterior NÃO fechou" aparece, com o último sinal de vida.
 
-## Comando "não confirmado" (UI v1.17)
+## Comando "não confirmado" (UI v1.18)
 Se o PLC mantém o comando mas o retorno (SB) demora, o Node-RED agora responde **202 pendente** (não erro) e a tela segue lendo por até 8 s (`confirmaMs`). Se o SB não acompanhar, a chave fica com contorno tracejado **NÃO CONF.** e o próximo toque **relê o estado**; se CB ainda ≠ SB, ele **reenvia DESLIGAR** (sentido seguro, e o jeito de rearmar a chave) em vez de travar a chave para sempre. Se o PLC derrubar o comando (trava recusou), continua o 504 "o PLC não manteve o comando".
 Se o SB não desce ao DESLIGAR em chaves específicas, olhe no `db3000_BC56_Chaves` (principal): `cb.ligar[i]`, `sb.ligada[i]` e `sbRet.contatorColado[i]` — a causa está no caminho PLC/banco, não na tela.
+
+## Leitura parada / "chave ligada falsa" (UI v1.18)
+A tela agora repinta todo segundo: se passar `semLeituraMs` (5 s) sem leitura nova do PLC, as chaves ficam tracejadas vermelhas ("?") em vez de mostrar a última imagem. O log registra "SEM LEITURA do PLC há N s" e "leitura do PLC voltou". Ao voltar a aba para a frente, a leitura é refeita na hora. O tempo limite da leitura passou a valer também para o corpo da resposta (antes só até os cabeçalhos).
 
 ## Se algo falhar
 `pm2 logs node-red --lines 20 --nostream` · `pm2 logs totem-bt2 --lines 20 --nostream` · `Test-NetConnection <IP-PLC> -Port 102`. Tela mostra "sem leitura" = Node-RED sem PLC/nó S7/variável.

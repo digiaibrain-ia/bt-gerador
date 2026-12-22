@@ -61,16 +61,18 @@
     if (window.TOTEM.dialogoChaves) window.TOTEM.dialogoChaves.atualiza();
   }
   async function le(b) {
-    if (b.busy) return; b.busy = true;
+    if (b.busy && Date.now() - b.busyDesde < CFG.parametros.timeoutGetMs + 2000) return;      // leitura em andamento (se passar do limite, e considerada presa e recomeca)
+    b.busy = true; b.busyDesde = Date.now();
     const gen = b.gen;                                                 // se a rota mudar durante a leitura, o resultado e descartado
+    let t = null;
     try {
-      const c = new AbortController(), t = setTimeout(() => c.abort(), CFG.parametros.timeoutGetMs);
-      const r = await fetch(base() + b.cfg.rota, { cache: 'no-store', signal: c.signal }); clearTimeout(t);
+      const c = new AbortController(); t = setTimeout(() => c.abort(), CFG.parametros.timeoutGetMs);   // o limite vale ate o CORPO da resposta chegar (antes parava nos cabecalhos)
+      const r = await fetch(base() + b.cfg.rota, { cache: 'no-store', signal: c.signal });
       const j = await r.json().catch(() => null);
       if (gen !== b.gen) return;
       if (r.ok && j && j.ok === true && [j.cb, j.sb, j.hab].every(Array.isArray)) { b.hab = j.hab.slice(); b.d = montaD(b.hab, j.cb.slice(), j.sb.slice()); b.ts = Date.now(); b.erro = ''; } else b.erro = (j && j.erro) || 'erro ' + r.status;
     } catch (x) { if (gen === b.gen) b.erro = 'sem resposta'; }
-    finally { b.busy = false; }
+    finally { clearTimeout(t); b.busy = false; }
     if (gen === b.gen) { if (b.erro !== b.erroMostrado) LG('leitura', 'comunicacao', b.cfg.nome + ': ' + (b.erro ? 'leitura do PLC FALHOU — ' + b.erro : 'leitura do PLC voltou ao normal'), b.erro ? 'falha' : 'ok', { erro: b.erro || null });
       if (b.erro && b.erro !== b.erroMostrado) msg(b.cfg.nome + ': ' + b.erro); b.erroMostrado = b.erro; pinta(b); }
   }
@@ -169,7 +171,12 @@
       if (LOCAL) { b.hab = habLocal(c); b.d = montaD(b.hab, falsos(), falsos()); b.ts = Date.now() + 1e12; }
       else if (PREVIEW) { b.d = demo(c); b.hab = b.d.habilitada; b.ts = Date.now() + 1e12; }
       pinta(b);
-      if (!LOCAL && !PREVIEW) { le(b); timers.push(setInterval(() => le(b), CFG.parametros.pollMs)); }
+      if (!LOCAL && !PREVIEW) {
+        le(b); timers.push(setInterval(() => le(b), CFG.parametros.pollMs));
+        /* VIGIA DA LEITURA: a tela so era repintada quando uma leitura TERMINAVA; se a leitura parasse (rede, Node-RED, aba em segundo plano), ficava a ultima imagem
+           (chave "ligada" falsa) sem aviso. Agora repinta todo segundo: passou semLeituraMs sem leitura nova = chave tracejada vermelha (sem leitura). */
+        timers.push(setInterval(() => { const sem = semLeitura(b); if (sem !== !!b.semLog) { b.semLog = sem; LG('leitura', 'comunicacao', b.cfg.nome + (sem ? ': SEM LEITURA do PLC ha ' + Math.round((Date.now() - b.ts) / 1000) + ' s (tela mostra "sem leitura")' : ': leitura do PLC voltou'), sem ? 'falha' : 'ok', { idadeMs: Date.now() - b.ts }); } pinta(b); }, 1000));
+      }
     });
     marcaRota();
     const selo = $('selo');
@@ -216,6 +223,7 @@
         if (e.pointerType === 'mouse' && e.button !== 0) return;     // mouse: so o botao esquerdo (o direito nao aciona nada)
         const t = e.target.closest('.tile'); if (t) { e.preventDefault(); toque(B[t.dataset.b], +t.dataset.i); }
       });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !LOCAL && !PREVIEW) Object.values(B).forEach(b => le(b)); });   // volta a aba: le ja, sem esperar o relogio
       montaToggle(cfg);
       aplicaRota(inicial);
     },
