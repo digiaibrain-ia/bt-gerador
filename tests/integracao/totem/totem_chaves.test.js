@@ -28,7 +28,7 @@ async function monta(modo, opts) {
 test('rota PLC: CB/SB/hab do PLC aparecem; verde so com o SB; laranja enquanto CB != SB; toque liga e desliga; toque duplo = 1 comando', async () => {
   const e = await monta('plc');
   try {
-    assert.match(await e.p.textContent('#selo'), /PLC 1500 · DB 3950 \/ 3960/);
+    assert.match(await e.p.textContent('#selo'), /^PLC 1500$/);
     await e.p.waitForFunction(() => document.querySelector('.tile.off') && !document.querySelector('.tile.unk'));
     assert.ok((await cls(e.p, '56', 11)).includes('dis') && (await cls(e.p, '56', 12)).includes('dis'));      // hab do PLC = false -> amarela
     assert.strictEqual(await e.p.locator('.bk .sel').first().isVisible(), false);                              // sem bit de seletora/banco: ocultos
@@ -87,7 +87,7 @@ test('rota PLC: janela Chaves habilita/desabilita NO PLC (hab) e a linha so muda
 test('rota LOCAL (padrao): so animacao na tela, selo SIMULACAO, nenhuma chamada de rede; Liga Comando e janela Chaves funcionam na tela', async () => {
   const e = await monta('local');
   try {
-    assert.match(await e.p.textContent('#selo'), /SIMULAÇÃO/); assert.strictEqual(await e.p.locator('.tile.on').count(), 0);
+    assert.match(await e.p.textContent('#selo'), /DEMO · SEM PLC/); assert.strictEqual(await e.p.locator('.tile.on').count(), 0);
     await e.p.click(tile('56', 1)); await espera(e.p, '56', 1, 'pend'); assert.ok(!(await cls(e.p, '56', 1)).includes('on'));
     await espera(e.p, '56', 1, 'on'); assert.ok(!(await cls(e.p, '56', 1)).includes('pend'));
     await e.p.dblclick(tile('400', 7)); await espera(e.p, '400', 7, 'on');
@@ -104,16 +104,16 @@ test('rota LOCAL (padrao): so animacao na tela, selo SIMULACAO, nenhuma chamada 
   } finally { await e.fecha(); }
 });
 
-test('rota dos sinais: troca Simulacao <-> PLC 1500 pela janela Chaves e lembra a escolha', async () => {
+test('rota dos sinais: botao unico: nasce em Demo, menu Demo / PLC 1500 / PLC 1200 (em breve, desabilitado); F5 volta para Demo', async () => {
   const e = await monta('local');
   try {
-    assert.strictEqual(await e.p.locator('#rotaTog button').count(), 2);
-    await e.p.click('#rotaTog button[data-r="plc"]'); assert.match(await e.p.textContent('#selo'), /PLC 1500/);
+    assert.match(await e.p.textContent('#rotaBtn'), /^Demo/); await e.p.click('#rotaBtn'); assert.strictEqual(await e.p.locator('#rotaMenu button').count(), 3); assert.strictEqual(await e.p.locator('#rotaMenu button.soon').isDisabled(), true); assert.match(await e.p.textContent('#rotaMenu .soon'), /PLC 1200[\s\S]*em breve/); await e.p.keyboard.press('Escape');
+    await e.p.click('#rotaBtn'); await e.p.click('#rotaTog [data-r="plc"]'); assert.match(await e.p.textContent('#selo'), /PLC 1500/);
     await e.p.waitForFunction(() => document.querySelector('.tile.off') && !document.querySelector('.tile.unk'));
     assert.ok(e.api.some(x => x.startsWith('GET /api-teste/totem/bc56')));
     await e.p.click(tile('56', 2)); await espera(e.p, '56', 2, 'on'); assert.strictEqual(e.plc.estado.bc56.cb[1], true);
-    await e.p.reload(); await e.p.waitForSelector('.tile'); assert.match(await e.p.textContent('#selo'), /PLC 1500/);
-    await e.p.click('#rotaTog button[data-r="local"]'); assert.match(await e.p.textContent('#selo'), /SIMULAÇÃO/);
+    await e.p.reload(); await e.p.waitForSelector('.tile'); assert.match(await e.p.textContent('#selo'), /DEMO · SEM PLC/); assert.match(await e.p.textContent('#rotaBtn'), /^Demo/);   // nao lembra: sempre nasce em Demo
+    assert.ok(!/DB ?39/.test(await e.p.textContent('body')), 'sem texto de DB na tela');
     assert.strictEqual(await e.p.locator('.tile.on').count(), 0);
     assert.strictEqual(e.plc.estado.bc56.cb[1], true);                                  // a simulacao nao mexe no PLC
   } finally { await e.fecha(); }
@@ -125,9 +125,9 @@ test('arquivo aberto direto (file://): simulacao funciona; rota PLC vira pre-vis
     const p = await b.newPage({ viewport: { width: 1024, height: 768 } }), erros = [], reqs = [];
     p.on('pageerror', e => erros.push(e.message)); p.on('request', r => { if (/^https?:/.test(r.url())) reqs.push(r.url()); });
     await p.goto('file://' + path.join(PUB, 'index.html')); await p.waitForSelector('.tile');
-    assert.match(await p.textContent('#selo'), /SIMULAÇÃO/);
+    assert.match(await p.textContent('#selo'), /DEMO · SEM PLC/);
     await p.click(tile('56', 1)); await espera(p, '56', 1, 'on');
-    await p.click('#rotaTog button[data-r="plc"]');
+    await p.click('#rotaBtn'); await p.click('#rotaTog [data-r="plc"]');
     assert.match(await p.textContent('#selo'), /PRÉ-VISUALIZAÇÃO/); assert.match(await p.textContent('#msg'), /8088/);   // avisa que e preciso abrir pelo servidor
     assert.ok((await p.locator('.tile.on').count()) >= 5 && (await p.locator('.tile.pend').count()) === 1 && (await p.locator('.tile.dis').count()) === 2);
     await p.click(tile('56', 8)); assert.match(await p.textContent('#msg'), /bloqueado/); assert.ok(!(await cls(p, '56', 8)).includes('on'));

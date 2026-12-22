@@ -1,5 +1,5 @@
 {
-  "versao": "1.13",
+  "versao": "1.14",
   "bancos": [
     "bancos/bc56.json",
     "bancos/bc400.json"

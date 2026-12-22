@@ -1,8 +1,8 @@
 /* 05_chaves.js — painel dos bancos (BC56 e BC400, definidos em bancos/bc56.json e bc400.json), estrutura igual a do projeto principal:
    CB (comando) · SB (retorno) · habilitar/desabilitar, por chave, em um DB do PLC 1500 de ensaio (db3950 BC56 · db3960 BC400).
    Tocar na chave escreve o CB; o FB950 do PLC copia o CB para o SB; a tela so mostra VERDE quando o SB (retorno) confirma. (Reginaldo, 17/12/2026.)
-   ROTAS (chave SIMULACAO | PLC na barra do banco; cfg.chaves.rotas):
-     local = so animacao na tela (sem rede, selo "SIMULACAO"): laranja ~0,6 s e depois verde; Liga Comando/Seletora simulados; habilitar so da tela.
+   ROTAS (botao unico na barra do banco: Demo | PLC 1500 | PLC 1200 (so visual); cfg.chaves.rotas):
+     local = so animacao na tela (sem rede, selo "DEMO"): laranja ~0,6 s e depois verde; Liga Comando/Seletora simulados; habilitar so da tela.
      plc   = PLC 1500 de ensaio, pelo Node-RED do totem: GET /api-teste/totem/bcXX (cb, sb, hab) · POST .../chave {indice, ligar} · POST .../habilitar {indice, habilitada}.
              Sem bit de "banco ligado"/"seletora" no DB (bancos/*.json: plc.bancoLigado/seletoraAuto = null) esses dois indicadores ficam ocultos.
    Estados (cores do medidor): verde = SB ligado · cinza = desligado · amarela = desabilitada (hab do PLC) · contorno laranja = CB enviado, SB ainda nao confirmou
@@ -13,7 +13,8 @@
 (function () {
   const SVG = '<svg viewBox="0 0 72 104"><rect class="sw-box" x="8" y="6" width="56" height="92" rx="10"/><g class="lv"><rect class="sw-lv" x="14" y="56" width="44" height="34" rx="7"/><line x1="24" y1="68" x2="48" y2="68" stroke="#fff" stroke-width="3" stroke-linecap="round"/><line x1="24" y1="76" x2="48" y2="76" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g></svg>';
   const N = 13;   // chaves reais por banco (o DB tem 16 bits; 3 sao reserva)
-  const NOMES_ROTA = { local: 'Simulação', plc: 'PLC 1500 de ensaio' };
+  const NOMES_ROTA = { local: 'Demo', plc: 'PLC 1500' };
+  const EM_BREVE = [{ id: 'plc1200', nome: 'PLC 1200' }];   // so visual por enquanto (o totem ficara flexivel depois): aparece no menu, nao seleciona
   let CFG, ROTA = 'local', LOCAL = true, PREVIEW = false, msgT = null, timers = [];
   const B = {};   // id -> {cfg, hab[16], d (estado atual) | null, ts, erro, pend:{idx:t0}, busy, gen}
   const LG = (c, t, a, r, d) => { if (window.TOTEM.log) window.TOTEM.log.reg(c, t, a, r, d); };
@@ -158,7 +159,6 @@
   function aplicaRota(r) {
     timers.forEach(clearInterval); timers = [];
     ROTA = r; LOCAL = r === 'local'; if (window.TOTEM.log) { window.TOTEM.log.contexto({ rota: r }); LG('sistema', 'rota', 'Rota: ' + NOMES_ROTA[r], 'info'); } PREVIEW = !LOCAL && window.TOTEM.semServidor;
-    window.TOTEM.salva('rota', r);
     CFG.bancos.forEach(c => {
       const b = B[c.id]; b.gen += 1; b.d = null; b.ts = 0; b.erro = ''; b.erroMostrado = ''; b.pend = {}; b.nc = {}; b.busy = false;
       if (LOCAL) { b.hab = habLocal(c); b.d = montaD(b.hab, falsos(), falsos()); b.ts = Date.now() + 1e12; }
@@ -166,21 +166,33 @@
       pinta(b);
       if (!LOCAL && !PREVIEW) { le(b); timers.push(setInterval(() => le(b), CFG.parametros.pollMs)); }
     });
-    document.querySelectorAll('#rotaTog button').forEach(x => x.classList.toggle('a', x.dataset.r === r));
+    marcaRota();
     const selo = $('selo');
-    selo.textContent = PREVIEW ? 'PRÉ-VISUALIZAÇÃO' : LOCAL ? 'SIMULAÇÃO · SEM PLC' : 'PLC 1500 · DB ' + CFG.bancos.map(c => c.plc.db).join(' / ');
+    selo.textContent = PREVIEW ? 'PRÉ-VISUALIZAÇÃO' : LOCAL ? 'DEMO · SEM PLC' : NOMES_ROTA[r];
     msg('');
     if (window.TOTEM.dialogoChaves) window.TOTEM.dialogoChaves.atualiza();
   }
-  /* chave "SIMULACAO | PLC" na barra do banco: e a opcao de HABILITAR o PLC (so as rotas liberadas em cfg.chaves.rotas) */
+  /* UM botao na barra do banco, que nasce em "DEMO". Ao clicar abre a lista: Demo · PLC 1500 · PLC 1200 (so visual, "em breve"). */
+  function marcaRota() {
+    const bt = $('rotaBtn'); if (!bt) return;
+    bt.textContent = NOMES_ROTA[ROTA] + ' ▾'; bt.classList.toggle('plc', ROTA !== 'local');
+    document.querySelectorAll('#rotaMenu [data-r]').forEach(x => x.classList.toggle('a', x.dataset.r === ROTA));
+  }
   function montaToggle(cfg) {
-    const box = $('rotaTog'); box.innerHTML = rotasPermitidas(cfg).map(r => '<button type="button" data-r="' + r + '">' + (r === 'local' ? 'SIMULAÇÃO' : 'PLC') + '</button>').join('');
-    box.onclick = e => {
-      const x = e.target.closest('button'); if (!x || x.dataset.r === ROTA) return;
+    const box = $('rotaTog'), itens = rotasPermitidas(cfg);
+    box.innerHTML = '<button type="button" id="rotaBtn" aria-haspopup="menu" aria-expanded="false"></button><div id="rotaMenu" role="menu" hidden>' +
+      itens.map(r => '<button type="button" role="menuitem" data-r="' + r + '">' + NOMES_ROTA[r] + '</button>').join('') +
+      EM_BREVE.map(x => '<button type="button" role="menuitem" class="soon" disabled aria-disabled="true" data-x="' + x.id + '">' + x.nome + ' <small>em breve</small></button>').join('') + '</div>';
+    const menu = $('rotaMenu'), btn = $('rotaBtn'), fecha = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+    btn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); };
+    document.addEventListener('pointerdown', e => { if (!box.contains(e.target)) fecha(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') fecha(); });
+    menu.onclick = e => {
+      const x = e.target.closest('button[data-r]'); if (!x) return; fecha(); if (x.dataset.r === ROTA) return;
       aplicaRota(x.dataset.r);
       if (x.dataset.r !== 'local' && window.TOTEM.semServidor) msg('PLC indisponível aqui: a página foi aberta direto do arquivo. Abra http://127.0.0.1:8088 (servidor do totem).');
     };
-    document.querySelectorAll('#rotaTog button').forEach(x => x.classList.toggle('a', x.dataset.r === ROTA));
+    marcaRota();
   }
   const rotasPermitidas = cfg => (cfg.chaves && Array.isArray(cfg.chaves.rotas) && cfg.chaves.rotas.length ? cfg.chaves.rotas : ['local']).filter(r => NOMES_ROTA[r]);
 
@@ -188,8 +200,8 @@
     bancos: B, semLeitura, N,
     inicia(cfg) {
       CFG = cfg;
-      const perm = rotasPermitidas(cfg), salva = window.TOTEM.le('rota', null), padrao = (cfg.chaves || {}).modo;
-      const inicial = perm.includes(salva) ? salva : perm.includes(padrao) ? padrao : perm[0];
+      const perm = rotasPermitidas(cfg), padrao = (cfg.chaves || {}).modo;
+      const inicial = perm.includes(padrao) ? padrao : perm[0];   // sempre nasce em Demo (cfg.chaves.modo); nao lembra a ultima rota
       const area = $('bancos'); area.innerHTML = '';
       cfg.bancos.forEach(c => { const b = B[c.id] = { cfg: c, hab: habLocal(c), d: null, ts: 0, erro: '', pend: {}, nc: {}, busy: false, gen: 0 }; area.appendChild(monta(b)); });
       area.addEventListener('click', e => { const l = e.target.closest('.lc'); if (l) toqueBanco(B[l.dataset.b]); });

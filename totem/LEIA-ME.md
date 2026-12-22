@@ -1,16 +1,16 @@
 # Totem BT2 (PC touch) — v1.8 — chaves com CB / SB / habilitar no PLC 1500 de ensaio
 
-Tela feita para 1024×768 e fluida (preenche a janela/zoom). Duas rotas dos sinais, pela chave **SIMULAÇÃO | PLC** na barra do banco: **Simulação** (só animação) e **PLC 1500 de ensaio** (DB3950 BC56 · DB3960 BC400). **Para usar o PLC, abra `http://127.0.0.1:8088`** (servidor do totem); abrindo o `index.html` direto do arquivo a chave PLC fica só em pré-visualização. A versão da UI aparece no canto inferior esquerdo.
+Tela feita para 1024×768 e fluida (preenche a janela/zoom). Botão único na barra do banco, que **nasce em Demo** (só animação); ao clicar escolhe **PLC 1500** (DB3950 BC56 · DB3960 BC400) ou PLC 1200 (só visual, em breve). **Para usar o PLC, abra `http://127.0.0.1:8088`** (servidor do totem); abrindo o `index.html` direto do arquivo a chave PLC fica só em pré-visualização. A versão da UI aparece no canto inferior esquerdo.
 Carga de potência sempre DESACOPLADA em teste.
 
 ## Pastas (em `C:\BT2\totem`)
-`servidor\` servidor Node.js da tela · `public\` tela (+ `bancos\bc56.json`, `bc400.json`) · `pm2\` arranque · `nodered\totem-1500-flow.json` fluxo do Node-RED · `plc\` DBs, FB950 e chamadas para o TIA.
+`servidor\` servidor Node.js da tela · `public\` tela (+ `bancos\bc56.json`, `bc400.json`) · `pm2\` arranque · `nodered\totem-1500-flow_v0.4.json` fluxo do Node-RED · `plc\` DBs, FB950 e chamadas para o TIA.
 
 ## Instalar (PowerShell, Node.js e Node-RED já instalados; Node-RED na porta 1881)
 1. Extrair o zip em `C:\BT2` (fica `C:\BT2\totem\servidor\totem-server.js`).
 2. `Copy-Item C:\BT2\totem\totem.env.example C:\BT2\totem\totem.env` e `notepad C:\BT2\totem\totem.env` → troque `<preencher>` de `PLC_TOTEM_IP` pelo IP do PLC 1500. Salve.
 3. Nó S7 no Node-RED: `cd $env:USERPROFILE\.node-red` e `npm install node-red-contrib-s7@3.1.3`.
-4. Fluxo (faz cópia do atual): `Copy-Item $env:USERPROFILE\.node-red\flows.json $env:USERPROFILE\.node-red\flows.bak.json -ErrorAction SilentlyContinue` e `Copy-Item C:\BT2\totem\nodered\totem-1500-flow.json $env:USERPROFILE\.node-red\flows.json`
+4. Fluxo (faz cópia do atual): `Copy-Item $env:USERPROFILE\.node-red\flows.json $env:USERPROFILE\.node-red\flows.bak.json -ErrorAction SilentlyContinue` e `Copy-Item C:\BT2\totem\nodered\totem-1500-flow_v0.4.json $env:USERPROFILE\.node-red\flows.json`
    (ou, no editor `http://127.0.0.1:1881`: Menu › Importar › colar o conteúdo do arquivo).
 5. PM2: `pm2 delete node-red` · `pm2 start C:\BT2\totem\pm2\ecosystem.totem.config.js` · `pm2 save` · `pm2 status` (totem-bt2 e node-red `online`).
 6. Edge: `http://127.0.0.1:8088`. Quiosque: `msedge --kiosk http://127.0.0.1:8088 --edge-kiosk-type=fullscreen`.
@@ -24,12 +24,12 @@ Só liga se: banco ligado, seletora em automático, ET200 com comunicação, sem
 Atenção: o vigia "HTML sumiu" (30 s) do PC BT2 zera o CB se o medidor estiver fechado — mantenha o medidor aberto.
 **Erro `Could not find type "udt_TotemBanco"`:** gere o UDT sozinho primeiro. **Monitorar:** os dados ficam no DB do banco (`db3950_TotemBC56`, `db3960_TotemBC400`).
 
-## Log para achar travamento (UI v1.13)
+## Log para achar travamento (UI v1.14)
 A tela do totem agora registra sozinha (só observa, não comanda nada): cada toque (e quanto a tela demorou a reagir), cada POST ao Node-RED (ms), GET lento/falho, travadas do navegador, erros, e se a sessão anterior não fechou.
 Para ver: abra **outra aba do mesmo Edge** em `http://127.0.0.1:8088/logs_v1.3.html` (aba "Travadas" mostra os 12 eventos de antes de cada parada). Depois do congelamento: **Baixar Markdown** (ou JSON) e mande para mim.
 Se o totem travar de vez, abra de novo o totem e o `logs.html`: o aviso "sessão anterior NÃO fechou" aparece, com o último sinal de vida.
 
-## Comando "não confirmado" (UI v1.13)
+## Comando "não confirmado" (UI v1.14)
 Se o PLC mantém o comando mas o retorno (SB) demora, o Node-RED agora responde **202 pendente** (não erro) e a tela segue lendo por até 8 s (`confirmaMs`). Se o SB não acompanhar, a chave fica com contorno tracejado **NÃO CONF.** e **não aceita novo toque** até a releitura mostrar CB = SB. Se o PLC derrubar o comando (trava recusou), continua o 504 "o PLC não manteve o comando".
 Se o SB não desce ao DESLIGAR em chaves específicas, olhe no `db3000_BC56_Chaves` (principal): `cb.ligar[i]`, `sb.ligada[i]` e `sbRet.contatorColado[i]` — a causa está no caminho PLC/banco, não na tela.
 

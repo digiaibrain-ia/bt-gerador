@@ -83,9 +83,13 @@ button.ind{border:0;font-family:inherit;cursor:pointer;min-height:34px;padding:6
 .bk.sembits .sel,.bk.sembits .lc{display:none}
 
 /* chave de rota (Simulacao / PLC) na barra do banco */
-.rotatog{display:inline-flex;gap:4px;margin-left:auto}
-.rotatog button{border:2px solid #c9cfd9;background:#fff;color:var(--mut);border-radius:9px;padding:7px 12px;font-weight:700;font-size:12px;font-family:inherit;cursor:pointer}
-.rotatog button.a{background:var(--ok);border-color:#1d6d41;color:#fff}
-.rotatog button.a[data-r=local]{background:#5b6b7e;border-color:#3f4d5f}
+.rotatog{position:relative;display:inline-block;margin-left:auto}
+.rotatog #rotaBtn{border:2px solid #3f4d5f;background:#5b6b7e;color:#fff;border-radius:9px;padding:7px 12px;font-weight:700;font-size:12px;line-height:1.2;font-family:inherit;cursor:pointer;min-width:112px}
+.rotatog #rotaBtn.plc{background:var(--ok);border-color:#1d6d41}
+.rotatog #rotaMenu{position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:#fff;border:2px solid #c9cfd9;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px;min-width:190px}
+.rotatog #rotaMenu[hidden]{display:none}
+.rotatog #rotaMenu button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:7px;padding:11px 12px;font:700 14px inherit;font-family:inherit;color:#1c2733;cursor:pointer}
+.rotatog #rotaMenu button.a{background:#e3efe8;color:#1d6d41}
+.rotatog #rotaMenu button.soon{color:#8a94a1;cursor:not-allowed}.rotatog #rotaMenu button small{font-weight:600;font-size:11px;margin-left:6px}
 .rotatog+.selo{margin-left:8px}
 .ver{margin-top:auto;font-size:11px;color:var(--mut);padding:0 4px 2px}
