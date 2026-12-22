@@ -103,7 +103,12 @@
     if (b.hab[i] !== true) return msg('Chave ' + (i + 1) + ' desabilitada (habilite em ⚙ Chaves).');
     if (b.nc[i] !== undefined) {                                        // "nao confirmado": reler o estado ANTES de aceitar novo toque
       await le(b);
-      if (b.nc[i] !== undefined && b.d && b.d.cbLigar[i] !== b.d.ligada[i]) { pinta(b); LG('chaves', 'bloqueio', nome + ': toque ignorado, chave NÃO CONFIRMADA (cb ' + b.d.cbLigar[i] + ', sb ' + b.d.ligada[i] + ')', 'aviso'); return msg('Chave ' + (i + 1) + ': o PLC ainda não confirmou o comando anterior (retorno SB diferente do comando). Aguarde.'); }
+      if (b.nc[i] !== undefined && b.d && b.d.cbLigar[i] !== b.d.ligada[i]) {
+        /* Continua diferente (cb != sb). NAO trava a chave para sempre: o toque reenvia DESLIGAR (a conta abaixo da DESLIGAR sempre que cb ou sb estiver ligado),
+           que e o sentido seguro e a unica forma de rearmar a chave. */
+        LG('chaves', 'comando', nome + ': NÃO CONFIRMADA (cb ' + b.d.cbLigar[i] + ', sb ' + b.d.ligada[i] + '): toque reenvia DESLIGAR (sentido seguro)', 'aviso');
+        msg('Chave ' + (i + 1) + ': sem confirmação do PLC. Reenviando DESLIGAR (estado seguro).');
+      }
       delete b.nc[i];
     }
     const quer = !(b.d.ligada[i] === true || b.d.cbLigar[i] === true);   // desligada -> liga; SB ligado ou CB enviado -> desliga

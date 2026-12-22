@@ -57,9 +57,10 @@ test('rota PLC: FB parado (SB nao vem) nao fica verde e avisa; sem leitura bloqu
     await espera(e.p, '56', 1, 'nc', 8000);                                                                                              // passou confirmaMs sem SB: NAO CONFIRMADO
     assert.match(await e.p.textContent('#msg'), /NÃO CONFIRMADA/); assert.ok(!(await cls(e.p, '56', 1)).includes('on'));
     assert.match(await e.p.textContent(tile('56', 1)), /NÃO CONF\./);
-    const antesNc = e.plc.estado.posts.length; await e.p.click(tile('56', 1));                                                          // novo toque: relê e RECUSA enquanto cb != sb
-    await e.p.waitForFunction(() => /ainda não confirmou o comando anterior/.test(document.getElementById('msg').textContent), null, { timeout: 4000 });
-    assert.strictEqual(e.plc.estado.posts.length, antesNc, 'nao pode mandar outro comando antes de o estado bater'); e.plc.estado.semFb = false;
+    const antesNc = e.plc.estado.posts.length; await e.p.click(tile('56', 1));                                                          // novo toque: relê; se cb != sb, REENVIA DESLIGAR (nao trava a chave para sempre)
+    await new Promise(r => setTimeout(r, 700));
+    const novos = e.plc.estado.posts.slice(antesNc).filter(x => x.rota === 'chave'); assert.ok(novos.length >= 1 && novos[0].corpo.ligar === false && novos[0].corpo.indice === 1, 'deve reenviar DESLIGAR: ' + JSON.stringify(novos));
+    e.plc.estado.semFb = false;
     e.plc.estado.bc56.cb[0] = false; await e.p.waitForFunction(s => { const c = document.querySelector(s).classList; return c.contains('off') && !c.contains('nc'); }, tile('56', 1), { timeout: 5000 });   // cb==sb limpa o nao-confirmado
     const antes = e.plc.estado.posts.length;
     await e.p.click(tile('56', 11)); assert.match(await e.p.textContent('#msg'), /desabilitada/); assert.strictEqual(e.plc.estado.posts.length, antes);
