@@ -31,7 +31,7 @@ function semComentarios(src) {
 }
 
 const PARES = [
-  ['dashboard/modulos-fonte/rodizio_chaves_v0.6.js', 'dashboard/src/js/01_rodizio_chaves.js'],
+  ['dashboard/modulos-fonte/rodizio_chaves_v0.7.js', 'dashboard/src/js/01_rodizio_chaves.js'],
   ['dashboard/modulos-fonte/fbs_virtuais_v0.14.js', 'dashboard/src/js/principal/09_fbs_virtuais_mae.js'],
 ];
 for (const [testado, entregue] of PARES) {
@@ -56,7 +56,7 @@ test('o nucleo do RNC (rnc_core_v1.2.js) esta colado SEM alteracao nos nos do fl
 
 test('os testes de propriedades e de mutacao apontam para os mesmos arquivos (sem versao antiga por engano)', () => {
   const t = {
-    'tests/propriedades/rodizio_chaves.prop.test.js': 'rodizio_chaves_v0.6.js', 'tests/propriedades/fbs_virtuais.prop.test.js': 'fbs_virtuais_v0.14.js',
+    'tests/propriedades/rodizio_chaves.prop.test.js': 'rodizio_chaves_v0.7.js', 'tests/propriedades/fbs_virtuais.prop.test.js': 'fbs_virtuais_v0.14.js',
     'tests/propriedades/perfil_combustivel.prop.test.js': 'fb_perfil_combustivel_v0.1.js', 'tests/propriedades/decodifica_serie_mwm.prop.test.js': 'decodifica_serie_mwm_v0.3.js', 'tests/propriedades/rnc_core_v1.2.prop.test.js': 'rnc_core_v1.2.js',
   };
   for (const [teste, modulo] of Object.entries(t)) assert.ok(ler(teste).includes(modulo), teste + ' deveria usar ' + modulo);

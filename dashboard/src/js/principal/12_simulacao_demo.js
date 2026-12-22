@@ -18,6 +18,8 @@ const fmtKw=x=>Number.isInteger(x)?String(x):pt(x,1);
 const DIS=CH.map(()=>false);
 const CH_CMD=CH.map(()=>false); // v1.9.59: COMANDO por chave (cb.ligar[] do DB150, vindo de GET /api/chaves/56 -> cbLigar). Laranja = comandada; verde = CH_LIG (feedback sb.ligada)
 const CH_PEND_T={};            // v1.10.169: hora em que cada chave entrou em "em envio" (solta o estado preso depois de 12 s)
+const CH_INCERTAS={};            // v1.10.235 (BUG-20261201-RH3K): índice global da chave -> ms até quando o estado FÍSICO é incerto (o comando deu 504 e o PLC ainda pode aplicar depois). A parada de emergência abre essas chaves também.
+const incertaCh=i=>(CH_INCERTAS[i]||0)>Date.now();
 const CH_PEND=new Set();         // v1.9.59: chaves com POST /ligar em andamento — o polling não sobrescreve o estado otimista delas
 let CH_SELPLC=null; // v1.9.58: índice global (em CH) da chave que o PLC tem SELECIONADA/COMANDADA agora (setup.chaveSel do DB150) — null = nenhuma. Diferente de CH_LIG (status/feedback sb.ligada).
 const LINK={banco:{},dse:{ok:false,ts:0},chv:{ok:false,ts:0,http:0,msg:''}, // v1.9.63: estado das comunicações (alimenta bolinhas do card Modo, aviso "sem leitura do PLC" e o bloqueio de comando)

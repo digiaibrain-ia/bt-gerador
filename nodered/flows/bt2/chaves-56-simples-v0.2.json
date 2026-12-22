@@ -1,0 +1,913 @@
+[
+    {
+        "id": "chs56_tab",
+        "type": "tab",
+        "label": "Chaves BC56 SIMPLES v0.2",
+        "disabled": false,
+        "info": "v0.2 (02/12/2026) - fluxo SIMPLES so do acionamento das chaves do BC56 (ver nota). USA AS MESMAS URLs do v3.18: deixe a aba v3.18 DESATIVADA ao usar esta (e vice-versa). Sem capacidade, Patamar, setup, tensao nem logs."
+    },
+    {
+        "id": "chs56_nota",
+        "type": "comment",
+        "z": "chs56_tab",
+        "name": "Chaves BC56 SIMPLES v0.2 — leia o info (ícone i)",
+        "info": "Clique -> s7 out (CbLigar) -> o s7 in de 200 ms CONFIRMA; se ainda nao igual, escreve de novo a cada 400 ms, ate 5 s -> responde 200 (ou 504 com as chaves que faltaram). Sem fila, sem espera de 450 ms. Seguranca (SB some -> CB cai) e do PLC (FB100).",
+        "x": 250,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "chs56_ep",
+        "type": "s7 endpoint",
+        "transport": "iso-on-tcp",
+        "address": "${PLC_IP}",
+        "port": "102",
+        "rack": "0",
+        "slot": "1",
+        "localtsaphi": "01",
+        "localtsaplo": "00",
+        "remotetsaphi": "01",
+        "remotetsaplo": "00",
+        "connmode": "rack-slot",
+        "adapter": "",
+        "busaddr": "2",
+        "cycletime": "200",
+        "timeout": "2000",
+        "name": "PLC de Ensaio (1515)",
+        "vartable": [
+            {
+                "name": "CbLigar1",
+                "addr": "DB3000,X0.0"
+            },
+            {
+                "name": "CbLigar2",
+                "addr": "DB3000,X0.1"
+            },
+            {
+                "name": "CbLigar3",
+                "addr": "DB3000,X0.2"
+            },
+            {
+                "name": "CbLigar4",
+                "addr": "DB3000,X0.3"
+            },
+            {
+                "name": "CbLigar5",
+                "addr": "DB3000,X0.4"
+            },
+            {
+                "name": "CbLigar6",
+                "addr": "DB3000,X0.5"
+            },
+            {
+                "name": "CbLigar7",
+                "addr": "DB3000,X0.6"
+            },
+            {
+                "name": "CbLigar8",
+                "addr": "DB3000,X0.7"
+            },
+            {
+                "name": "CbLigar9",
+                "addr": "DB3000,X1.0"
+            },
+            {
+                "name": "CbLigar10",
+                "addr": "DB3000,X1.1"
+            },
+            {
+                "name": "CbLigar11",
+                "addr": "DB3000,X1.2"
+            },
+            {
+                "name": "CbLigar12",
+                "addr": "DB3000,X1.3"
+            },
+            {
+                "name": "CbLigar13",
+                "addr": "DB3000,X1.4"
+            },
+            {
+                "name": "CbLigar14",
+                "addr": "DB3000,X1.5"
+            },
+            {
+                "name": "CbLigar15",
+                "addr": "DB3000,X1.6"
+            },
+            {
+                "name": "CbLigar16",
+                "addr": "DB3000,X1.7"
+            },
+            {
+                "name": "Ligada1",
+                "addr": "DB3000,X2.0"
+            },
+            {
+                "name": "Ligada2",
+                "addr": "DB3000,X2.1"
+            },
+            {
+                "name": "Ligada3",
+                "addr": "DB3000,X2.2"
+            },
+            {
+                "name": "Ligada4",
+                "addr": "DB3000,X2.3"
+            },
+            {
+                "name": "Ligada5",
+                "addr": "DB3000,X2.4"
+            },
+            {
+                "name": "Ligada6",
+                "addr": "DB3000,X2.5"
+            },
+            {
+                "name": "Ligada7",
+                "addr": "DB3000,X2.6"
+            },
+            {
+                "name": "Ligada8",
+                "addr": "DB3000,X2.7"
+            },
+            {
+                "name": "Ligada9",
+                "addr": "DB3000,X3.0"
+            },
+            {
+                "name": "Ligada10",
+                "addr": "DB3000,X3.1"
+            },
+            {
+                "name": "Ligada11",
+                "addr": "DB3000,X3.2"
+            },
+            {
+                "name": "Ligada12",
+                "addr": "DB3000,X3.3"
+            },
+            {
+                "name": "Ligada13",
+                "addr": "DB3000,X3.4"
+            },
+            {
+                "name": "Ligada14",
+                "addr": "DB3000,X3.5"
+            },
+            {
+                "name": "Ligada15",
+                "addr": "DB3000,X3.6"
+            },
+            {
+                "name": "Ligada16",
+                "addr": "DB3000,X3.7"
+            },
+            {
+                "name": "Habilitada1",
+                "addr": "DB3000,X4.0"
+            },
+            {
+                "name": "Habilitada2",
+                "addr": "DB3000,X4.1"
+            },
+            {
+                "name": "Habilitada3",
+                "addr": "DB3000,X4.2"
+            },
+            {
+                "name": "Habilitada4",
+                "addr": "DB3000,X4.3"
+            },
+            {
+                "name": "Habilitada5",
+                "addr": "DB3000,X4.4"
+            },
+            {
+                "name": "Habilitada6",
+                "addr": "DB3000,X4.5"
+            },
+            {
+                "name": "Habilitada7",
+                "addr": "DB3000,X4.6"
+            },
+            {
+                "name": "Habilitada8",
+                "addr": "DB3000,X4.7"
+            },
+            {
+                "name": "Habilitada9",
+                "addr": "DB3000,X5.0"
+            },
+            {
+                "name": "Habilitada10",
+                "addr": "DB3000,X5.1"
+            },
+            {
+                "name": "Habilitada11",
+                "addr": "DB3000,X5.2"
+            },
+            {
+                "name": "Habilitada12",
+                "addr": "DB3000,X5.3"
+            },
+            {
+                "name": "Habilitada13",
+                "addr": "DB3000,X5.4"
+            },
+            {
+                "name": "Habilitada14",
+                "addr": "DB3000,X5.5"
+            },
+            {
+                "name": "Habilitada15",
+                "addr": "DB3000,X5.6"
+            },
+            {
+                "name": "Habilitada16",
+                "addr": "DB3000,X5.7"
+            },
+            {
+                "name": "ChaveSel",
+                "addr": "DB3000,INT456"
+            },
+            {
+                "name": "LigarBanco",
+                "addr": "DB3000,X460.0"
+            },
+            {
+                "name": "SeletoraAuto",
+                "addr": "DB3000,X462.0"
+            },
+            {
+                "name": "ComEt200Ok",
+                "addr": "DB3000,X462.1"
+            },
+            {
+                "name": "HabResp1",
+                "addr": "DB3000,X464.0"
+            },
+            {
+                "name": "HabResp2",
+                "addr": "DB3000,X464.1"
+            },
+            {
+                "name": "HabResp3",
+                "addr": "DB3000,X464.2"
+            },
+            {
+                "name": "HabResp4",
+                "addr": "DB3000,X464.3"
+            },
+            {
+                "name": "HabResp5",
+                "addr": "DB3000,X464.4"
+            },
+            {
+                "name": "HabResp6",
+                "addr": "DB3000,X464.5"
+            },
+            {
+                "name": "HabResp7",
+                "addr": "DB3000,X464.6"
+            },
+            {
+                "name": "HabResp8",
+                "addr": "DB3000,X464.7"
+            },
+            {
+                "name": "HabResp9",
+                "addr": "DB3000,X465.0"
+            },
+            {
+                "name": "HabResp10",
+                "addr": "DB3000,X465.1"
+            },
+            {
+                "name": "HabResp11",
+                "addr": "DB3000,X465.2"
+            },
+            {
+                "name": "HabResp12",
+                "addr": "DB3000,X465.3"
+            },
+            {
+                "name": "HabResp13",
+                "addr": "DB3000,X465.4"
+            },
+            {
+                "name": "HabResp14",
+                "addr": "DB3000,X465.5"
+            },
+            {
+                "name": "HabResp15",
+                "addr": "DB3000,X465.6"
+            },
+            {
+                "name": "HabResp16",
+                "addr": "DB3000,X465.7"
+            },
+            {
+                "name": "FalhaRet1",
+                "addr": "DB3000,X466.0"
+            },
+            {
+                "name": "FalhaRet2",
+                "addr": "DB3000,X466.1"
+            },
+            {
+                "name": "FalhaRet3",
+                "addr": "DB3000,X466.2"
+            },
+            {
+                "name": "FalhaRet4",
+                "addr": "DB3000,X466.3"
+            },
+            {
+                "name": "FalhaRet5",
+                "addr": "DB3000,X466.4"
+            },
+            {
+                "name": "FalhaRet6",
+                "addr": "DB3000,X466.5"
+            },
+            {
+                "name": "FalhaRet7",
+                "addr": "DB3000,X466.6"
+            },
+            {
+                "name": "FalhaRet8",
+                "addr": "DB3000,X466.7"
+            },
+            {
+                "name": "FalhaRet9",
+                "addr": "DB3000,X467.0"
+            },
+            {
+                "name": "FalhaRet10",
+                "addr": "DB3000,X467.1"
+            },
+            {
+                "name": "FalhaRet11",
+                "addr": "DB3000,X467.2"
+            },
+            {
+                "name": "FalhaRet12",
+                "addr": "DB3000,X467.3"
+            },
+            {
+                "name": "FalhaRet13",
+                "addr": "DB3000,X467.4"
+            },
+            {
+                "name": "FalhaRet14",
+                "addr": "DB3000,X467.5"
+            },
+            {
+                "name": "FalhaRet15",
+                "addr": "DB3000,X467.6"
+            },
+            {
+                "name": "FalhaRet16",
+                "addr": "DB3000,X467.7"
+            },
+            {
+                "name": "ContColado1",
+                "addr": "DB3000,X468.0"
+            },
+            {
+                "name": "ContColado2",
+                "addr": "DB3000,X468.1"
+            },
+            {
+                "name": "ContColado3",
+                "addr": "DB3000,X468.2"
+            },
+            {
+                "name": "ContColado4",
+                "addr": "DB3000,X468.3"
+            },
+            {
+                "name": "ContColado5",
+                "addr": "DB3000,X468.4"
+            },
+            {
+                "name": "ContColado6",
+                "addr": "DB3000,X468.5"
+            },
+            {
+                "name": "ContColado7",
+                "addr": "DB3000,X468.6"
+            },
+            {
+                "name": "ContColado8",
+                "addr": "DB3000,X468.7"
+            },
+            {
+                "name": "ContColado9",
+                "addr": "DB3000,X469.0"
+            },
+            {
+                "name": "ContColado10",
+                "addr": "DB3000,X469.1"
+            },
+            {
+                "name": "ContColado11",
+                "addr": "DB3000,X469.2"
+            },
+            {
+                "name": "ContColado12",
+                "addr": "DB3000,X469.3"
+            },
+            {
+                "name": "ContColado13",
+                "addr": "DB3000,X469.4"
+            },
+            {
+                "name": "ContColado14",
+                "addr": "DB3000,X469.5"
+            },
+            {
+                "name": "ContColado15",
+                "addr": "DB3000,X469.6"
+            },
+            {
+                "name": "ContColado16",
+                "addr": "DB3000,X469.7"
+            },
+            {
+                "name": "RespEcoOk",
+                "addr": "DB3000,X470.0"
+            }
+        ],
+        "info": "Conexao S7 com o PLC de Ensaio (1515). Endereco = variavel PLC_IP (rack 0, slot 1). So le/escreve o DB3000 do BC56 (CbLigar, leituras). Ao importar, confira o IP do endpoint."
+    },
+    {
+        "id": "chs56_get",
+        "type": "http in",
+        "z": "chs56_tab",
+        "name": "GET /api/chaves/56",
+        "url": "/api/chaves/56",
+        "method": "get",
+        "upload": false,
+        "wires": [
+            [
+                "chs56_fget"
+            ]
+        ],
+        "x": 190,
+        "y": 120,
+        "info": "Estado das chaves lido do cache da leitura ciclica do PLC (503 se a leitura tem mais de 2,5 s)."
+    },
+    {
+        "id": "chs56_fget",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "monta o estado (cache)",
+        "func": "\nconst live = flow.get('chs_live'), ts = flow.get('chs_ts') || 0, idade = ts ? Date.now() - ts : null;\nmsg.headers = { 'Content-Type': 'application/json' };\nif (!live || idade === null || idade > 2500) { msg.statusCode = 503; msg.payload = { ok: false, erro: 'PLC sem leitura recente', idadeMs: idade }; return msg; }\nconst a16 = p => { const a = []; for (let i = 1; i <= 16; i++) a.push(live[p + i] === true); return a; };\nmsg.statusCode = 200;\nmsg.payload = { flow: 'chaves-simples-v0.2', banco: '56', habilitada: a16('Habilitada'), ligada: a16('Ligada'), cbLigar: a16('CbLigar'), habResp: a16('HabResp'), falhaRetorno: a16('FalhaRet'), contatorColado: a16('ContColado'),\n  chaveSel: live.ChaveSel || 0, respEcoOk: live.RespEcoOk === true, bancoLigado: live.LigarBanco === true, comEt200Ok: live.ComEt200Ok === true, seletora: live.ComEt200Ok === true ? (live.SeletoraAuto === true ? 'auto' : 'manual') : null, idadeMs: idade, lidoEm: new Date().toISOString() };\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 120,
+        "wires": [
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Responde do cache do s7 in: habilitada, ligada (SB), cbLigar (CB), habResp, falhaRetorno, contatorColado, bancoLigado, comEt200Ok, seletora."
+    },
+    {
+        "id": "chs56_lig",
+        "type": "http in",
+        "z": "chs56_tab",
+        "name": "POST /api/chaves/56/ligar",
+        "url": "/api/chaves/56/ligar",
+        "method": "post",
+        "upload": false,
+        "wires": [
+            [
+                "chs56_d3a"
+            ]
+        ],
+        "x": 190,
+        "y": 220,
+        "info": "Corpo {indice 1..16, ligar true/false}."
+    },
+    {
+        "id": "chs56_d3a",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "so da propria tela (D3)",
+        "func": "// \"Nunca confie no cliente\": POST so da propria tela (Origin/Referer = mesmo host ou BT2_ORIGENS_OK) e em JSON.\nconst h = (msg.req && msg.req.headers) || {}, host = String(h.host || '').toLowerCase();\nconst extras = String(env.get('BT2_ORIGENS_OK') || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);\nconst hostDe = u => { try { return new URL(String(u)).host.toLowerCase(); } catch (e) { return null; } };\nconst origemDe = u => { try { return new URL(String(u)).origin.toLowerCase(); } catch (e) { return null; } };\nlet motivo = null;\nif (h.origin !== undefined) { const o = String(h.origin).toLowerCase(); if (!((host && hostDe(o) === host) || extras.includes(o))) motivo = 'origem_nao_permitida'; }\nelse if (h.referer !== undefined) { const r = origemDe(h.referer); if (!((host && hostDe(h.referer) === host) || (r && extras.includes(r)))) motivo = 'origem_nao_permitida'; }\nelse motivo = 'sem_origem';\nif (!motivo && !/^application\\/json\\s*(;|$)/i.test(String(h['content-type'] || ''))) motivo = 'content_type_invalido';\nif (motivo) { msg.statusCode = 403; msg.payload = { ok: false, codigo: 'D3_' + motivo, erro: 'pedido recusado: so da propria tela, em JSON (' + motivo + ')' }; return [null, msg]; }\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 220,
+        "wires": [
+            [
+                "chs56_fligar"
+            ],
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Recusa 403 pedido que nao veio da propria tela em JSON."
+    },
+    {
+        "id": "chs56_fligar",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "ligar / desligar uma chave",
+        "func": "const b = msg.payload || {}, i = Number(b.indice);\nif (!Number.isInteger(i) || i < 1 || i > 16 || typeof b.ligar !== 'boolean') { msg.statusCode = 400; msg.payload = { ok: false, erro: 'indice 1..16 e ligar true/false' }; return [null, msg]; }\nconst lista = [['CbLigar' + i, b.ligar]];\n// pede(lista de [variavel, alvo]): marca o desejado, escreve agora e segura a resposta ate o PLC mostrar (concilia) ou 5 s.\nconst live = flow.get('chs_live'), ts = flow.get('chs_ts') || 0;\nif (!live || Date.now() - ts > 2500) { msg.statusCode = 503; msg.payload = { ok: false, erro: 'PLC sem leitura recente' }; return [null, msg]; }\nconst agora = Date.now(), d = flow.get('chs_desej') || {}, pend = flow.get('chs_pend') || [], escreve = [], alvo = {};\nfor (const [i, v] of lista) alvo[i] = v;\nconst faltam = Object.keys(alvo).filter(v => live[v] !== alvo[v]);\nif (!faltam.length) { msg.statusCode = 200; msg.payload = { ok: true, reescritas: 0, ms: 0, ja: true }; return [null, msg]; }\nconst p = { msg, alvo, t0: agora, reesc: 0 };\nfor (const v of faltam) { d[v] = { alvo: alvo[v], t0: agora, ult: agora, p }; escreve.push({ variable: v, payload: alvo[v] }); }\npend.push(p); flow.set('chs_desej', d); flow.set('chs_pend', pend);\nreturn [escreve, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 700,
+        "y": 220,
+        "wires": [
+            [
+                "chs56_s7w"
+            ],
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Valida, marca o valor desejado e escreve CbLigar agora. A resposta fica retida ate o PLC mostrar o valor (200) ou 5 s (504)."
+    },
+    {
+        "id": "chs56_lote",
+        "type": "http in",
+        "z": "chs56_tab",
+        "name": "POST /api/chaves/56/lote",
+        "url": "/api/chaves/56/lote",
+        "method": "post",
+        "upload": false,
+        "wires": [
+            [
+                "chs56_d3b"
+            ]
+        ],
+        "x": 190,
+        "y": 320,
+        "info": "Corpo {ligar:[..], desligar:[..]}."
+    },
+    {
+        "id": "chs56_d3b",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "so da propria tela (D3)",
+        "func": "// \"Nunca confie no cliente\": POST so da propria tela (Origin/Referer = mesmo host ou BT2_ORIGENS_OK) e em JSON.\nconst h = (msg.req && msg.req.headers) || {}, host = String(h.host || '').toLowerCase();\nconst extras = String(env.get('BT2_ORIGENS_OK') || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);\nconst hostDe = u => { try { return new URL(String(u)).host.toLowerCase(); } catch (e) { return null; } };\nconst origemDe = u => { try { return new URL(String(u)).origin.toLowerCase(); } catch (e) { return null; } };\nlet motivo = null;\nif (h.origin !== undefined) { const o = String(h.origin).toLowerCase(); if (!((host && hostDe(o) === host) || extras.includes(o))) motivo = 'origem_nao_permitida'; }\nelse if (h.referer !== undefined) { const r = origemDe(h.referer); if (!((host && hostDe(h.referer) === host) || (r && extras.includes(r)))) motivo = 'origem_nao_permitida'; }\nelse motivo = 'sem_origem';\nif (!motivo && !/^application\\/json\\s*(;|$)/i.test(String(h['content-type'] || ''))) motivo = 'content_type_invalido';\nif (motivo) { msg.statusCode = 403; msg.payload = { ok: false, codigo: 'D3_' + motivo, erro: 'pedido recusado: so da propria tela, em JSON (' + motivo + ')' }; return [null, msg]; }\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 320,
+        "wires": [
+            [
+                "chs56_flote"
+            ],
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Igual a rota ligar."
+    },
+    {
+        "id": "chs56_flote",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "lote: varias chaves",
+        "func": "const b = msg.payload || {}, ok = a => Array.isArray(a) && a.every(i => Number.isInteger(i) && i >= 1 && i <= 16);\nconst lig = b.ligar === undefined ? [] : b.ligar, des = b.desligar === undefined ? [] : b.desligar;\nif (!ok(lig) || !ok(des) || !(lig.length + des.length) || lig.some(i => des.includes(i))) { msg.statusCode = 400; msg.payload = { ok: false, erro: 'lote: ligar/desligar com indices 1..16, sem repetir' }; return [null, msg]; }\nconst lista = des.map(i => ['CbLigar' + i, false]).concat(lig.map(i => ['CbLigar' + i, true]));\n// pede(lista de [variavel, alvo]): marca o desejado, escreve agora e segura a resposta ate o PLC mostrar (concilia) ou 5 s.\nconst live = flow.get('chs_live'), ts = flow.get('chs_ts') || 0;\nif (!live || Date.now() - ts > 2500) { msg.statusCode = 503; msg.payload = { ok: false, erro: 'PLC sem leitura recente' }; return [null, msg]; }\nconst agora = Date.now(), d = flow.get('chs_desej') || {}, pend = flow.get('chs_pend') || [], escreve = [], alvo = {};\nfor (const [i, v] of lista) alvo[i] = v;\nconst faltam = Object.keys(alvo).filter(v => live[v] !== alvo[v]);\nif (!faltam.length) { msg.statusCode = 200; msg.payload = { ok: true, reescritas: 0, ms: 0, ja: true }; return [null, msg]; }\nconst p = { msg, alvo, t0: agora, reesc: 0 };\nfor (const v of faltam) { d[v] = { alvo: alvo[v], t0: agora, ult: agora, p }; escreve.push({ variable: v, payload: alvo[v] }); }\npend.push(p); flow.set('chs_desej', d); flow.set('chs_pend', pend);\nreturn [escreve, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 700,
+        "y": 320,
+        "wires": [
+            [
+                "chs56_s7w"
+            ],
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Mesmo mecanismo da rota ligar para varias chaves; UM bit por pedido S7 (o pedido unico com varios bits foi recusado pelo PLC real: 0x8104). Uma resposta so, quando todas confirmam."
+    },
+    {
+        "id": "chs56_bco",
+        "type": "http in",
+        "z": "chs56_tab",
+        "name": "POST /api/chaves/56/banco",
+        "url": "/api/chaves/56/banco",
+        "method": "post",
+        "upload": false,
+        "wires": [
+            [
+                "chs56_d3c"
+            ]
+        ],
+        "x": 190,
+        "y": 420,
+        "info": "Corpo {ligar true/false}: Ligar/Desligar banco."
+    },
+    {
+        "id": "chs56_d3c",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "so da propria tela (D3)",
+        "func": "// \"Nunca confie no cliente\": POST so da propria tela (Origin/Referer = mesmo host ou BT2_ORIGENS_OK) e em JSON.\nconst h = (msg.req && msg.req.headers) || {}, host = String(h.host || '').toLowerCase();\nconst extras = String(env.get('BT2_ORIGENS_OK') || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);\nconst hostDe = u => { try { return new URL(String(u)).host.toLowerCase(); } catch (e) { return null; } };\nconst origemDe = u => { try { return new URL(String(u)).origin.toLowerCase(); } catch (e) { return null; } };\nlet motivo = null;\nif (h.origin !== undefined) { const o = String(h.origin).toLowerCase(); if (!((host && hostDe(o) === host) || extras.includes(o))) motivo = 'origem_nao_permitida'; }\nelse if (h.referer !== undefined) { const r = origemDe(h.referer); if (!((host && hostDe(h.referer) === host) || (r && extras.includes(r)))) motivo = 'origem_nao_permitida'; }\nelse motivo = 'sem_origem';\nif (!motivo && !/^application\\/json\\s*(;|$)/i.test(String(h['content-type'] || ''))) motivo = 'content_type_invalido';\nif (motivo) { msg.statusCode = 403; msg.payload = { ok: false, codigo: 'D3_' + motivo, erro: 'pedido recusado: so da propria tela, em JSON (' + motivo + ')' }; return [null, msg]; }\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 420,
+        "wires": [
+            [
+                "chs56_fbco"
+            ],
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Igual a rota ligar."
+    },
+    {
+        "id": "chs56_fbco",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "ligar / desligar o banco",
+        "func": "\n// Ligar / Desligar o banco -> LigarBanco (DB3000,X460.0). Desligar e SEMPRE permitido (seguranca). Ligar exige comunicacao 1515-ET200 viva e seletora em Auto (o FB101 aplica a mesma regra no PLC).\nconst b = msg.payload || {}, live0 = flow.get('chs_live');\nconst falha = (t, c) => { msg.statusCode = c || 400; msg.payload = { ok: false, erro: t }; return [null, msg]; };\nif (typeof b.ligar !== 'boolean') return falha('ligar deve ser true/false');\nif (b.ligar) {\n  if (!live0) return falha('aguardando a 1a leitura do PLC - tente de novo em instantes', 503);\n  if (live0.ComEt200Ok !== true) return falha('sem comunicacao 1515-ET200 (FB101 ComOk = FALSE) - banco nao pode ligar', 409);\n  if (live0.SeletoraAuto !== true) return falha('seletora do banco BC56 em Manual (local) - gire para Auto (remoto)', 409);\n}\nconst lista = [['LigarBanco', b.ligar]];\n// pede(lista de [variavel, alvo]): marca o desejado, escreve agora e segura a resposta ate o PLC mostrar (concilia) ou 5 s.\nconst live = flow.get('chs_live'), ts = flow.get('chs_ts') || 0;\nif (!live || Date.now() - ts > 2500) { msg.statusCode = 503; msg.payload = { ok: false, erro: 'PLC sem leitura recente' }; return [null, msg]; }\nconst agora = Date.now(), d = flow.get('chs_desej') || {}, pend = flow.get('chs_pend') || [], escreve = [], alvo = {};\nfor (const [i, v] of lista) alvo[i] = v;\nconst faltam = Object.keys(alvo).filter(v => live[v] !== alvo[v]);\nif (!faltam.length) { msg.statusCode = 200; msg.payload = { ok: true, reescritas: 0, ms: 0, ja: true }; return [null, msg]; }\nconst p = { msg, alvo, t0: agora, reesc: 0 };\nfor (const v of faltam) { d[v] = { alvo: alvo[v], t0: agora, ult: agora, p }; escreve.push({ variable: v, payload: alvo[v] }); }\npend.push(p); flow.set('chs_desej', d); flow.set('chs_pend', pend);\nreturn [escreve, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 700,
+        "y": 420,
+        "wires": [
+            [
+                "chs56_s7w"
+            ],
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Desligar sempre permitido; ligar so com ComEt200Ok e seletora em Auto. Escreve LigarBanco e segura a resposta ate o PLC mostrar."
+    },
+    {
+        "id": "chs56_hab",
+        "type": "http in",
+        "z": "chs56_tab",
+        "name": "POST /api/chaves/56/habilitar",
+        "url": "/api/chaves/56/habilitar",
+        "method": "post",
+        "upload": false,
+        "wires": [
+            [
+                "chs56_d3d"
+            ]
+        ],
+        "x": 190,
+        "y": 520,
+        "info": "Corpo {indice 1..13, habilitada true/false}."
+    },
+    {
+        "id": "chs56_d3d",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "so da propria tela (D3)",
+        "func": "// \"Nunca confie no cliente\": POST so da propria tela (Origin/Referer = mesmo host ou BT2_ORIGENS_OK) e em JSON.\nconst h = (msg.req && msg.req.headers) || {}, host = String(h.host || '').toLowerCase();\nconst extras = String(env.get('BT2_ORIGENS_OK') || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);\nconst hostDe = u => { try { return new URL(String(u)).host.toLowerCase(); } catch (e) { return null; } };\nconst origemDe = u => { try { return new URL(String(u)).origin.toLowerCase(); } catch (e) { return null; } };\nlet motivo = null;\nif (h.origin !== undefined) { const o = String(h.origin).toLowerCase(); if (!((host && hostDe(o) === host) || extras.includes(o))) motivo = 'origem_nao_permitida'; }\nelse if (h.referer !== undefined) { const r = origemDe(h.referer); if (!((host && hostDe(h.referer) === host) || (r && extras.includes(r)))) motivo = 'origem_nao_permitida'; }\nelse motivo = 'sem_origem';\nif (!motivo && !/^application\\/json\\s*(;|$)/i.test(String(h['content-type'] || ''))) motivo = 'content_type_invalido';\nif (motivo) { msg.statusCode = 403; msg.payload = { ok: false, codigo: 'D3_' + motivo, erro: 'pedido recusado: so da propria tela, em JSON (' + motivo + ')' }; return [null, msg]; }\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 520,
+        "wires": [
+            [
+                "chs56_fhab"
+            ],
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Igual a rota ligar."
+    },
+    {
+        "id": "chs56_fhab",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "habilitar / desabilitar chave",
+        "func": "\n// Habilitar / desabilitar uma chave (permissao de operacao) -> Habilitada<N>. A desabilitada nunca fica comandada (o FB100 zera o CbLigar).\nconst b = msg.payload || {};\nif (!Number.isInteger(b.indice) || b.indice < 1 || b.indice > 13) { msg.statusCode = 400; msg.payload = { ok: false, erro: 'indice deve ser inteiro de 1 a 13' }; return [null, msg]; }\nif (typeof b.habilitada !== 'boolean') { msg.statusCode = 400; msg.payload = { ok: false, erro: 'habilitada deve ser true/false' }; return [null, msg]; }\nconst lista = [['Habilitada' + b.indice, b.habilitada]];\n// pede(lista de [variavel, alvo]): marca o desejado, escreve agora e segura a resposta ate o PLC mostrar (concilia) ou 5 s.\nconst live = flow.get('chs_live'), ts = flow.get('chs_ts') || 0;\nif (!live || Date.now() - ts > 2500) { msg.statusCode = 503; msg.payload = { ok: false, erro: 'PLC sem leitura recente' }; return [null, msg]; }\nconst agora = Date.now(), d = flow.get('chs_desej') || {}, pend = flow.get('chs_pend') || [], escreve = [], alvo = {};\nfor (const [i, v] of lista) alvo[i] = v;\nconst faltam = Object.keys(alvo).filter(v => live[v] !== alvo[v]);\nif (!faltam.length) { msg.statusCode = 200; msg.payload = { ok: true, reescritas: 0, ms: 0, ja: true }; return [null, msg]; }\nconst p = { msg, alvo, t0: agora, reesc: 0 };\nfor (const v of faltam) { d[v] = { alvo: alvo[v], t0: agora, ult: agora, p }; escreve.push({ variable: v, payload: alvo[v] }); }\npend.push(p); flow.set('chs_desej', d); flow.set('chs_pend', pend);\nreturn [escreve, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 700,
+        "y": 520,
+        "wires": [
+            [
+                "chs56_s7w"
+            ],
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Escreve Habilitada<N> e segura a resposta ate o PLC mostrar."
+    },
+    {
+        "id": "chs56_sel",
+        "type": "http in",
+        "z": "chs56_tab",
+        "name": "POST /api/chaves/56/selecionar",
+        "url": "/api/chaves/56/selecionar",
+        "method": "post",
+        "upload": false,
+        "wires": [
+            [
+                "chs56_d3e"
+            ]
+        ],
+        "x": 190,
+        "y": 620,
+        "info": "Corpo {indice 0..13}."
+    },
+    {
+        "id": "chs56_d3e",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "so da propria tela (D3)",
+        "func": "// \"Nunca confie no cliente\": POST so da propria tela (Origin/Referer = mesmo host ou BT2_ORIGENS_OK) e em JSON.\nconst h = (msg.req && msg.req.headers) || {}, host = String(h.host || '').toLowerCase();\nconst extras = String(env.get('BT2_ORIGENS_OK') || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);\nconst hostDe = u => { try { return new URL(String(u)).host.toLowerCase(); } catch (e) { return null; } };\nconst origemDe = u => { try { return new URL(String(u)).origin.toLowerCase(); } catch (e) { return null; } };\nlet motivo = null;\nif (h.origin !== undefined) { const o = String(h.origin).toLowerCase(); if (!((host && hostDe(o) === host) || extras.includes(o))) motivo = 'origem_nao_permitida'; }\nelse if (h.referer !== undefined) { const r = origemDe(h.referer); if (!((host && hostDe(h.referer) === host) || (r && extras.includes(r)))) motivo = 'origem_nao_permitida'; }\nelse motivo = 'sem_origem';\nif (!motivo && !/^application\\/json\\s*(;|$)/i.test(String(h['content-type'] || ''))) motivo = 'content_type_invalido';\nif (motivo) { msg.statusCode = 403; msg.payload = { ok: false, codigo: 'D3_' + motivo, erro: 'pedido recusado: so da propria tela, em JSON (' + motivo + ')' }; return [null, msg]; }\nreturn [msg, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 450,
+        "y": 620,
+        "wires": [
+            [
+                "chs56_fsel"
+            ],
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Igual a rota ligar."
+    },
+    {
+        "id": "chs56_fsel",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "selecionar chave (calibracao)",
+        "func": "\n// Selecionar a chave a calibrar (0 = nenhuma) -> ChaveSel (INT). So com o banco ligado e a chave habilitada.\nconst b = msg.payload || {}, live0 = flow.get('chs_live');\nconst falha = (t, c) => { msg.statusCode = c || 400; msg.payload = { ok: false, erro: t }; return [null, msg]; };\nif (!Number.isInteger(b.indice) || b.indice < 0 || b.indice > 13) return falha('indice deve ser inteiro de 0 a 13 (0 = nenhuma)');\nif (b.indice > 0) {\n  if (!live0) return falha('aguardando a 1a leitura do PLC - tente de novo em instantes', 503);\n  if (live0.LigarBanco !== true) return falha('banco BC56 desligado - acione \"Ligar banco\" antes de calibrar (seletora em Auto)', 409);\n  if (live0['Habilitada' + b.indice] !== true) return falha('chave ' + b.indice + ' esta desabilitada (habilite antes de selecionar)');\n}\nconst lista = [['ChaveSel', b.indice]];\n// pede(lista de [variavel, alvo]): marca o desejado, escreve agora e segura a resposta ate o PLC mostrar (concilia) ou 5 s.\nconst live = flow.get('chs_live'), ts = flow.get('chs_ts') || 0;\nif (!live || Date.now() - ts > 2500) { msg.statusCode = 503; msg.payload = { ok: false, erro: 'PLC sem leitura recente' }; return [null, msg]; }\nconst agora = Date.now(), d = flow.get('chs_desej') || {}, pend = flow.get('chs_pend') || [], escreve = [], alvo = {};\nfor (const [i, v] of lista) alvo[i] = v;\nconst faltam = Object.keys(alvo).filter(v => live[v] !== alvo[v]);\nif (!faltam.length) { msg.statusCode = 200; msg.payload = { ok: true, reescritas: 0, ms: 0, ja: true }; return [null, msg]; }\nconst p = { msg, alvo, t0: agora, reesc: 0 };\nfor (const v of faltam) { d[v] = { alvo: alvo[v], t0: agora, ult: agora, p }; escreve.push({ variable: v, payload: alvo[v] }); }\npend.push(p); flow.set('chs_desej', d); flow.set('chs_pend', pend);\nreturn [escreve, null];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 700,
+        "y": 620,
+        "wires": [
+            [
+                "chs56_s7w"
+            ],
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Escreve ChaveSel (0 = nenhuma). So com banco ligado e chave habilitada."
+    },
+    {
+        "id": "chs56_s7w",
+        "type": "s7 out",
+        "z": "chs56_tab",
+        "endpoint": "chs56_ep",
+        "variable": "",
+        "name": "escreve CbLigar (DB3000)",
+        "wires": [],
+        "x": 1010,
+        "y": 270,
+        "info": "Escreve o bit CbLigarN do DB3000 (msg.variable). Unico no que escreve no PLC."
+    },
+    {
+        "id": "chs56_s7r",
+        "type": "s7 in",
+        "z": "chs56_tab",
+        "endpoint": "chs56_ep",
+        "mode": "all",
+        "variable": "",
+        "diff": false,
+        "name": "le DB3000 (a cada 200 ms)",
+        "wires": [
+            [
+                "chs56_conc"
+            ]
+        ],
+        "x": 200,
+        "y": 720,
+        "info": "Leitura ciclica: alimenta o GET, a animacao do HTML e a conferencia dos pedidos."
+    },
+    {
+        "id": "chs56_conc",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "confere pedidos / reescreve",
+        "func": "\n// A cada leitura do PLC (200 ms): guarda o cache e CONFERE os pedidos. Igual ao pedido -> tira da lista e responde 200.\n// Diferente: escreve de novo a cada 400 ms. Passou de 5 s -> 504 (diz quais chaves faltaram). Depois de confirmado nao reescreve (queda e do PLC).\nconst JAN = 5000, REESC = 400, agora = Date.now(), live = msg.payload || {};\nflow.set('chs_live', live); flow.set('chs_ts', agora);\nconst d = flow.get('chs_desej') || {}, pend = flow.get('chs_pend') || [], escreve = [], resp = [];\nfor (const i of Object.keys(d)) {\n  const x = d[i];\n  if (live[i] === x.alvo) { delete d[i]; continue; }\n  if (agora - x.t0 > JAN) { delete d[i]; continue; }\n  if (agora - x.ult >= REESC) { x.ult = agora; x.p.reesc++; escreve.push({ variable: i, payload: x.alvo }); }\n}\nconst resto = [];\nfor (const p of pend) {\n  const falta = Object.keys(p.alvo).filter(v => live[v] !== p.alvo[v]).map(v => /^CbLigar\\d+$/.test(v) ? Number(v.slice(7)) : v);\n  const m = p.msg, ms = agora - p.t0;\n  if (!falta.length) { m.statusCode = 200; m.payload = { ok: true, reescritas: p.reesc, ms }; resp.push(m); }\n  else if (ms > JAN) { m.statusCode = 504; m.payload = { ok: false, erro: 'o PLC nao mostrou o comando em ' + (JAN / 1000) + ' s', faltam: falta, reescritas: p.reesc, ms }; resp.push(m); }\n  else resto.push(p);\n}\nflow.set('chs_desej', d); flow.set('chs_pend', resto);\nreturn [escreve, resp];\n",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 720,
+        "wires": [
+            [
+                "chs56_s7w"
+            ],
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Cache + conferencia: igual ao pedido -> responde 200; diferente -> reescreve a cada 400 ms; passou de 5 s -> 504 com as chaves que faltaram."
+    },
+    {
+        "id": "chs56_resp",
+        "type": "http response",
+        "z": "chs56_tab",
+        "name": "HTTP response",
+        "statusCode": "",
+        "headers": {
+            "Content-Type": "application/json"
+        },
+        "x": 1010,
+        "y": 150,
+        "wires": [],
+        "info": "Devolve a resposta HTTP."
+    },
+    {
+        "id": "chs56_catch",
+        "type": "catch",
+        "z": "chs56_tab",
+        "name": "erro nao tratado",
+        "scope": null,
+        "uncaught": true,
+        "wires": [
+            [
+                "chs56_f500"
+            ]
+        ],
+        "x": 200,
+        "y": 820,
+        "info": "Qualquer erro vira 500 (estado seguro)."
+    },
+    {
+        "id": "chs56_f500",
+        "type": "function",
+        "z": "chs56_tab",
+        "name": "resposta 500",
+        "func": "msg.statusCode = 500; msg.payload = { ok: false, erro: 'erro interno: ' + String((msg.error && msg.error.message) || 'desconhecido') }; return msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 820,
+        "wires": [
+            [
+                "chs56_resp"
+            ]
+        ],
+        "info": "Resposta de erro."
+    }
+]

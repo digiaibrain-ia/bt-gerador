@@ -1,0 +1,71 @@
+{
+  "versao": "1.18",
+  "bancos": [
+    "bancos/bc56.json",
+    "bancos/bc400.json"
+  ],
+  "parametros": {
+    "pollMs": 1000,
+    "leituraVelhaMs": 2500,
+    "timeoutGetMs": 6000,
+    "timeoutPostMs": 10000,
+    "tensaoPiscaMaxMs": 8000,
+    "semLeituraMs": 5000,
+    "mensagemMs": 6000,
+    "atrasoSimMs": 600,
+    "confirmaMs": 8000
+  },
+  "regras": {
+    "verdeSoComRetorno": true,
+    "bloquearComandoSemLeitura": true,
+    "tensaoNaoAtendidaDesabilita": true
+  },
+  "etapas": [
+    {
+      "alvo": 0,
+      "min": 2,
+      "nome": "aquecimento sem carga"
+    },
+    {
+      "alvo": 30,
+      "min": 1,
+      "nome": "30% da carga"
+    },
+    {
+      "alvo": 50,
+      "min": 1,
+      "nome": "50% da carga"
+    },
+    {
+      "alvo": 100,
+      "min": 5,
+      "nome": "100% da carga"
+    },
+    {
+      "alvo": 107,
+      "min": 2,
+      "nome": "107% da carga"
+    },
+    {
+      "alvo": 0,
+      "min": 1,
+      "nome": "0% final"
+    }
+  ],
+  "tensaoGerador": {
+    "opcoes": [
+      220,
+      380
+    ],
+    "enviaAoPLC": false
+  },
+  "chaves": {
+    "modo": "local",
+    "rotas": [
+      "local",
+      "plc"
+    ],
+    "_info": "local = so animacao (sem rede) · plc = CB/SB/habilitada no DB do PLC 1500 de ensaio (bancos/bcXX.json define o DB), pelo Node-RED do totem. modo = rota ao abrir pela 1a vez."
+  },
+  "data": "21/12/2026"
+}

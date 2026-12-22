@@ -45,3 +45,8 @@ __pycache__/
 tests/mutacao/relatorios/
 tests/mutacao/alvos/
 .stryker-tmp/
+
+# Totem (PC touch): arquivo local com o endereco do PC BT2 e pacotes gerados
+totem/totem.env
+config/*.env
+totem/dist/

@@ -1,0 +1,1 @@
+fb105_diagCb_v0.3.scl e chamadas_diagCb_v0.2.scl: numeracao errada (FB105 ja usado). USE fb107_diagCb_v0.4.scl e chamadas_diagCb_v0.3.scl.

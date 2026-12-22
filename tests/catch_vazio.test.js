@@ -27,7 +27,7 @@ test('nenhum catch vazio sem motivo em dashboard/src/js', () => {
 });
 
 test('os módulos-fonte usados direto pelo build não ganham catch vazio novo (contagem travada)', () => {
-  const esperado = { 'rnc_defeito_v0.4.js': 2, 'dados_ensaio_ns_v0.2.js': 3, 'fb_perfil_combustivel_v0.1.js': 0, 'decodifica_serie_mwm_v0.3.js': 0 };
+  const esperado = { 'dados_ensaio_ns_v0.3.js': 3, 'fb_perfil_combustivel_v0.1.js': 0, 'decodifica_serie_mwm_v0.3.js': 0 };
   for (const [nome, n] of Object.entries(esperado)) {
     const s = fs.readFileSync(path.join(SRC, '..', 'modulos-fonte', nome), 'utf8');
     assert.equal([...s.matchAll(VAZIO)].length, n, nome + ': a contagem de catch vazios mudou');

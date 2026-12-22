@@ -14,7 +14,7 @@ test('cada ferramenta aponta para a maior versao presente na pasta', () => {
 });
 test('medidor e index carregam o nome estavel e o catalogo nao tem IP', () => {
   const med = maior('medidor_gerador_v'), idx = maior('index_v');
-  assert.ok(fs.readFileSync(path.join(F, med), 'utf8').includes('<script src="catalogo_ferramentas.js"></script>'), med + ' nao carrega catalogo_ferramentas.js');
+  assert.ok(!fs.readFileSync(path.join(F, med), 'utf8').includes('<script src="catalogo_ferramentas.js"></script>'), med + ' nao deve mais carregar catalogo_ferramentas.js (autocontido desde a 1.10.247; so o index carrega)');
   assert.ok(fs.readFileSync(path.join(F, idx), 'utf8').includes('catalogo_ferramentas.js') && !/catalogo_ferramentas_v/.test(fs.readFileSync(path.join(F, idx), 'utf8').replace(/catalogo_ferramentas_v0\.[0-9]+\.js — LISTA/g, '')), idx + ' ainda cita catalogo com versao');
   assert.ok(!/\b172\.17\.\d+\.\d+\b/.test(fs.readFileSync(path.join(F, 'catalogo_ferramentas.js'), 'utf8')));
 });

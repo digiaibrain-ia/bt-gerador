@@ -1,0 +1,30 @@
+// ob30_totem_ponte v0.5 (19/12/2026) - OB30 (cíclico 100 ms) com a PONTE do totem para o banco principal, uma chamada por banco. Mesmo formato exportado pelo TIA.
+// SUBSTITUI o ob30_totem_v0.4 (que chamava o fb950_totemEco, eco simulado): o retorno agora e o REAL. Se o OB30 "CyclicInterrupt" ja existe, pode substituir.
+// ATENCAO: isto COMANDA O BANCO DE VERDADE (db3000 -> FB101 -> ET200). Carga de potencia DESACOPLADA em teste. RASCUNHO, nao compilado no TIA.
+ORGANIZATION_BLOCK "CyclicInterrupt"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	"db3956i_totemPonte_BC56"(NumChaves := 13,
+	                          BancoLigado := "db3000_BC56_Chaves".cbBanco.ligar,
+	                          SeletoraAuto := "db3000_BC56_Chaves".sbBanco.seletoraAuto,
+	                          ComOk := "db3000_BC56_Chaves".sbBanco.comEt200Ok,
+	                          ChaveSel := "db3000_BC56_Chaves".setup.chaveSel,
+	                          Totem := "db3950_TotemBC56",
+	                          CbPrincipal := "db3000_BC56_Chaves".cb.ligar,
+	                          SbPrincipal := "db3000_BC56_Chaves".sb.ligada,
+	                          HabPrincipal := "db3000_BC56_Chaves".setup.habilitada,
+	                          ColadoPrincipal := "db3000_BC56_Chaves".sbRet.contatorColado);
+	
+	"db3966i_totemPonte_BC400"(NumChaves := 13,
+	                           BancoLigado := "db3100_BC400_Chaves".cbBanco.ligar,
+	                           SeletoraAuto := "db3100_BC400_Chaves".sbBanco.seletoraAuto,
+	                           ComOk := "db3100_BC400_Chaves".sbBanco.comEt200Ok,
+	                           ChaveSel := "db3100_BC400_Chaves".setup.chaveSel,
+	                           Totem := "db3960_TotemBC400",
+	                           CbPrincipal := "db3100_BC400_Chaves".cb.ligar,
+	                           SbPrincipal := "db3100_BC400_Chaves".sb.ligada,
+	                           HabPrincipal := "db3100_BC400_Chaves".setup.habilitada,
+	                           ColadoPrincipal := "db3100_BC400_Chaves".sbRet.contatorColado);
+END_ORGANIZATION_BLOCK
