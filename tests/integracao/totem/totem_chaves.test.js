@@ -9,7 +9,7 @@ const PUB = path.join(__dirname, '../../../totem/public');
 
 function pubRota(modo) {   // copia da pasta publica com a rota inicial escolhida
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'totem-pub-')); fs.cpSync(PUB, d, { recursive: true });
-  const c = JSON.parse(fs.readFileSync(path.join(d, 'totem.config.json'), 'utf8')); c.chaves.modo = modo; c.parametros.confirmaMs = 1500; fs.writeFileSync(path.join(d, 'totem.config.json'), JSON.stringify(c));
+  const c = JSON.parse(fs.readFileSync(path.join(d, 'totem.config.json'), 'utf8')); c.chaves.modo = modo; c.parametros.confirmaMs = 1500; c.parametros.timeoutGetMs = 1500; c.parametros.semLeituraMs = 2000; fs.writeFileSync(path.join(d, 'totem.config.json'), JSON.stringify(c));
   return d;
 }
 const tile = (b, i) => '.tile[data-b="' + b + '"][data-i="' + (i - 1) + '"]';
@@ -173,3 +173,19 @@ test('mouse: so o botao esquerdo aciona a chave; o direito nao faz nada nem abre
     assert.strictEqual(prevenido, true, 'o menu de contexto do navegador tem que ser bloqueado');
   } finally { await e.fecha(); }
 });
+
+test('leitura PARADA (resposta que nunca chega): a tela nao fica com a ultima imagem; vira "sem leitura" em poucos segundos, registra no log e se corrige sozinha quando a leitura volta', async () => {
+  const e = await monta('plc');
+  try {
+    await e.p.waitForFunction(() => document.querySelector('.tile.off') && !document.querySelector('.tile.unk'));
+    e.plc.estado.bc56.cb[4] = true; e.plc.estado.bc56.sb[4] = true; await espera(e.p, '56', 5, 'on');                         // chave 5 ligada e vista na tela
+    await e.p.route('**/api-teste/totem/bc56', () => { /* nunca responde: leitura presa */ });
+    e.plc.estado.bc56.cb[4] = false; e.plc.estado.bc56.sb[4] = false;                                                          // no PLC ela desligou (Desligar Banco)
+    await espera(e.p, '56', 5, 'unk', 9000);                                                                                   // sem leitura nova, a tela NAO pode continuar dizendo "ligada"
+    assert.match(await e.p.textContent(tile('56', 5)), /\?/);
+    await e.p.waitForFunction(() => window.TOTEM.log.eventos().some(x => /SEM LEITURA do PLC/.test(x.acao)), null, { timeout: 4000 });
+    await e.p.unroute('**/api-teste/totem/bc56');                                                                              // a leitura volta
+    await e.p.waitForFunction(s => { const c = document.querySelector(s).classList; return c.contains('off') && !c.contains('unk'); }, tile('56', 5), { timeout: 12000 });
+    await e.p.waitForFunction(() => window.TOTEM.log.eventos().some(x => /leitura do PLC voltou/.test(x.acao)), null, { timeout: 3000 });
+  } finally { await e.fecha(); }
+}, { timeout: 60000 });
