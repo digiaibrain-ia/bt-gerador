@@ -1,0 +1,74 @@
+FUNCTION_BLOCK "fb950_totemEco"
+TITLE = fb950_totemEco v0.6 (FB950)
+{ S7_Optimized_Access := 'FALSE' }
+AUTHOR : 'Reginaldo Lobo'
+VERSION : 0.6
+////====================================
+//// fb950_totemEco (FB950)
+//// VERSAO    : 0.6 (22/12/2026) - MESMA LOGICA da v0.4; so organizacao (REGIONs) e comentarios no padrao do projeto (modelo: fb101_ComEt200).
+////             A versao fica AQUI porque o nome do bloco no TIA nao leva versao.
+//// O QUE FAZ : ECO SIMULADO do totem. Le o pedido de cada chave (cb.ligar) e devolve o retorno (sb.ligada) depois de AtrasoMs, como se
+////             fosse o contator. Serve so para validar PEDIDO e RESPOSTA entre a tela do totem, o Node-RED e o PLC. NAO comanda carga.
+////             Mesmo comportamento do FB100 do banco principal: chave desabilitada ou de reserva tem o pedido (cb) zerado a cada ciclo.
+//// INSTANCIAS: db3955i_totemEco_BC56 (DB3955) -> Banco = db3950_TotemBC56 ;
+////             db3965i_totemEco_BC400 (DB3965) -> Banco = db3960_TotemBC400.
+//// COMO OPERA : chamar 1x por ciclo no OB30 (ciclico de 100 ms), uma chamada por banco. IN_OUT Banco e o DB do banco inteiro (tipo
+////             udt_TotemBanco): este FB escreve cb (so para zerar), sb e setup.habilitada (so na 1a varredura); o Node-RED/tela escreve cb e habilitada.
+////             Para monitorar, abrir o DB do banco (db3950/db3960). O DB de instancia mostra so o que e do FB (tmr, iniciou, i):
+////             parametro VAR_IN_OUT guarda apenas a referencia ao DB do banco. FB com acesso padrao: a instancia mostra os deslocamentos.
+//// FALHA     : sem falha propria: nao le comunicacao nem entrada fisica. Se o FB parar de ser chamado, o retorno (sb) deixa de acompanhar o
+////             pedido (cb) e a tela mostra comando sem retorno (laranja / NAO CONF.).
+//// v0.4 (18/12/2026): primeira versao (eco com atraso, desabilitada/reserva derruba o pedido).
+//// ATENCAO   : 1) NAO compilado no TIA (sem TIA na sessao de escrita). 2) Desde o OB30 v0.5 o eco NAO e mais chamado: o retorno passou a ser o REAL
+////             pelo fb951_totemPonte. Use o FB950 so para testar o totem sem o banco principal (e nunca chamar os dois no mesmo banco do totem).
+//// Fonte: docs/bt2/touch/TOTEM_1500_CB_SB_v0.4.md
+////=====================================
+   VAR_INPUT
+      NumChaves : Int := 13;   // chaves reais do banco (BC56 = 13, BC400 = 13); as demais sao reserva
+      AtrasoMs : Time := T#300MS;   // atraso do retorno (imita o contator)
+   END_VAR
+
+   VAR_IN_OUT
+      Banco : "udt_TotemBanco";   // db3950_TotemBC56 ou db3960_TotemBC400 - cb: tela/Node-RED escrevem; sb: so este FB; setup: tela/Node-RED (e 1a varredura)
+   END_VAR
+
+   VAR
+      tmr : Array[1..16] of TON_TIME;   // atraso do retorno, um por chave
+      iniciou : Bool;   // TRUE depois da 1a varredura
+      i : Int;   // indice de chave (1..16)
+   END_VAR
+
+BEGIN
+   REGION "1) Primeira varredura: estado inicial do banco do totem"
+      // Executa UMA vez, no primeiro ciclo depois de carregar ou de ir para RUN (iniciou = FALSE).
+      // Habilita as chaves reais (1 ate NumChaves) e deixa as de reserva desabilitadas.
+      // Zera o pedido (cb.ligar) e o retorno (sb.ligada) das 16 chaves: o banco do totem sempre nasce desligado.
+      // Depois disso a habilitacao passa a ser do operador (tela do totem / Node-RED) e este trecho nao roda mais.
+      // Nao ha condicao de bloqueio: o trecho nao depende de comunicacao nem de entrada fisica.
+      IF NOT #iniciou THEN
+         FOR #i := 1 TO 16 DO
+            #Banco.setup.habilitada[#i] := (#i <= #NumChaves);
+            #Banco.cb.ligar[#i]         := FALSE;
+            #Banco.sb.ligada[#i]        := FALSE;
+         END_FOR;
+         #iniciou := TRUE;
+      END_IF;
+   END_REGION
+
+   REGION "2) Por chave: protecao do pedido, atraso e retorno simulado"
+      // Executa a cada ciclo, para as 16 chaves, na ordem 1 a 16.
+      // a) Protecao: chave DESABILITADA ou de RESERVA (indice maior que NumChaves) tem o pedido cb.ligar zerado a cada ciclo,
+      //    igual ao FB100 do banco principal. Assim a tela nao consegue ligar uma chave desabilitada.
+      // b) Atraso: o temporizador tmr[i] conta enquanto o pedido estiver em TRUE; ao desligar o pedido ele zera na hora (desligar e imediato).
+      // c) Retorno: sb.ligada[i] recebe a saida do temporizador, ou seja, o retorno so vira TRUE depois de AtrasoMs com o pedido mantido.
+      // Bloqueia: pedido em chave desabilitada/reserva nunca chega ao retorno (o pedido e derrubado antes do temporizador).
+      // Falha: este FB nao detecta falha de contator; o retorno e simulado e sempre acompanha o pedido.
+      FOR #i := 1 TO 16 DO
+         IF (NOT #Banco.setup.habilitada[#i]) OR (#i > #NumChaves) THEN
+            #Banco.cb.ligar[#i] := FALSE;   // desabilitada/reserva nao liga (derruba o comando)
+         END_IF;
+         #tmr[#i](IN := #Banco.cb.ligar[#i], PT := #AtrasoMs);
+         #Banco.sb.ligada[#i] := #tmr[#i].Q;   // retorno = comando depois do atraso
+      END_FOR;
+   END_REGION
+END_FUNCTION_BLOCK

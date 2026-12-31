@@ -1,0 +1,35 @@
+{
+  "versao": "0.3",
+  "id": "400",
+  "rota": "bc400",
+  "nome": "BC 400 kW",
+  "chavesKw": [
+    5,
+    5,
+    10,
+    10,
+    10,
+    10,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50,
+    50
+  ],
+  "tensoes": [
+    220,
+    380
+  ],
+  "plc": {
+    "db": 3960,
+    "nomeDb": "db3960_TotemBC400",
+    "cb": "X0.0",
+    "sb": "X2.0",
+    "habilitada": "X4.0",
+    "bancoLigado": null,
+    "seletoraAuto": null,
+    "_info": "Mesma estrutura do DB principal (DB3000/3100): cb.ligar[1..16] = comando (X0.0) · sb.ligada[1..16] = retorno (X2.0) · setup.habilitada[1..16] = habilitar/desabilitar (X4.0). Chave n = byte (n-1)/8, bit (n-1)%8. 13 chaves reais, 3 reserva. bancoLigado/seletoraAuto = null: sem bit, ficam so na Simulacao."
+  }
+}

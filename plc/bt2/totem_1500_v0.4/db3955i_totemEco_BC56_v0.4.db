@@ -1,0 +1,13 @@
+DATA_BLOCK "db3955i_totemEco_BC56"
+TITLE = db3955i_totemEco_BC56 v0.4 (DB3955)
+{ S7_Optimized_Access := 'FALSE' }
+AUTHOR : 'Reginaldo Lobo'
+VERSION : 0.4
+NON_RETAIN
+//// DB de INSTANCIA do fb950_totemEco para o banco BC56 (RASCUNHO v0.4, 18/12/2026, nao compilado no TIA). Importe DEPOIS do FB950.
+//// Acesso padrao (igual ao FB950): mostra os deslocamentos. So tem o que e do FB (tmr, iniciou, i); os dados cb/sb/setup estao no DB do banco.
+   "fb950_totemEco"
+
+BEGIN
+
+END_DATA_BLOCK

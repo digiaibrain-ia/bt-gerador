@@ -1,0 +1,531 @@
+[
+    {
+        "id": "dpb_ru_tab",
+        "type": "tab",
+        "label": "Diag perda de bit (real, unica) v0.8",
+        "disabled": false,
+        "info": "v0.8 (03/12/2026) - DIAGNOSTICO da perda de ~7 % do 1o envio de um bit. Roda no PC BT2 (bancada) com o banco sem uso e a carga DESACOPLADA; nao rodar durante ensaio. Importe SO esta aba e apague ao terminar (o `s7 in` le o PLC o tempo todo).\n\nAlvo: DB3000 X0.0..X1.7 (CbLigar1..16 REAIS: o programa do PLC esta ativo; carga DESACOPLADA).\nConexao: escrita e leitura na MESMA conexao S7 (como a producao).\n\nUSO MAIS FACIL: abra no navegador do PC BT2  http://localhost:1880/api/diag/perda-bit/real-unica/pagina  (botao Iniciar, progresso, baixa o arquivo para enviar).\nPor rotas: POST /api/diag/perda-bit/real-unica/iniciar (corpo JSON opcional: n, intervaloMs, jitterMs, janelaMs, padrao um_bit|mesmo_byte|bytes_diferentes, byte, bit, rotulo) -> GET .../status -> GET .../csv?tipo=escritas e ?tipo=leituras -> python3 analisa_perda_bit_v0.8.py.\nRoteiro e leitura dos resultados: docs/bt2/ensaio/diag_perda_bit_roteiro_v0.8.md."
+    },
+    {
+        "id": "dpb_ru_nota",
+        "type": "comment",
+        "z": "dpb_ru_tab",
+        "x": 200,
+        "y": 40,
+        "name": "Diag perda de bit (real, unica) v0.8 - PC BT2, carga DESACOPLADA - leia o info (icone i)",
+        "info": "v0.8 (03/12/2026) - DIAGNOSTICO da perda de ~7 % do 1o envio de um bit. Roda no PC BT2 (bancada) com o banco sem uso e a carga DESACOPLADA; nao rodar durante ensaio. Importe SO esta aba e apague ao terminar (o `s7 in` le o PLC o tempo todo).\n\nAlvo: DB3000 X0.0..X1.7 (CbLigar1..16 REAIS: o programa do PLC esta ativo; carga DESACOPLADA).\nConexao: escrita e leitura na MESMA conexao S7 (como a producao).\n\nUSO MAIS FACIL: abra no navegador do PC BT2  http://localhost:1880/api/diag/perda-bit/real-unica/pagina  (botao Iniciar, progresso, baixa o arquivo para enviar).\nPor rotas: POST /api/diag/perda-bit/real-unica/iniciar (corpo JSON opcional: n, intervaloMs, jitterMs, janelaMs, padrao um_bit|mesmo_byte|bytes_diferentes, byte, bit, rotulo) -> GET .../status -> GET .../csv?tipo=escritas e ?tipo=leituras -> python3 analisa_perda_bit_v0.8.py.\nRoteiro e leitura dos resultados: docs/bt2/ensaio/diag_perda_bit_roteiro_v0.8.md.",
+        "wires": []
+    },
+    {
+        "id": "dpb_ru_ep_w",
+        "type": "s7 endpoint",
+        "name": "PLC de Ensaio (1515) - escrita",
+        "cycletime": "200",
+        "info": "Conexao S7 de ESCRITA do diagnostico. Endereco vem da variavel PLC_IP.",
+        "transport": "iso-on-tcp",
+        "address": "${PLC_IP}",
+        "port": "102",
+        "rack": "0",
+        "slot": "1",
+        "localtsaphi": "01",
+        "localtsaplo": "00",
+        "remotetsaphi": "01",
+        "remotetsaplo": "00",
+        "connmode": "rack-slot",
+        "adapter": "",
+        "busaddr": "2",
+        "timeout": "2000",
+        "vartable": [
+            {
+                "name": "b0_0",
+                "addr": "DB3000,X0.0"
+            },
+            {
+                "name": "b0_1",
+                "addr": "DB3000,X0.1"
+            },
+            {
+                "name": "b0_2",
+                "addr": "DB3000,X0.2"
+            },
+            {
+                "name": "b0_3",
+                "addr": "DB3000,X0.3"
+            },
+            {
+                "name": "b0_4",
+                "addr": "DB3000,X0.4"
+            },
+            {
+                "name": "b0_5",
+                "addr": "DB3000,X0.5"
+            },
+            {
+                "name": "b0_6",
+                "addr": "DB3000,X0.6"
+            },
+            {
+                "name": "b0_7",
+                "addr": "DB3000,X0.7"
+            },
+            {
+                "name": "b1_0",
+                "addr": "DB3000,X1.0"
+            },
+            {
+                "name": "b1_1",
+                "addr": "DB3000,X1.1"
+            },
+            {
+                "name": "b1_2",
+                "addr": "DB3000,X1.2"
+            },
+            {
+                "name": "b1_3",
+                "addr": "DB3000,X1.3"
+            },
+            {
+                "name": "b1_4",
+                "addr": "DB3000,X1.4"
+            },
+            {
+                "name": "b1_5",
+                "addr": "DB3000,X1.5"
+            },
+            {
+                "name": "b1_6",
+                "addr": "DB3000,X1.6"
+            },
+            {
+                "name": "b1_7",
+                "addr": "DB3000,X1.7"
+            },
+            {
+                "name": "b2_0",
+                "addr": "DB3000,X2.0"
+            },
+            {
+                "name": "b2_1",
+                "addr": "DB3000,X2.1"
+            },
+            {
+                "name": "b2_2",
+                "addr": "DB3000,X2.2"
+            },
+            {
+                "name": "b2_3",
+                "addr": "DB3000,X2.3"
+            },
+            {
+                "name": "b2_4",
+                "addr": "DB3000,X2.4"
+            },
+            {
+                "name": "b2_5",
+                "addr": "DB3000,X2.5"
+            },
+            {
+                "name": "b2_6",
+                "addr": "DB3000,X2.6"
+            },
+            {
+                "name": "b2_7",
+                "addr": "DB3000,X2.7"
+            },
+            {
+                "name": "b3_0",
+                "addr": "DB3000,X3.0"
+            },
+            {
+                "name": "b3_1",
+                "addr": "DB3000,X3.1"
+            },
+            {
+                "name": "b3_2",
+                "addr": "DB3000,X3.2"
+            },
+            {
+                "name": "b3_3",
+                "addr": "DB3000,X3.3"
+            },
+            {
+                "name": "b3_4",
+                "addr": "DB3000,X3.4"
+            },
+            {
+                "name": "b3_5",
+                "addr": "DB3000,X3.5"
+            },
+            {
+                "name": "b3_6",
+                "addr": "DB3000,X3.6"
+            },
+            {
+                "name": "b3_7",
+                "addr": "DB3000,X3.7"
+            }
+        ]
+    },
+    {
+        "id": "dpb_ru_in_pg",
+        "type": "http in",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 400,
+        "name": "GET /api/diag/perda-bit/real-unica/pagina",
+        "url": "/api/diag/perda-bit/real-unica/pagina",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "info": "Pagina HTML do diagnostico: botao Iniciar, progresso, tabela de resultados e download do arquivo para enviar. Abra no navegador do PC BT2.\n\n**Envia para:** pagina",
+        "wires": [
+            [
+                "dpb_ru_pg_tpl"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_pg_tpl",
+        "type": "template",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 400,
+        "name": "pagina HTML",
+        "field": "payload",
+        "fieldType": "msg",
+        "format": "html",
+        "syntax": "plain",
+        "template": "<!doctype html>\n<html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Diag perda de bit</title>\n<style>\n:root{--cmd:#0b5cad;--lei:#1b7f3b;--bg:#f4f6f8;--card:#fff;--tx:#1c2733;--mut:#5b6b7b;--bd:#d5dde5;--ok:#1b7f3b;--bad:#b3261e;--pri:#0b5cad;--warn:#8a5a00}\n@media (prefers-color-scheme:dark){:root{--cmd:#58a6ff;--lei:#4cc26f;--bg:#10161c;--card:#18212a;--tx:#e6edf3;--mut:#9aa9b8;--bd:#2c3a47;--ok:#4cc26f;--bad:#ff7b72;--pri:#58a6ff;--warn:#e3b341}}\n*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.35 system-ui,Segoe UI,sans-serif}\nmain{padding:6px 10px;max-width:1700px;margin:0 auto}h1{font-size:1rem;margin:0 0 4px}h2{font-size:.9rem;margin:0 0 5px}\n.g{display:grid;grid-template-columns:350px minmax(0,1fr);gap:8px;align-items:start}@media(max-width:900px){.g{grid-template-columns:1fr}}\n.c{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;margin:0 0 6px}\n.m{color:var(--mut);font-size:.78rem}label{display:block;font-size:.72rem;color:var(--mut)}\ninput,select,textarea{width:100%;padding:4px 6px;border:1px solid var(--bd);border-radius:5px;background:var(--bg);color:var(--tx);font:inherit}\nbutton{padding:6px 12px;border-radius:6px;border:1px solid var(--pri);background:var(--pri);color:#fff;font:inherit;font-weight:600;cursor:pointer}\nbutton.s{background:transparent;color:var(--pri);padding:4px 8px}button.p{background:var(--bad);border-color:var(--bad)}button:disabled{opacity:.45;cursor:not-allowed}\n.r2{display:grid;grid-template-columns:1fr 1fr;gap:5px}.bar{height:8px;background:var(--bd);border-radius:4px;overflow:hidden}.bar>i{display:block;height:100%;width:0;background:var(--pri)}\ntable{border-collapse:collapse;width:100%;font-size:.76rem}th,td{border-bottom:1px solid var(--bd);padding:3px 3px;text-align:left}\n.aviso{border-left:4px solid var(--warn);padding:5px 9px;background:var(--card);margin:0 0 6px;font-size:.82rem}.ok{color:var(--ok)}.ruim{color:var(--bad)}\n.chk label{display:flex;gap:6px;align-items:flex-start;color:var(--tx);font-size:.78rem;margin:2px 0}.chk input{width:auto;margin-top:2px}\ncanvas#cv{width:100%;display:block;border:1px solid var(--bd);border-radius:6px;background:var(--bg)}\n.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:6px;margin:4px 0}.t{border:1px solid var(--bd);border-radius:6px;padding:4px;text-align:center}\n.t b{display:block;font-size:1.2rem;line-height:1.1}.t span{font-size:.68rem;color:var(--mut)}.t.flash{animation:fl .9s ease-out}@keyframes fl{0%{background:var(--bad);color:#fff}100%{background:transparent}}\n.lg{display:flex;flex-wrap:wrap;gap:10px;font-size:.72rem;color:var(--mut);margin:3px 0}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px;vertical-align:-1px}\n.hist{display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:3px}.hist div{flex:1;text-align:center;font-size:.6rem;color:var(--mut);line-height:1.1}.hist div i{display:block;background:var(--pri);border-radius:2px 2px 0 0;min-height:1px;transition:height .3s}.hist div.pd i{background:var(--bad)}\n#tick{font-family:ui-monospace,Consolas,monospace;font-size:.76rem;min-height:1.2em;margin:3px 0 0}\n</style></head><body><main>\n<h1>Diagnóstico da perda de bit — <span id=\"var\"></span> <span class=\"m\" style=\"font-weight:400\">· PC BT2, banco sem uso, carga DESACOPLADA, gerador virtual · <span id=\"tipoAba\"></span></span></h1>\n<div class=\"g\"><div>\n<div class=\"c\" id=\"cReal\" hidden><h2>Confirmações (rodadas REAL: escrevem nos CbLigar1..16 do DB3000 / BC56)</h2><div class=\"chk\">\n<label><input type=\"checkbox\" class=\"ck\"> Carga DESACOPLADA, sem ensaio, gerador VIRTUAL</label>\n<label><input type=\"checkbox\" class=\"ck\"> Seletora em Auto e banco ligado</label>\n<label><input type=\"checkbox\" class=\"ck\"> Chaves 1 a 8 HABILITADAS (senão o PLC zera o bit)</label>\n<label><input type=\"checkbox\" class=\"ck\"> Ninguém comandando as chaves</label></div></div>\n<div class=\"c\"><h2>1. Rodadas desta aba</h2><div id=\"fila\" class=\"m\"></div>\n<label class=\"chk\" style=\"margin:3px 0\"><input type=\"checkbox\" id=\"auto\"> <span><b>Modo automático:</b> desativa esta aba e ativa a próxima sozinho (só as abas deste diagnóstico); exige as 4 confirmações.</span></label>\n<details><summary class=\"m\">Ajustes</summary><div class=\"r2\" style=\"margin-top:4px\"><div><label>Escritas (n)</label><input id=\"p_n\" type=\"number\" value=\"120\" min=\"10\" max=\"2000\"></div><div><label>Intervalo (ms)</label><input id=\"p_int\" type=\"number\" value=\"3000\" min=\"200\"></div><div><label>Jitter (ms)</label><input id=\"p_jit\" type=\"number\" value=\"250\" min=\"0\"></div><div><label>Janela (ms)</label><input id=\"p_jan\" type=\"number\" value=\"2000\" min=\"300\"></div></div></details>\n<div style=\"margin-top:5px\"><button id=\"bIni\">Iniciar rodadas</button> <button id=\"bPar\" class=\"p\" hidden>Parar</button></div>\n<div id=\"prog\" hidden style=\"margin-top:5px\"><div class=\"bar\"><i id=\"pb\"></i></div><div class=\"m\" id=\"pt\"></div></div></div>\n<div class=\"c\"><h2>2. Contexto da bancada</h2><div class=\"r2\">\n<div><label>Ciclo do OB1 (ms)</label><input id=\"x_ob1\" placeholder='\"não sei\" vale'></div>\n<div><label>TIA online?</label><select id=\"x_tia\"><option>não sei</option><option>sim</option><option>não</option></select></div>\n<div><label>PC → 1515</label><select id=\"x_rede\"><option>não sei</option><option>direto</option><option>por switch</option></select></div>\n<div><label>Outras conexões S7</label><input id=\"x_conn\" placeholder=\"IHM, TIA, ET200...\"></div></div>\n<label style=\"margin-top:4px\">Observação</label><input id=\"x_obs\" placeholder=\"erro na tela, chave que estalou...\"></div>\n<div class=\"c\"><h2>3. Resultados guardados</h2><table id=\"tab\"><thead><tr><th>Rodada</th><th>Esc.</th><th>Perd.</th><th>IC 95 %</th><th>tarde</th><th></th></tr></thead><tbody></tbody></table>\n<p class=\"m\" id=\"vazio\" style=\"margin:3px 0\">Nenhuma rodada ainda.</p>\n<p style=\"margin:5px 0 0\"><button id=\"bTudo\" class=\"s\" disabled>Baixar arquivo para me mandar (.json)</button> <button id=\"bLimpa\" class=\"s\">Esquecer</button></p>\n<p class=\"m\" style=\"margin:3px 0 0\">O arquivo reúne todas as abas rodadas neste navegador.</p></div>\n</div><div>\n<div id=\"fim\" class=\"aviso\" hidden></div>\n<div class=\"c\"><h2 style=\"margin:0\">Trace ao vivo <span class=\"m\" id=\"trMod\"></span></h2>\n<div class=\"tiles\"><div class=\"t\"><b id=\"tFeitas\">0</b><span>escritas</span></div><div class=\"t\" id=\"tdP\"><b id=\"tPerd\" class=\"ruim\">0</b><span>perdidas / voltou</span></div><div class=\"t\"><b id=\"tTaxa\">–</b><span>taxa de perda</span></div><div class=\"t\"><b id=\"tP50\">–</b><span>bit aparece p50 (ms)</span></div><div class=\"t\"><b id=\"tP95\">–</b><span>p95 (ms)</span></div><div class=\"t\" id=\"tdSb\" hidden><b id=\"tSb\">–</b><span>contator confirmou <i id=\"tSbMs\" style=\"font-style:normal\"></i></span></div></div>\n<div class=\"lg\"><span><i style=\"background:var(--cmd)\"></i>comando</span><span><i style=\"background:var(--lei)\"></i>leitura do bit (pontos = leituras)</span><span id=\"lgSb\" hidden><i style=\"background:#e3742f\"></i>contator (Ligada)</span><span><i style=\"background:var(--warn)\"></i>esperando</span><span><i style=\"background:var(--ok)\"></i>chegou</span><span><i style=\"background:#d29922\"></i>tarde</span><span><i style=\"background:var(--bad)\"></i>PERDIDA</span>\n<span style=\"margin-left:auto\">janela <select id=\"trJan\" style=\"width:auto;padding:1px 3px\"><option value=\"10\">10 s</option><option value=\"20\" selected>20 s</option><option value=\"40\">40 s</option><option value=\"90\">90 s</option></select></span>\n<span id=\"rpBox\" hidden>posição <input id=\"rpPos\" type=\"range\" min=\"0\" max=\"1000\" value=\"1000\" style=\"width:150px;padding:0\"></span> <span id=\"rpBtn\" hidden><button id=\"bVivo\" class=\"s\">ao vivo</button></span></div>\n<canvas id=\"cv\" height=\"260\"></canvas>\n<p id=\"tick\" class=\"m\">Aguardando uma rodada…</p><div class=\"hist\" id=\"hist\"></div></div>\n</div></div></main>\n<script>\n'use strict';\nconst BASE = location.pathname.replace(/\\/pagina\\/?$/, ''), VAR = BASE.split('/').pop(), REAL = VAR.indexOf('real') === 0;\nconst PROX = { 'scratch-unica': 'scratch-separada', 'scratch-separada': 'real-unica', 'real-unica': 'real-separada', 'real-separada': null };\nconst $ = id => document.getElementById(id);\nlet ST = { ctx: {}, rodadas: [] };\nconst salva = () => { try { localStorage.setItem('bt2diag_v1', JSON.stringify(ST)); } catch (e) {} };\ntry { const j = JSON.parse(localStorage.getItem('bt2diag_v1') || 'null'); if (j && Array.isArray(j.rodadas)) ST = j; } catch (e) {}\n$('var').textContent = VAR; $('tipoAba').textContent = REAL ? 'REAL: escreve no DB3000 e confere o contator (Ligada)' : 'DB isolado (scratch = rascunho): bits sem hardware'; if (REAL) { $('tdSb').hidden = false; $('lgSb').hidden = false; }\nconst QS = new URLSearchParams(location.search), AUTOURL = QS.get('auto') === '1';\nconst mostraReal = () => { $('cReal').hidden = !(REAL || $('auto').checked); };\n$('auto').checked = !!ST.auto || AUTOURL; $('auto').addEventListener('change', () => { ST.auto = $('auto').checked; salva(); mostraReal(); }); mostraReal();\nif (ST.par) { for (const [k, id] of [['n', 'p_n'], ['int', 'p_int'], ['jit', 'p_jit'], ['jan', 'p_jan']]) if (ST.par[k] != null) $(id).value = ST.par[k]; }\nconst TAB = { 'scratch-unica': 'dpb_su_tab', 'scratch-separada': 'dpb_ss_tab', 'real-unica': 'dpb_ru_tab', 'real-separada': 'dpb_rs_tab' };   // so estas abas sao mexidas\nasync function setTab(v, desativada) {\n  const id = TAB[v]; if (!id) throw new Error('aba desconhecida: ' + v);\n  const g = await fetch('/flow/' + id); if (!g.ok) throw new Error('GET /flow/' + id + ' -> ' + g.status + ' (login/admin em outra raiz?)');\n  const fl = await g.json(); fl.disabled = desativada;\n  const p = await fetch('/flow/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fl) }); if (!p.ok) throw new Error('PUT /flow/' + id + ' -> ' + p.status);\n}\nconst passos = () => {\n  const n = Math.max(10, +$('p_n').value || 120), n8 = Math.max(16, Math.round(n / 8) * 8);\n  const L = [{ rot: VAR.replace('-', '_'), padrao: 'um_bit', byte: 0, bit: 0, n }];\n  if (VAR === 'scratch-unica') { L.push({ rot: 'scratch_unica_mesmobyte', padrao: 'mesmo_byte', byte: 2, bit: 0, n: n8 }); L.push({ rot: 'scratch_unica_bytesdif', padrao: 'bytes_diferentes', byte: 0, bit: 3, n: n8 }); }\n  return L;\n};\nconst descFila = () => { const p = passos(), s = +$('p_int').value + (+$('p_jit').value) / 2; $('fila').innerHTML = p.map((x, i) => (i + 1) + '. <b>' + x.rot + '</b> (' + x.n + ' escritas, ~' + Math.round(x.n * s / 60000) + ' min)').join(' &nbsp;·&nbsp; '); };\n['p_n', 'p_int', 'p_jit', 'p_jan'].forEach(i => $(i).addEventListener('input', descFila)); descFila();\nfor (const [k, id] of [['ob1', 'x_ob1'], ['tia', 'x_tia'], ['rede', 'x_rede'], ['conn', 'x_conn'], ['obs', 'x_obs']]) { if (ST.ctx[k]) $(id).value = ST.ctx[k]; $(id).addEventListener('input', () => { ST.ctx[k] = $(id).value; salva(); }); }\nconst f = async (u, o) => { const r = await fetch(BASE + u, o); const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {} return { s: r.status, j, t }; };\nconst wilson = (k, n) => { if (!n) return [0, 0]; const z = 1.96, p = k / n, d = 1 + z * z / n, c = p + z * z / (2 * n), a = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)); return [Math.max(0, (c - a) / d), Math.min(1, (c + a) / d)]; };\nfunction tabela() {\n  const tb = document.querySelector('#tab tbody'); tb.innerHTML = '';\n  for (const r of ST.rodadas) { const t = r.resumo.total, k = t.perdida + t.voltou, ic = wilson(k, t.n), pc = x => (100 * x).toFixed(1);\n    const tr = document.createElement('tr'); tr.innerHTML = '<td>' + r.rotulo + '</td><td>' + t.n + '</td><td class=\"' + (k ? 'ruim' : 'ok') + '\">' + k + ' (' + pc(k / Math.max(t.n, 1)) + ' %)</td><td>' + pc(ic[0]) + '–' + pc(ic[1]) + ' %</td><td>' + t.ok_tarde + '</td><td>' + t.erro_escrita + '</td><td></td>';\n    const td = tr.lastChild; const vb = document.createElement('a'); vb.textContent = '▶ trace'; vb.style.cssText = 'margin-right:12px;white-space:nowrap;display:inline-block'; vb.href = '#'; vb.onclick = e => { e.preventDefault(); repete(r); window.scrollTo({ top: 0, behavior: 'smooth' }); }; td.appendChild(vb);\n    for (const tp of ['escritas', 'leituras']) { const a = document.createElement('a'); a.textContent = tp === 'escritas' ? 'esc' : 'lei'; a.title = tp + '.csv'; a.style.cssText = 'margin-right:12px;white-space:nowrap;display:inline-block'; a.href = '#'; a.onclick = e => { e.preventDefault(); baixa(r.rotulo + '_' + tp + '.csv', r[tp], 'text/csv'); }; td.appendChild(a); }\n    tb.appendChild(tr); }\n  $('vazio').hidden = ST.rodadas.length > 0; $('bTudo').disabled = !ST.rodadas.length;\n}\nfunction baixa(nome, txt, tipo) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: tipo + ';charset=utf-8' })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }\n$('bTudo').onclick = () => baixa('diag_perda_bit_' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.json', JSON.stringify({ versao: 'pagina v0.1', geradoEm: new Date().toISOString(), contexto: ST.ctx, rodadas: ST.rodadas }, null, 1), 'application/json');\n$('bLimpa').onclick = () => { if (confirm('Esquecer todos os resultados guardados neste navegador? (baixe o arquivo antes)')) { ST.rodadas = []; salva(); tabela(); } };\nconst dorme = ms => new Promise(r => setTimeout(r, ms));\nlet parar = false;\nasync function acompanha(p, total, k) {\n  for (;;) {\n    const s = await f('/status'); if (!s.j) throw new Error('sem resposta do Node-RED (' + s.s + ')');\n    const j = s.j, pct = j.previstas ? 100 * j.feitas / j.previstas : 0; $('pb').style.width = ((k + pct / 100) / total * 100) + '%';\n    $('pt').textContent = 'Rodada ' + (k + 1) + ' de ' + total + ' (' + p.rot + '): ' + j.feitas + '/' + j.previstas + ' escritas' + (j.erros ? ' · erros de escrita: ' + j.erros : '');\n    if (!j.rodando) return j; await dorme(1500);\n  }\n}\nasync function rodada(p, k, total) {\n  const cfg = { n: p.n, intervaloMs: +$('p_int').value, jitterMs: +$('p_jit').value, janelaMs: +$('p_jan').value, padrao: p.padrao, byte: p.byte, bit: p.bit, rotulo: p.rot };\n  const r = await f('/iniciar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) });\n  if (r.s !== 202) throw new Error('não iniciou (' + r.s + '): ' + (r.j && r.j.erro || r.t));\n  const j = await acompanha(p, total, k);\n  const e = await f('/csv?tipo=escritas'), l = await f('/csv?tipo=leituras'); if (e.s !== 200 || l.s !== 200) throw new Error('CSV indisponível');\n  ST.rodadas = ST.rodadas.filter(x => x.rotulo !== p.rot); ST.rodadas.push({ rotulo: p.rot, variante: VAR, padrao: p.padrao, cfg, quando: new Date().toISOString(), resumo: j.resumo, escritas: e.t, leituras: l.t }); salva(); tabela();\n}\n$('bIni').onclick = async () => {\n  if ((REAL || $('auto').checked) && ![...document.querySelectorAll('.ck')].every(c => c.checked)) { alert('Marque as 4 confirmações (carga desacoplada etc.) antes de iniciar.'); return; }\n  ST.par = { n: $('p_n').value, int: $('p_int').value, jit: $('p_jit').value, jan: $('p_jan').value }; if ($('auto').checked) { ST.auto = true; ST.confReal = Date.now(); } salva();\n  const P = passos(); parar = false; $('bIni').disabled = true; $('bPar').hidden = false; $('prog').hidden = false; $('fim').hidden = true;\n  try { for (let k = 0; k < P.length && !parar; k++) await rodada(P[k], k, P.length); $('pb').style.width = '100%';\n    const nx = PROX[VAR]; $('fim').hidden = false;\n    const manual = (motivo) => '<b>Fim desta aba.</b> ' + (motivo ? '<span class=\"ruim\">' + motivo + '</span><br>' : '') + 'Agora, à mão: (1) baixe o arquivo (botão da seção 3); (2) <b>desative esta aba</b> (duplo clique na aba → \"Desativada\" → Concluído); ' + (nx ? '(3) <b>ative a aba \"Diag perda de bit (' + nx.replace('-', ', ') + ')\"</b> do mesmo jeito, dê <b>Deploy</b> e abra <code>' + BASE.replace(VAR, nx) + '/pagina</code>.' : '(3) é a última: mande o arquivo.');\n    if (parar) $('fim').innerHTML = '<b>Interrompido.</b> O que terminou está guardado abaixo.';\n    else if ($('auto').checked && nx) {\n      $('fim').innerHTML = '<b>Fim desta aba.</b> Trocando para a próxima aba automaticamente…';\n      try { await setTab(VAR, true); await setTab(nx, false); const alvo = BASE.replace(VAR, nx);\n        for (let t = 0; t < 20; t++) { await dorme(700); try { const q = await fetch(alvo + '/status'); if (q.ok) break; } catch (e) {} }\n        location.href = alvo + '/pagina?auto=1'; return;\n      } catch (e) { $('fim').innerHTML = manual('Não consegui trocar sozinho: ' + String(e.message || e)); }\n    } else $('fim').innerHTML = $('auto').checked && !nx ? '<b>Fim da última aba.</b> Baixe o arquivo (botão da seção 3) e mande. Depois, se quiser, apague as abas de diagnóstico.' : manual('');\n  } catch (e) { $('fim').hidden = false; $('fim').innerHTML = '<b class=\"ruim\">Erro:</b> ' + String(e.message || e); }\n  $('bIni').disabled = false; $('bPar').hidden = true;\n};\n$('bPar').onclick = async () => { parar = true; await f('/parar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); };\n\n// =============================== TRACE (estilo osciloscopio / Trace do TIA) ===============================\nconst BINS = [[0, 100], [100, 200], [200, 300], [300, 500], [500, 800], [800, 1200], [1200, 2000]];\nconst M = { vivo: true, t0: null, srvOff: 0, vars: [], cfg: null, W: [], L: {}, lanes: [], eN: 0, lN: 0, rodando: false, fim: 0, janMs: 2000, perdFlash: 0, ult: 0, tickTxt: '', real: false };\nconst modelo0 = () => { M.t0 = null; M.W = []; M.L = {}; M.lanes = []; M.eN = 0; M.lN = 0; M.fim = 0; };\nconst sbDe = v => { const m = /^b(\\d+)_(\\d)$/.exec(v); return 'b' + (+m[1] + 2) + '_' + m[2]; };\nconst cor = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim() || '#888';\nconst nomeLane = v => { const m = /^b(\\d+)_(\\d)$/.exec(v); return REAL ? 'CbLigar' + (+m[1] * 8 + +m[2] + 1) + '  (' + v + ')' : v + '  (X' + m[1] + '.' + m[2] + ')'; };\nfunction lanesDe(cfg) { const NB = REAL ? 2 : M.vars.length / 8, nm = (b, i) => 'b' + b + '_' + i, L = []; if (cfg.padrao === 'um_bit') L.push(nm(cfg.byte, cfg.bit)); else if (cfg.padrao === 'mesmo_byte') for (let i = 0; i < 8; i++) L.push(nm(cfg.byte, i)); else for (let b = 0; b < NB; b++) L.push(nm(b, cfg.bit)); return L; }\nfunction ingere(d) {\n  if (M.t0 !== null && d.t0 !== M.t0) { modelo0(); return; }   // rodada nova: descarta esta resposta (indices velhos) e o proximo poll comeca do zero\n  if (d.reset) { modelo0(); }\n  if (M.t0 === null) { M.t0 = d.t0; M.vars = d.vars; M.cfg = d.cfg; M.janMs = d.cfg.janelaMs; M.lanes = lanesDe(d.cfg); M.L = {}; for (const v of M.lanes) M.L[v] = []; M.eN = 0; M.lN = 0; }\n  M.srvOff = d.agora - Date.now(); M.rodando = d.rodando;\n  for (const w of d.escritas) M.W.push({ i: w.i, nome: w.nome, alvo: w.alvo, t: w.t, c: 'pend', tOk: null, tFinal: null });\n  for (const r of d.leituras) for (const v of M.lanes) { const k = M.vars.indexOf(v); M.L[v].push({ t: r.t, val: +r.v[k] }); if (REAL) { const sv = sbDe(v), k2 = M.vars.indexOf(sv); (M.L[sv] = M.L[sv] || []).push({ t: r.t, val: +r.v[k2] }); } }\n  M.eN = d.eN; M.lN = d.lN;\n}\nfunction classifica(w, agora) {   // mesma regra do servidor: janela = min(janelaMs, proxima escrita do mesmo bit)\n  if (w.final) return;\n  let nx = Infinity; for (let j = w.i + 1; j < M.W.length + 5; j++) { const x = M.W[j]; if (x && x.nome === w.nome) { nx = x.t; break; } }\n  const fim = Math.min(w.t + M.janMs, nx), rs = M.L[w.nome] || []; let ok = -1, vol = false, n = 0;\n  for (let k = 0; k < rs.length; k++) { const r = rs[k]; if (r.t <= w.t) continue; if (r.t > fim) break; if (ok < 0) { if (r.val === w.alvo) { ok = n; w.tOk = r.t - w.t; } } else if (r.val !== w.alvo) vol = true; n++; }\n  const passou = agora > fim;\n  if (REAL && w.sbMs == null) { const sr = M.L[sbDe(w.nome)] || []; for (const r of sr) { if (r.t <= w.t) continue; if (r.t > fim) break; if (r.val === w.alvo) { w.sbMs = r.t - w.t; break; } } }\n  if (ok >= 0) { w.c = vol ? 'volt' : (ok === 0 ? 'ok1' : 'tarde'); if (passou || vol) w.final = true; }\n  else if (passou) { w.c = 'perd'; w.final = true; } else w.c = 'pend';\n  if (w.final && !w.tFinal) { w.tFinal = performance.now(); if (w.c === 'perd' || w.c === 'volt') { M.perdFlash = performance.now(); } }\n}\nfunction agoraRel() { if (!M.vivo) return M.fim; const n = Date.now() + M.srvOff - M.t0; if (M.rodando) return n; const u = M.W.length ? M.W[M.W.length - 1].t : 0; return Math.min(n, u + M.janMs + 800); }   // fim da rodada: o grafico para\nfunction stats(agora) {\n  let perd = 0, n = 0; const t = [];\n  for (const w of M.W) { classifica(w, agora); if (w.final) { n++; if (w.c === 'perd' || w.c === 'volt') perd++; } if (w.tOk != null) t.push(w.tOk); }\n  let sbN = 0, sbOk = 0; const sbT = []; if (REAL) for (const w of M.W) if (w.final) { sbN++; if (w.sbMs != null) { sbOk++; sbT.push(w.sbMs); } } sbT.sort((a, b) => a - b);\n  t.sort((a, b) => a - b); return { sbN, sbOk, sbP50: sbT.length ? sbT[Math.floor(sbT.length / 2)] : null, n, perd, p50: t.length ? t[Math.floor(t.length / 2)] : null, p95: t.length ? t[Math.min(t.length - 1, Math.floor(.95 * t.length))] : null, t };\n}\nconst cv = $('cv'), cx = cv.getContext('2d'); let ultPerd = 0, ultTile = 0;\nfunction ajustaCv() { const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = Math.max(260, Math.min(720, window.innerHeight - 235)); cv.style.height = H + 'px'; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); } cx.setTransform(dpr, 0, 0, dpr, 0, 0); return [W, H]; }\nfunction desenha() {\n  const [W, H] = ajustaCv(); cx.clearRect(0, 0, W, H); cx.font = '11px system-ui,sans-serif';\n  const mut = cor('mut'), bd = cor('bd'), tx = cor('tx');\n  if (M.t0 === null) { cx.fillStyle = mut; cx.fillText('Sem dados ainda: inicie uma rodada ou use \"▶ ver trace\" em uma rodada guardada.', 12, 28); return requestAnimationFrame(desenha); }\n  const now = agoraRel(), win = (+$('trJan').value) * 1000, t0 = now - win, Lm = 118, R = W - 10, top = 22, nl = Math.max(1, M.lanes.length), lh = (H - top - 8) / nl;\n  const X = t => Lm + (t - t0) / win * (R - Lm);\n  // grade de tempo\n  cx.strokeStyle = bd; cx.fillStyle = mut; cx.lineWidth = 1; const pas = win <= 20000 ? 2000 : win <= 40000 ? 5000 : 10000;\n  for (let t = Math.ceil(t0 / pas) * pas; t <= now; t += pas) { const x = X(t); cx.beginPath(); cx.moveTo(x, top - 4); cx.lineTo(x, H - 4); cx.stroke(); cx.fillText((t / 1000).toFixed(0) + ' s', x + 2, 12); }\n  const fase = performance.now();\n  M.lanes.forEach((v, li) => {\n    const y0 = top + li * lh, yH = y0 + 10, yL = y0 + lh - 12;\n    cx.fillStyle = tx; cx.fillText(nomeLane(v), 6, y0 + lh / 2 + 4); cx.fillStyle = mut; cx.fillText('1', Lm - 10, yH + 4); cx.fillText('0', Lm - 10, yL + 4);\n    cx.strokeStyle = bd; cx.setLineDash([2, 4]); cx.beginPath(); cx.moveTo(Lm, yH); cx.lineTo(R, yH); cx.moveTo(Lm, yL); cx.lineTo(R, yL); cx.stroke(); cx.setLineDash([]);\n    const Y = val => val ? yH : yL;\n    const ws = M.W.filter(w => w.nome === v);\n    // faixas de latencia / perda (do comando ate o bit aparecer)\n    for (const w of ws) { if (w.t > now || w.t + 4000 < t0) continue; const x1 = X(w.t); let x2, col;\n      if (w.c === 'perd') { x2 = X(Math.min(w.t + M.janMs, now)); col = cor('bad'); } else if (w.tOk != null) { x2 = X(w.t + w.tOk); col = w.c === 'tarde' ? '#d29922' : cor('ok'); } else { x2 = X(now); col = cor('warn'); }\n      cx.globalAlpha = .18; cx.fillStyle = col; cx.fillRect(Math.max(Lm, x1), y0 + 2, Math.max(2, x2 - Math.max(Lm, x1)), lh - 4); cx.globalAlpha = 1; }\n    // comando (degrau azul)\n    cx.strokeStyle = cor('cmd'); cx.lineWidth = 2; cx.beginPath(); let started = false, cur = 0, xp = Lm;\n    cx.moveTo(Lm, Y(0)); for (const w of ws) { if (w.t > now) break; const x = X(w.t); if (x >= Lm) { cx.lineTo(x, Y(cur)); cx.lineTo(x, Y(w.alvo)); } cur = w.alvo; } cx.lineTo(R, Y(cur)); cx.stroke();\n    // leitura (degrau + pontos)\n    const rs = M.L[v] || []; cx.strokeStyle = cor('lei'); cx.lineWidth = 2.5; cx.beginPath(); let first = true, last = 0;\n    let i0 = 0; { let lo = 0, hi = rs.length; while (lo < hi) { const m = (lo + hi) >> 1; if (rs[m].t < t0) lo = m + 1; else hi = m; } i0 = Math.max(0, lo - 1); }\n    for (let k = i0; k < rs.length && rs[k].t <= now; k++) { const x = Math.max(Lm, X(rs[k].t)), y = Y(rs[k].val); if (first) { cx.moveTo(x, y); first = false; } else { cx.lineTo(x, Y(last)); cx.lineTo(x, y); } last = rs[k].val; }\n    if (!first) { cx.lineTo(Math.min(R, X(now)), Y(last)); } cx.stroke();\n    cx.fillStyle = cor('lei'); for (let k = i0; k < rs.length && rs[k].t <= now; k++) { const x = X(rs[k].t); if (x < Lm) continue; cx.beginPath(); cx.arc(x, Y(rs[k].val), 1.6, 0, 7); cx.fill(); }\n    if (REAL) { const sr = M.L[sbDe(v)] || []; cx.strokeStyle = '#e3742f'; cx.lineWidth = 2; cx.setLineDash([5, 3]); cx.beginPath(); let f2 = true, l2 = 0;\n      let j0 = 0; { let lo = 0, hi = sr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (sr[m].t < t0) lo = m + 1; else hi = m; } j0 = Math.max(0, lo - 1); }\n      for (let k = j0; k < sr.length && sr[k].t <= now; k++) { const x = Math.max(Lm, X(sr[k].t)), y = Y(sr[k].val) + 4; if (f2) { cx.moveTo(x, y); f2 = false; } else { cx.lineTo(x, Y(l2) + 4); cx.lineTo(x, y); } l2 = sr[k].val; }\n      if (!f2) cx.lineTo(Math.min(R, X(now)), Y(l2) + 4); cx.stroke(); cx.setLineDash([]); }\n    // marcadores de escrita\n    for (const w of ws) { if (w.t > now) break; const x = X(w.t); if (x < Lm) continue; const k = w.c;\n      const c = k === 'perd' || k === 'volt' ? cor('bad') : k === 'tarde' ? '#d29922' : k === 'pend' ? cor('warn') : cor('ok');\n      cx.strokeStyle = c; cx.lineWidth = 1.5; cx.setLineDash([3, 3]); cx.beginPath(); cx.moveTo(x, y0 + 2); cx.lineTo(x, y0 + lh - 2); cx.stroke(); cx.setLineDash([]);\n      cx.fillStyle = c; cx.beginPath(); const r = k === 'pend' ? 4 + 2 * Math.sin(fase / 140) : 4; cx.moveTo(x - r, y0 + 2); cx.lineTo(x + r, y0 + 2); cx.lineTo(x, y0 + 2 + r * 1.5); cx.fill();\n      if (k === 'perd') { cx.strokeStyle = c; cx.lineWidth = 3; const d = 7, cy = y0 + lh / 2; cx.beginPath(); cx.moveTo(x - d, cy - d); cx.lineTo(x + d, cy + d); cx.moveTo(x + d, cy - d); cx.lineTo(x - d, cy + d); cx.stroke();\n        const ag = fase - (w.tFinal || 0); if (M.vivo && w.tFinal && ag < 1600) { cx.globalAlpha = 1 - ag / 1600; cx.beginPath(); cx.arc(x, cy, 8 + ag / 30, 0, 7); cx.stroke(); cx.globalAlpha = 1; } }\n      else if (w.tOk != null && X(w.t + w.tOk) - x > 26) { cx.fillStyle = tx; cx.fillText('+' + w.tOk + ' ms', x + 4, y0 + lh - 3); } }\n  });\n  // cursor \"agora\"\n  if (M.vivo && M.rodando) { cx.strokeStyle = cor('pri'); cx.globalAlpha = .6 + .4 * Math.sin(fase / 220); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(X(now), top - 4); cx.lineTo(X(now), H - 4); cx.stroke(); cx.globalAlpha = 1; }\n  // paineis (4 Hz)\n  if (fase - ultTile > 250) { ultTile = fase; const s = stats(now); $('tFeitas').textContent = M.W.length + (M.cfg && M.vivo ? ' / ' + M.cfg.n : ''); $('tPerd').textContent = s.perd; $('tTaxa').textContent = s.n ? (100 * s.perd / s.n).toFixed(1) + ' %' : '–'; $('tP50').textContent = s.p50 == null ? '–' : s.p50; $('tP95').textContent = s.p95 == null ? '–' : s.p95; if (REAL) { $('tSb').textContent = s.sbN ? s.sbOk + '/' + s.sbN : '–'; $('tSbMs').textContent = s.sbP50 == null ? '' : 'p50 ' + s.sbP50 + ' ms'; }\n    if (s.perd > ultPerd) { const el = $('tdP'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } ultPerd = s.perd;\n    const ult = M.W[M.W.length - 1]; if (ult) { const d = { ok1: 'chegou na 1ª leitura', tarde: 'chegou tarde', pend: 'esperando…', perd: 'PERDIDA', volt: 'chegou e VOLTOU' }[ult.c]; $('tick').innerHTML = 'escrita #' + (ult.i + 1) + ' · ' + ult.nome + ' → ' + ult.alvo + ' · <b class=\"' + (ult.c === 'perd' || ult.c === 'volt' ? 'ruim' : 'ok') + '\">' + d + (ult.tOk != null ? ' (' + ult.tOk + ' ms)' : '') + '</b>'; }\n    const cont = BINS.map(b => s.t.filter(x => x >= b[0] && x < b[1]).length).concat([s.perd]), mx = Math.max(1, ...cont);\n    $('hist').innerHTML = cont.map((c, i) => '<div' + (i === BINS.length ? ' class=\"pd\"' : '') + '><i style=\"height:' + Math.round(56 * c / mx) + 'px\"></i>' + (i === BINS.length ? 'perd.' : BINS[i][0] + '–' + BINS[i][1]) + '<br>' + c + '</div>').join(''); }\n  requestAnimationFrame(desenha);\n}\nasync function poll() {\n  if (M.vivo) { try { const r = await f('/ao-vivo?e=' + M.eN + '&l=' + M.lN); if (r.j && r.j.pronto) { ingere(r.j); $('trMod').textContent = r.j.rodando ? '· AO VIVO' : '· última rodada'; } } catch (e) {} }\n  setTimeout(poll, M.rodando ? 500 : 2500);\n}\nfunction csvLinhas(t) { const L = t.trim().split('\\n'); const h = L[0].split(','); return L.slice(1).map(l => { const c = l.split(','), o = {}; h.forEach((k, i) => o[k] = c[i]); return o; }); }\nfunction repete(r) {\n  M.vivo = false; modelo0(); const E = csvLinhas(r.escritas), Lr = csvLinhas(r.leituras); M.vars = Object.keys(Lr[0] || {}).filter(k => /^b\\d+_\\d$/.test(k)); M.cfg = r.cfg; M.janMs = r.cfg.janelaMs; M.t0 = 0; M.lanes = lanesDe(r.cfg); M.rodando = false;\n  for (const v of M.lanes) M.L[v] = []; for (const w of E) M.W.push({ i: +w.i, nome: w.nome, alvo: +w.alvo, t: +w.tMs, c: 'pend', tOk: null }); for (const x of Lr) for (const v of M.lanes) { M.L[v].push({ t: +x.tMs, val: +x[v] }); if (REAL) (M.L[sbDe(v)] = M.L[sbDe(v)] || []).push({ t: +x.tMs, val: +x[sbDe(v)] }); }\n  M.fim = M.W.length ? M.W[M.W.length - 1].t + M.janMs + 500 : 1000; $('rpBox').hidden = false; $('rpBtn').hidden = false; $('rpPos').value = 1000; $('trMod').textContent = '· REPETIÇÃO de ' + r.rotulo + ' (arraste a posição)';\n}\n$('rpPos').addEventListener('input', () => { const tot = M.W.length ? M.W[M.W.length - 1].t + M.janMs + 500 : 1000; M.fim = $('rpPos').value / 1000 * tot; });\n$('bVivo').onclick = () => { M.vivo = true; modelo0(); $('rpBox').hidden = true; $('rpBtn').hidden = true; };\nrequestAnimationFrame(desenha); poll();\ntabela();\nif (AUTOURL && ST.auto) setTimeout(() => {   // aba aberta pela troca automatica: aplica as confirmacoes guardadas e inicia\n  if (ST.confReal && Date.now() - ST.confReal < 4 * 3600e3) { document.querySelectorAll('.ck').forEach(c => c.checked = true); $('bIni').click(); } else { $('fim').hidden = false; $('fim').innerHTML = 'Marque as 4 confirmações e clique Iniciar rodadas.'; }\n}, 2500);\n</script></body></html>\n",
+        "output": "str",
+        "info": "Texto fixo da pagina (sintaxe plain: nao interpreta chaves duplas).",
+        "wires": [
+            [
+                "dpb_ru_r_html"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_r_html",
+        "type": "http response",
+        "z": "dpb_ru_tab",
+        "x": 900,
+        "y": 400,
+        "name": "resposta HTML",
+        "statusCode": "",
+        "headers": {
+            "Content-Type": "text/html; charset=utf-8"
+        },
+        "info": "Devolve a resposta HTTP ao chamador.",
+        "wires": []
+    },
+    {
+        "id": "dpb_ru_in_ini",
+        "type": "http in",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 100,
+        "name": "POST /api/diag/perda-bit/real-unica/iniciar",
+        "url": "/api/diag/perda-bit/real-unica/iniciar",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "info": "Inicia a rodada (corpo JSON opcional). Responde 202 na hora; a rodada segue em segundo plano. 409 se ja houver uma rodando.\n\n**Envia para:** roda a rodada",
+        "wires": [
+            [
+                "dpb_ru_in_ini_f"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_ini_f",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 100,
+        "name": "roda a rodada",
+        "func": "// POST iniciar: dispara a rodada em segundo plano e responde 202 na hora. Escreve 1 bit por vez (um pedido S7 por bit, como a producao).\nconst NB = 4, WB = 2, REAL = 'real' === 'real';   // WB = bytes que se ESCREVEM; na aba real os bytes 2-3 sao o retorno dos contatores (Ligada1..16), so lidos\nconst R0 = flow.get('dpb_run');\nif (R0 && R0.rodando) { msg.statusCode = 409; msg.payload = { erro: 'ja existe uma rodada em andamento (POST .../parar para interromper)' }; return [null, msg]; }\nconst P = (msg.payload && typeof msg.payload === 'object') ? msg.payload : {};\nconst num = (v, d, mn, mx) => { v = Number(v); if (!isFinite(v)) v = d; return Math.min(mx, Math.max(mn, Math.round(v))); };\nconst cfg = {\n  n: num(P.n, 100, 1, 2000), intervaloMs: num(P.intervaloMs, 3000, 200, 20000), jitterMs: num(P.jitterMs, 250, 0, 2000), janelaMs: num(P.janelaMs, 2000, 300, 10000),\n  padrao: ['um_bit', 'mesmo_byte', 'bytes_diferentes'].includes(P.padrao) ? P.padrao : 'um_bit', byte: num(P.byte, 0, 0, WB - 1), bit: num(P.bit, 0, 0, 7),\n  rotulo: String(P.rotulo || '').replace(/[^\\w.\\-]/g, '_').slice(0, 40)\n};\nconst nome = (b, i) => 'b' + b + '_' + i;\nconst vars = []; for (let b = 0; b < NB; b++) for (let i = 0; i < 8; i++) vars.push(nome(b, i));\nlet seq = [];\nif (cfg.padrao === 'um_bit') seq = [nome(cfg.byte, cfg.bit)];\nelse if (cfg.padrao === 'mesmo_byte') for (let i = 0; i < 8; i++) seq.push(nome(cfg.byte, i));\nelse for (let b = 0; b < WB; b++) seq.push(nome(b, cfg.bit));\nconst R = { rodando: true, parar: false, cfg, vars, alvo: 'real', conexao: 'unica', escritas: [], leituras: [], erros: [], t0: null, fim: null, resumo: null };\nflow.set('dpb_run', R);\nmsg.statusCode = 202; msg.payload = { ok: true, cfg, escritasPrevistas: cfg.n, duracaoEstimadaS: Math.round(cfg.n * (cfg.intervaloMs + cfg.jitterMs / 2) / 1000) };\nnode.send([null, msg]);\n\nconst sleep = ms => new Promise(r => setTimeout(r, ms));\nconst pct = (a, p) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };\nconst resumir = () => {\n  const cont = () => ({ n: 0, ok_1a: 0, ok_tarde: 0, perdida: 0, voltou: 0, sem_leitura: 0, erro_escrita: 0 }), sbT = [];\n  let sbOk = 0, sbFalha = 0;\n  const tot = cont(), porBit = {}, porAlvo = { ligar: cont(), desligar: cont() }, tOk = [];\n  R.escritas.forEach((w, k) => {\n    const col = vars.indexOf(w.nome); let nx = Infinity;\n    for (let j = k + 1; j < R.escritas.length; j++) if (R.escritas[j].nome === w.nome) { nx = R.escritas[j].t; break; }\n    const tFim = Math.min(w.t + cfg.janelaMs, nx), rs = R.leituras.filter(r => r.t > w.t && r.t <= tFim);\n    const er = R.erros.find(e => e.i === w.i);\n    let c;\n    if (er) { c = 'erro_escrita'; w.erro = er.msg; }\n    else if (!rs.length) c = 'sem_leitura';\n    else {\n      const ok = rs.findIndex(r => r.v[col] === w.alvo);\n      if (ok < 0) c = 'perdida';\n      else { w.tOkMs = rs[ok].t - w.t; tOk.push(w.tOkMs); c = rs.slice(ok).some(r => r.v[col] !== w.alvo) ? 'voltou' : (ok === 0 ? 'ok_1a' : 'ok_tarde'); }\n    }\n    w.classe = c; w.nLeituras = rs.length;\n    if (REAL && c !== 'erro_escrita' && c !== 'sem_leitura') {   // acionamento: o contator (Ligada, bytes 2-3) acompanhou o comando na mesma janela?\n      const m = /^b(\\d+)_(\\d)$/.exec(w.nome), c2 = vars.indexOf('b' + (+m[1] + 2) + '_' + m[2]), i2 = rs.findIndex(r => r.v[c2] === w.alvo);\n      if (i2 < 0) { w.sbMs = null; sbFalha++; } else { w.sbMs = rs[i2].t - w.t; sbT.push(w.sbMs); sbOk++; }\n    }\n    const chave = w.nome, A = w.alvo ? 'ligar' : 'desligar';\n    for (const o of [tot, porAlvo[A], (porBit[chave] = porBit[chave] || cont())]) { o.n++; o[c]++; }\n  });\n  return { total: tot, porAlvo, porBit, tOkMs: { p50: pct(tOk, 0.5), p95: pct(tOk, 0.95), max: tOk.length ? Math.max(...tOk) : null }, contator: REAL ? { ok: sbOk, falha: sbFalha, p50: pct(sbT, 0.5), p95: pct(sbT, 0.95) } : null, taxaPerdidaPct: tot.n ? Math.round(1000 * (tot.perdida + tot.voltou) / tot.n) / 10 : null };\n};\n\n// fase 0: zera os bits do padrao e espera assentar (nao conta)\nconst cur = {}; for (const nm of seq) { cur[nm] = false; node.send([{ variable: nm, payload: false, _dpbi: -1 }, null]); await sleep(120); }\nawait sleep(1500); R.leituras = []; R.erros = []; R.t0 = Date.now();\nfor (let i = 0; i < cfg.n && !R.parar; i++) {\n  const nm = seq[i % seq.length], v = !cur[nm]; cur[nm] = v;\n  R.escritas.push({ i, nome: nm, alvo: v ? 1 : 0, t: Date.now() });\n  node.send([{ variable: nm, payload: v, _dpbi: i }, null]);\n  await sleep(cfg.intervaloMs + Math.floor(Math.random() * (cfg.jitterMs + 1)));\n}\nawait sleep(cfg.janelaMs);\nR.rodando = false; R.fim = Date.now(); R.resumo = resumir();\nnode.status({ fill: 'green', shape: 'dot', text: 'fim: perda ' + R.resumo.taxaPerdidaPct + ' % de ' + R.resumo.total.n });\nreturn null;",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Sequencia: zera os bits do padrao -> escreve 1 bit por vez (alternando 1/0), um pedido S7 por bit, intervalo + jitter aleatorio (varia a fase em relacao ao ciclo do PLC) -> fecha a janela -> calcula o resumo.\n**Saida 1:** s7 out. **Saida 2:** resposta HTTP.",
+        "wires": [
+            [
+                "dpb_ru_s7_w"
+            ],
+            [
+                "dpb_ru_r_json"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_s7_w",
+        "type": "s7 out",
+        "z": "dpb_ru_tab",
+        "x": 700,
+        "y": 100,
+        "endpoint": "dpb_ru_ep_w",
+        "variable": "",
+        "name": "escreve 1 bit",
+        "info": "Grava 1 bit (msg.variable, msg.payload). Erros vao para o no catch.",
+        "wires": []
+    },
+    {
+        "id": "dpb_ru_r_json",
+        "type": "http response",
+        "z": "dpb_ru_tab",
+        "x": 900,
+        "y": 160,
+        "name": "resposta JSON",
+        "statusCode": "",
+        "headers": {
+            "Content-Type": "application/json"
+        },
+        "info": "Devolve a resposta HTTP ao chamador.",
+        "wires": []
+    },
+    {
+        "id": "dpb_ru_in_st",
+        "type": "http in",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 220,
+        "name": "GET /api/diag/perda-bit/real-unica/status",
+        "url": "/api/diag/perda-bit/real-unica/status",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "info": "Progresso e resumo da rodada.\n\n**Envia para:** status",
+        "wires": [
+            [
+                "dpb_ru_in_st_f"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_st_f",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 220,
+        "name": "status",
+        "func": "const R = flow.get('dpb_run');\nif (!R) { msg.payload = { rodando: false, mensagem: 'nenhuma rodada ainda' }; return msg; }\nconst ult = flow.get('dpb_ultLeitura');\nmsg.payload = { rodando: R.rodando, feitas: R.escritas.length, previstas: R.cfg.n, alvo: R.alvo, conexao: R.conexao, cfg: R.cfg, leituras: R.leituras.length,\n  ultimaLeituraHaMs: ult ? Date.now() - ult : null, erros: R.erros.length, resumo: R.resumo };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Le o estado da rodada no contexto do fluxo.",
+        "wires": [
+            [
+                "dpb_ru_r_json"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_av",
+        "type": "http in",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 580,
+        "name": "GET /api/diag/perda-bit/real-unica/ao-vivo",
+        "url": "/api/diag/perda-bit/real-unica/ao-vivo",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "info": "Dados novos da rodada para o trace da pagina (parametros e= e l=: proximos indices).\n\n**Envia para:** ao vivo",
+        "wires": [
+            [
+                "dpb_ru_in_av_f"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_av_f",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 580,
+        "name": "ao vivo",
+        "func": "// GET .../ao-vivo?e=<proxima escrita>&l=<proxima leitura>: devolve SO o que e novo (ate 500 linhas) para o trace da pagina\nconst R = flow.get('dpb_run'); const q = (msg.req && msg.req.query) || {};\nif (!R || !R.t0) { msg.payload = { rodando: !!(R && R.rodando), pronto: false, agora: Date.now() }; return msg; }\nlet e = Math.max(0, parseInt(q.e) || 0), l = Math.max(0, parseInt(q.l) || 0), reset = false;\nif (e > R.escritas.length) { e = 0; reset = true; } if (l > R.leituras.length) { l = 0; reset = true; }\nconst ws = R.escritas.slice(e, e + 500), ls = R.leituras.slice(l, l + 500);\nmsg.payload = { rodando: R.rodando, pronto: true, agora: Date.now(), t0: R.t0, vars: R.vars, cfg: R.cfg, alvo: R.alvo, conexao: R.conexao, reset, eN: e + ws.length, lN: l + ls.length,\n  escritas: ws.map(w => ({ i: w.i, nome: w.nome, alvo: w.alvo, t: w.t - R.t0 })), leituras: ls.map(r => ({ t: r.t - R.t0, v: r.v.join('') })) };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Devolve so escritas e leituras novas desde os indices pedidos.",
+        "wires": [
+            [
+                "dpb_ru_r_json"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_pa",
+        "type": "http in",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 280,
+        "name": "POST /api/diag/perda-bit/real-unica/parar",
+        "url": "/api/diag/perda-bit/real-unica/parar",
+        "method": "post",
+        "upload": false,
+        "swaggerDoc": "",
+        "info": "Interrompe a rodada apos o passo atual.\n\n**Envia para:** parar",
+        "wires": [
+            [
+                "dpb_ru_in_pa_f"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_pa_f",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 280,
+        "name": "parar",
+        "func": "const R = flow.get('dpb_run');\nif (R && R.rodando) { R.parar = true; msg.payload = { ok: true, mensagem: 'parando: termina o passo atual e fecha a janela' }; }\nelse msg.payload = { ok: false, mensagem: 'nao ha rodada em andamento' };\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Marca parar=true.",
+        "wires": [
+            [
+                "dpb_ru_r_json"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_csv",
+        "type": "http in",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 340,
+        "name": "GET /api/diag/perda-bit/real-unica/csv",
+        "url": "/api/diag/perda-bit/real-unica/csv",
+        "method": "get",
+        "upload": false,
+        "swaggerDoc": "",
+        "info": "CSV da rodada: ?tipo=escritas (uma linha por escrita com a classe) ou ?tipo=leituras (todas as leituras do PLC com o instante).\n\n**Envia para:** csv",
+        "wires": [
+            [
+                "dpb_ru_in_csv_f"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_in_csv_f",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 340,
+        "name": "monta csv",
+        "func": "// GET .../csv?tipo=escritas|leituras\nconst R = flow.get('dpb_run');\nif (!R || !R.fim) { msg.statusCode = 409; msg.headers = { 'Content-Type': 'application/json' }; msg.payload = { erro: 'rodada ainda nao terminou (GET .../status)' }; return msg; }\nconst tipo = (msg.req && msg.req.query && msg.req.query.tipo) || 'escritas';\nconst iso = t => new Date(t).toISOString();\nlet L = [];\nif (tipo === 'leituras') {\n  L.push(['tMs', 'iso'].concat(R.vars).join(','));\n  for (const r of R.leituras) L.push([r.t - R.t0, iso(r.t)].concat(r.v).join(','));\n} else {\n  L.push('i,nome,byte,bit,alvo,tMs,iso,classe,tOkMs,nLeituras,erro,alvo_banco,conexao,padrao,intervaloMs,rotulo,sbMs');\n  for (const w of R.escritas) { const m = /^b(\\d+)_(\\d)$/.exec(w.nome);\n    L.push([w.i, w.nome, m[1], m[2], w.alvo, w.t - R.t0, iso(w.t), w.classe || '', w.tOkMs == null ? '' : w.tOkMs, w.nLeituras || 0, (w.erro || '').replace(/,/g, ';'), R.alvo, R.conexao, R.cfg.padrao, R.cfg.intervaloMs, R.cfg.rotulo, w.sbMs == null ? '' : w.sbMs].join(',')); }\n}\nmsg.headers = { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename=\"diag_perda_bit_' + R.alvo + '_' + R.conexao + '_' + tipo + '.csv\"' };\nmsg.payload = L.join('\\n') + '\\n'; return msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Monta o CSV com o cabecalho e o nome do arquivo.",
+        "wires": [
+            [
+                "dpb_ru_r_csv"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_r_csv",
+        "type": "http response",
+        "z": "dpb_ru_tab",
+        "x": 900,
+        "y": 340,
+        "name": "resposta CSV",
+        "statusCode": "",
+        "headers": {},
+        "info": "Devolve a resposta HTTP ao chamador.",
+        "wires": []
+    },
+    {
+        "id": "dpb_ru_s7_r",
+        "type": "s7 in",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 440,
+        "endpoint": "dpb_ru_ep_w",
+        "mode": "all",
+        "variable": "",
+        "diff": false,
+        "name": "le o DB de teste (todas)",
+        "info": "Le todas as variaveis do diagnostico (modo all) na conexao de escrita (mesma conexao). Cada leitura vai para o no de coleta.",
+        "wires": [
+            [
+                "dpb_ru_coleta"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_coleta",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 440,
+        "name": "guarda a leitura",
+        "func": "// cada leitura do PLC: guarda o instante e o valor de TODOS os bits do DB de teste (so enquanto a rodada esta ativa)\nconst p = msg.payload;\nif (!p || typeof p !== 'object') return null;\nflow.set('dpb_ultLeitura', Date.now());\nconst R = flow.get('dpb_run');\nif (R && R.rodando && R.vars && R.leituras.length < 200000) R.leituras.push({ t: Date.now(), v: R.vars.map(k => (p[k] ? 1 : 0)) });\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Guarda instante + valor de todos os bits enquanto a rodada esta ativa (ate 200 mil linhas).",
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "dpb_ru_catch",
+        "type": "catch",
+        "z": "dpb_ru_tab",
+        "x": 160,
+        "y": 520,
+        "name": "erro de escrita",
+        "scope": [
+            "dpb_ru_s7_w"
+        ],
+        "uncaught": false,
+        "info": "Captura erro explicito do no S7 de escrita.",
+        "wires": [
+            [
+                "dpb_ru_erro"
+            ]
+        ]
+    },
+    {
+        "id": "dpb_ru_erro",
+        "type": "function",
+        "z": "dpb_ru_tab",
+        "x": 420,
+        "y": 520,
+        "name": "registra o erro",
+        "func": "// erro EXPLICITO de escrita do no S7 (timeout, recusa): fica ligado ao passo pelo _dpbi. Diferente de \"perdida\" (sem erro, bit nao ficou).\nconst R = flow.get('dpb_run');\nif (R && msg._dpbi !== undefined) R.erros.push({ i: msg._dpbi, t: Date.now(), msg: String((msg.error && msg.error.message) || 'erro') });\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "info": "Liga o erro ao passo (_dpbi) da rodada.",
+        "wires": [
+            []
+        ]
+    }
+]

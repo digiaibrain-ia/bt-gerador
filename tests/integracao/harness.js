@@ -13,7 +13,7 @@ const { caminhoFluxo, FERRAMENTAS, FERRAMENTAS_ARQUIVO, FIXTURES } = require('..
 const RED = require(path.join(RUNTIME, 'node_modules', 'node-red'));
 const express = require(path.join(RUNTIME, 'node_modules', 'express'));
 
-async function sobe({ fluxos = [], fluxosCaminho = [], plc = new PlcSimulado(), env = {}, envAbas = {}, servirHtml = false, jsonMiddleware = false } = {}) {
+async function sobe({ fluxos = [], fluxosCaminho = [], plc = new PlcSimulado(), env = {}, envAbas = {}, servirHtml = false, jsonMiddleware = false, admin = false } = {}) {
   verificaAmbiente(Object.assign({}, process.env, env), {});
   instalaGuardaRede();
   Object.assign(process.env, env);                       // ex.: WD_HTML_S reduzido nos testes do vigia
@@ -41,7 +41,7 @@ async function sobe({ fluxos = [], fluxosCaminho = [], plc = new PlcSimulado(), 
   const app = express();
   const server = http.createServer(app);
   const settings = {
-    userDir, flowFile: 'flows.json', httpAdminRoot: false, httpNodeRoot: '/', credentialSecret: 'teste-local-nao-usar',
+    userDir, flowFile: 'flows.json', httpAdminRoot: admin ? '/' : false, disableEditor: !!admin, httpNodeRoot: '/', credentialSecret: 'teste-local-nao-usar',
     telemetryEnabled: false, editorTheme: { projects: { enabled: false } }, logging: { console: { level: process.env.BT2_LOG_NIVEL || 'error', metrics: false, audit: false } },
   };
   if (jsonMiddleware) settings.httpNodeMiddleware = require('../../nodered/config/bt2_json_invalido_400_v0.1.js').criar(require(path.join(RUNTIME, 'node_modules', 'body-parser')));   // F2-1: so quando o teste pede
@@ -54,6 +54,7 @@ async function sobe({ fluxos = [], fluxosCaminho = [], plc = new PlcSimulado(), 
   RED.log.addHandler(capta);
   // (opcional, so para o F11) serve o HTML do medidor a partir da copia de DISCO do repositorio, na mesma origem do Node-RED de teste
   if (servirHtml) { app.use('/html', express.static(FERRAMENTAS, { index: false })); app.use('/html', express.static(FERRAMENTAS_ARQUIVO, { index: false })); app.use('/html', express.static(path.join(FIXTURES, 'ferramentas'), { index: false })); }
+  if (admin) app.use(settings.httpAdminRoot, RED.httpAdmin);   // so no teste da troca automatica de abas (API de administracao como no Node-RED real)
   app.use(settings.httpNodeRoot, RED.httpNode);
   await RED.start();
   server.listen(0, '127.0.0.1');

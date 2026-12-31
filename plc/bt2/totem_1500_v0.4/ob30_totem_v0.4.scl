@@ -1,0 +1,16 @@
+// ob30_totem v0.4 (18/12/2026) - OB cíclico de interrupção (OB30, 100 ms) com as 2 chamadas do FB950, uma por banco. Mesmo formato exportado pelo TIA.
+// Importe DEPOIS do FB950 e dos DBs de instância. Se o OB30 "CyclicInterrupt" ja existir no projeto, o TIA pergunta se substitui: pode substituir.
+// RASCUNHO, nao compilado no TIA.
+ORGANIZATION_BLOCK "CyclicInterrupt"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+
+BEGIN
+	"db3955i_totemEco_BC56"(NumChaves := 13,
+	                        AtrasoMs := T#300MS,
+	                        Banco := "db3950_TotemBC56");
+	
+	"db3965i_totemEco_BC400"(NumChaves := 13,
+	                         AtrasoMs := T#300MS,
+	                         Banco := "db3960_TotemBC400");
+END_ORGANIZATION_BLOCK

@@ -1,0 +1,15 @@
+PACOTE DE IMPLANTACAO BT2 v1.35 (02/12/2026) - SUBSTITUI o v1.34
+====================================================================
+O QUE MUDOU (teste de bancada de 02/12 a noite, arquivo teste_chaves_20261202_182803.json)
+ - Passos INDIVIDUAIS (1 chave): 40 de 40 ok, 2 reescritas em 94 passos. Os 54 passos que falharam foram TODOS de LOTE.
+ - Causa: o experimento "lote em UM pedido S7" (fluxos v3.16 em diante) foi RECUSADO pelo PLC real em todos os lotes: "PLC error [0x8104] This service is not implemented on the module or a frame error was reported" (HTTP 500 em poucos ms; o HTML refazia chave a chave, 15 a 25 s por passo).
+ - Correcao: chaves BC56 v3.18, BC400 v3.17, BC550 e BC595 v1.18 = o LOTE VOLTA a gravar um pedido S7 por bit (como na v3.15). Reescrita, janela do lote e guarda 409 PATAMAR_NO_PLC continuam.
+ - Fluxos: a nota de cabecalho dentro do fluxo ("... vX.Y - leia o info") agora tem a MESMA versao da aba (estava v3.7 x aba v3.17). O no "reserva de capacidade" nao fica mais por cima do "revalida na saida da fila".
+ - Nome dos arquivos de entrega: MAIUSCULAS_COM_SUBLINHADO_vX.Y (ex.: ENTREGA_IMPLANTACAO_BT2_v1.35.zip).
+ - Skill de comentarios SCL: watch table sempre com nome wt_..., uso de UDT, nome de entrega (docs/bt2/padroes/PADRAO_COMENTARIOS_SCL_SKILL_v1.1_wt_udt.md).
+ - Planilha de numeracao v7.6 (05_documentos). FB107 fb107_diagCb v0.4 esta em 16_diagnostico_cb/plc_diagnostico/.
+
+O QUE IMPORTAR (uma aba por vez, backup antes, carga DESACOPLADA): so as 4 abas de chaves da pasta 01_fluxos_importar (BC56 v3.18, BC400 v3.17, BC550 e BC595 v1.18). NAO importe patamar-plc-api agora: o Patamar do PLC ainda nao esta no 1515 e o fluxo mostra "getaddrinfo ENOTFOUND ${PLC_IP}" (o IP do endpoint S7 vem como texto ${PLC_IP}; ao importar um fluxo novo, preencha o IP nos endpoints dele).
+
+HONESTIDADE: provado so com PLC SIMULADO (o lote volta a 8 pedidos de 1 item, guarda 409, nota e visual). Se o PLC real aceita o lote de 3 e de 8 chaves como na v3.15 so a Validacao na bancada diz. SCL FB107/FB108 NAO compilados no TIA. Causa da perda de ~7 % dos bits por escrita continua desconhecida (a reescrita cobre).
+Regras do projeto: backup antes (TIA e Node-RED exportado), OK explicito do Reginaldo, PLC e Node-RED mudam juntos. NADA foi instalado no PC, no PLC nem no DSE a partir desta sessao.

@@ -4,7 +4,7 @@
 // Modulo testado: v0.6 por padrao. Para provar que um teste novo NAO e vacuo, rode contra a versao antiga:
 //   RODIZIO_MODULO=dashboard/modulos-fonte/rodizio_chaves_v0.5.js node --test tests/fb/rodizio_chaves.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('path');
-const MOD = process.env.RODIZIO_MODULO ? path.resolve(process.env.RODIZIO_MODULO) : path.join(__dirname, '../../dashboard/modulos-fonte/rodizio_chaves_v0.6.js');
+const MOD = process.env.RODIZIO_MODULO ? path.resolve(process.env.RODIZIO_MODULO) : path.join(__dirname, '../../dashboard/modulos-fonte/rodizio_chaves_v0.7.js');
 const R = require(MOD);
 const R05 = require('../../dashboard/modulos-fonte/rodizio_chaves_v0.5.js');   // referencia congelada para o teste diferencial
 

@@ -1,0 +1,23 @@
+TYPE "udt_TotemBanco"
+TITLE = udt_TotemBanco v0.4
+VERSION : 0.4
+////====================================
+//// udt_TotemBanco v0.4 (18/12/2026) - RASCUNHO, nao compilado no TIA.
+//// O QUE E   : a ESTRUTURA do totem para UM banco (mesma do DB principal): cb = comando, sb = retorno, setup = habilitar/desabilitar. 16 chaves (13 reais + 3 reserva).
+//// ONDE USA  : db3950_TotemBC56 e db3960_TotemBC400 sao criados DESTE tipo; o fb950_totemEco recebe o banco inteiro neste mesmo tipo (VAR_IN_OUT).
+//// OFFSETS   : cb.ligar X0.0..X1.7 | sb.ligada X2.0..X3.7 | setup.habilitada X4.0..X5.7  (iguais aos do DB3000/DB3100 do projeto principal).
+////=====================================
+   STRUCT
+      cb : Struct   // X0.0  COMANDO (escrito pelo Node-RED)
+         ligar : Array[1..16] of Bool;
+      END_STRUCT;
+
+      sb : Struct   // X2.0  RETORNO (escrito pelo FB950: segue o CB)
+         ligada : Array[1..16] of Bool;
+      END_STRUCT;
+
+      setup : Struct   // X4.0  HABILITAR / DESABILITAR (escrito pelo Node-RED)
+         habilitada : Array[1..16] of Bool;
+      END_STRUCT;
+   END_STRUCT;
+END_TYPE

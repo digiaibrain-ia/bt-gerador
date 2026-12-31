@@ -1,3 +1,4 @@
+// TODO BK-NS-01 (gravidade baixa): este teste confere a BARRA do modo NS (chips NS/catalogo/alterados e painel i), retirada na 1.10.253 a pedido do Reginaldo (MOSTRA_BARRA=false no modulo v0.3). As checagens da barra vao falhar ate decidirmos: voltar a barra ou reescrever o teste so para o preenchimento e as marcas de origem. Nao apagar nem enfraquecer sem OK.
 // Dados do ensaio: opcao "Por no de serie (MES)" (medidor 1.10.206). Abre o arquivo direto (file://), sem servidor. Exemplos de NS: SO os das normas (ETD 091 5.1-5.3, ETD 094 5.1-5.3).
 // Uso: node tests/e2e/dados_ensaio_ns.js     (MEDIDOR=nome.html para testar outra versao)
 const { chromium } = require('playwright');

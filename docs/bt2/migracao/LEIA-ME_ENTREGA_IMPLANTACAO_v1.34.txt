@@ -1,0 +1,18 @@
+PACOTE DE IMPLANTACAO BT2 v1.34 (02/12/2026)  — SUBSTITUI o v1.33
+====================================================================
+CORRECAO DE NUMERACAO: o v1.33 numerou o diagnostico como FB105 e o Patamar do PLC como FB106. Isso foi ERRO: FB105 e FB106 ja sao os rascunhos do lote por mascara (21/11, 05_documentos/PASSO_10..., plc_lote_rascunho)
+e a planilha nao os listava. Agora: **FB107 fb107_diagCb** (diagnostico) e **FB108 fb108_patamarPlc** (Patamar). DB de interface base+8 (DB3008/3108), instancia FB108 base+9, instancia FB107 base+10 (DB3010/3110, ja instaladas).
+Planilha corrigida: 05_documentos/PLANO_NUMERACAO_BLOCOS_PLC_v7.5.xlsx (registra FB102/FB103 = BC59,5; FB104 putDseCarga; FB105/FB106 = lote por mascara; conflito aberto do espelho 1200; FB109 em diante livres;
+os FB espelhos dos FB do JS NAO tem faixa reservada: proposta FB110-149 / FB50-99 aguardando confirmacao).
+No TIA o diagnostico instalado ainda e o FB102 provisorio: renumerar para FB107 DEPOIS do teste da tarde (Propriedades do FB > Numero = 107, nome fb107_diagCb).
+
+Regras do projeto: backup antes (TIA e Node-RED exportado), OK explicito do Reginaldo, uma aba por vez, carga de potencia DESACOPLADA nos testes, PLC e Node-RED mudam juntos. NADA foi instalado no PC, no 1515 nem no ET200.
+
+O QUE HA DE NOVO (igual ao v1.33, com os numeros certos)
+ - Medidor 1.10.241 (03_front_operacao): teste de acionamento das chaves (Rapido, Completo, Validacao, Personalizado) e painel "Patamar no PLC" (textos sem numero de bloco).
+ - Fluxos de chaves (01_fluxos_importar): BC56 v3.17, BC400 v3.16, BC550 e BC595 v1.17 = lote sem leitura em blocos + janela do lote + reescrita + lote em UM pedido S7 + guarda 409 PATAMAR_NO_PLC (inerte sem o Patamar).
+ - patamar-plc-api v0.2 (OPCIONAL; so com o FB108 no PLC). Gerenciador de logs v1.10, visor de API v0.5.
+ - PLC (RASCUNHOS nao compilados): 16_diagnostico_cb = FB107; 15_patamar_no_plc/plc_patamar_v0.3 = FB108, DB3008/3108, UDT.
+ - Documentos: analise dos testes de chaves, especificacao do Patamar no PLC v0.3, guia do Trace, roteiro do teste da tarde v0.2, backlog. Geradores em 17_geradores.
+HONESTIDADE: provado so com PLC SIMULADO. O SCL (FB107/FB108) NAO foi compilado no TIA. Depende da bancada/TI: offsets, comportamento real do 1515, FC100 nao exportado, causa da perda de ~7 % dos bits (a reescrita cobre).
+O Patamar Guiado antigo continua usando o lote pelo Node-RED: com o Patamar do PLC ATIVO ele leva 409 (use o painel "Patamar no PLC" ate a fase 3).

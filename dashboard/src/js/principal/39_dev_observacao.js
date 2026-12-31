@@ -15,7 +15,7 @@
   const lib=()=>testeDesbloqueado===true;
   const limpa=o=>{if(o==null)return null;try{const x=JSON.stringify(o);return x.length<=800?JSON.parse(x):{_truncado:x.slice(0,799)+'…'}}catch(e){return null}};
   /* sigla do Card/Subcard (PADRAO_SIGLAS_CARDS.md) a partir do elemento: popup primeiro, depois a seção da tela. Fora disso = app */
-  const DLG={dlgPatDet:'bco',dlgChSetup:'bco.SU',dlgDseSim:'sim.DSE',dlgChHD:'bco.HD',dlgLogs:'bco.LOG',dlgDados:'ens.DAD',dlgModo:'modo.POP',dlgMotor:'med.MOT',dlgAgua:'med.FX',dlgParam:'med.FX',dlgGrand:'med',dlgDemo:'DEV.DEM',dlgDevCards:'DEV.CARDS',dlgReg:'reg',dlgGrafico:'gra',dlgGuiado:'bco',dlgTabPot:'bco',dlgEtapa:'ens',dlgRes:'ens',dlgFim:'ens'};
+  const DLG={dlgPatDet:'bco',dlgConfPat:'bco.CNF',dlgChSetup:'bco.SU',dlgDseSim:'sim.DSE',dlgChHD:'bco.HD',dlgLogs:'bco.LOG',dlgDados:'ens.DAD',dlgModo:'modo.POP',dlgMotor:'med.MOT',dlgAgua:'med.FX',dlgParam:'med.FX',dlgGrand:'med',dlgDemo:'DEV.DEM',dlgDevCards:'DEV.CARDS',dlgReg:'reg',dlgGrafico:'gra',dlgGuiado:'bco',dlgTabPot:'bco',dlgEtapa:'ens',dlgRes:'ens',dlgFim:'ens'};
   const SECC={modoCard:'modo',ens:'ens',gra:'gra',med:'med',bco:'bco',reg:'reg'};
   function area(el){try{const d=el&&el.closest?el.closest('dialog'):null;if(d)return d.id||'dialog';const c=el&&el.closest?el.closest('section[id]'):null;return c?c.id:'tela'}catch(e){return 'tela'}}
   function cardDe(el){try{const d=el&&el.closest?el.closest('dialog'):null;if(d)return DLG[d.id]||'app';const c=el&&el.closest?el.closest('section[id]'):null;return (c&&SECC[c.id])||'app'}catch(e){return 'app'}}

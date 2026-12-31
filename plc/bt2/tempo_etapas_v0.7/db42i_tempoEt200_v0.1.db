@@ -1,0 +1,9 @@
+﻿DATA_BLOCK "db42i_tempoEt200"
+{ S7_Optimized_Access := 'FALSE' }
+AUTHOR : RegLobo
+VERSION : 0.1
+"fb4_tempoEt200"
+
+BEGIN
+
+END_DATA_BLOCK

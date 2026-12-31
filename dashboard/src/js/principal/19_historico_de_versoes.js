@@ -1,4 +1,110 @@
 const HISTORICO=[
+  {v:"1.10.263",d:"12/12/2026",i:[
+    'Retirado o modo DEV "sem Ligar banco" (caixa em Detalhes do Patamar e o batimento a cada 2 s que gerava 404 no log). O assunto foi cancelado; o intertravamento volta a ser so o do Node-RED/PLC.'
+  ]},
+  {v:"1.10.262",d:"12/12/2026",i:[
+    'CONFERÊNCIA DO CÁLCULO: o tempo ("11 s") continuava aumentando depois que a revalidação do catálogo terminava; agora para no instante em que acaba.'
+  ]},
+  {v:"1.10.261",d:"11/12/2026",i:[
+    'DETALHES DO PATAMAR: em Salvamento "Por patamar" os chips mostram "Operador: não se aplica" e "Salvamento: por patamar" (verdes), porque o Patamar liga sozinho nesse modo; antes mostravam um ✗ vermelho que contradizia o "Patamar: On" do card. Retirado o bloco repetido da 1.10.260 (a regra que desliga o Patamar sem Operador/Salvamento ja existia).',
+    'MODO: saiu a secao "Modo do Node-RED (PLC)" (o seletor Manual/Automatico fica escondido, a logica continua); "Perguntar ao final" ficou so com o titulo e o icone i; "Impressao automatica" ficou so com as duas caixas (a pasta e a do Registro).',
+    'HABILITAR/DESABILITAR (dlgChHD): abre com 560 x 677 px na posicao 483, 6 (a lista rola dentro).'
+  ]},
+  {v:"1.10.260",d:"11/12/2026",i:[
+    'PATAMAR: o chip do card nao mostra mais "Patamar: On" quando o Detalhes diz que o automatico nao esta liberado (Operador em Manual ou salvamento automatico sem SIDSE). Se a condicao se perde, o Patamar desliga junto e avisa.'
+  ]},
+  {v:"1.10.259",d:"11/12/2026",i:[
+    'DETALHES DO PATAMAR: "Operador", "Salvamento" e "Fonte do DSE" ficam na mesma linha, em chips menores. A fonte do DSE agora e um indicador (verde = SIDSE, amarelo = DSE real); tocar nele ainda alterna, com as mesmas travas de antes.',
+    'DEV sem Ligar banco no PLC (so SIDSE): com a caixa ligada e servidor Node-RED real, a tela envia um batimento a cada 2 s para POST /api/chaves/56|400/dev. Exige flow chaves v3.20 + FB101 v0.9 (nao aplicados; so com backup e OK). Sem eles a rota nao existe e a tela avisa.'
+  ]},
+  {v:"1.10.258",d:"11/12/2026",i:[
+    'CONFERENCIA: retirado "Conferir passo a passo" (o proprio Patamar ja faz o mesmo). O dialogo do chip agora e so "Revalidar catalogo" (so calcula, nao comanda): lista os modelos com problema, guarda a memoria e exporta (JSON/CSV). Fechar a janela no meio cancela.'
+  ]},
+  {v:"1.10.257",d:"10/12/2026",i:[
+    'PATAMAR: o bloco "Conferencia do calculo" (botoes, lista de conferencias, Exportar) SAIU do card do Patamar e nao mexe mais no layout. Fica somente no dialogo aberto pelo chip "Conferir".'
+  ]},
+  {v:"1.10.256",d:"10/12/2026",i:[
+    'REGISTRO DO ENSAIO: o preenchimento enviado ao PLC leva PS/NS, PN e NS; a leitura de volta confere os tres (so quando o fluxo v1.13 estiver no ar; com o fluxo antigo nada muda). Relatorio PDF mostra PN e NS. Fluxo v1.13 + DB2100 v0.5 (todas as String[20] -> [40], PS/NS tambem [40]) preparados, NAO aplicados.'
+  ]},
+  {v:"1.10.255",d:"10/12/2026",i:[
+    'DADOS DO ENSAIO: nos campos PN e NS separados, sai o "M" antes do 9 do PN e o "S" do NS (ex.: M9SGD40060019SDSWA00903 -> PN 9SGD40060019, NS DSWA00903). O campo PS/NS continua com o texto inteiro.'
+  ]},
+  {v:"1.10.254",d:"10/12/2026",i:[
+    'CONFERENCIA (Patamar): agora abre num DIALOGO proprio pelo chip "Conferir" (ao lado de Detalhes); o card do Patamar so avisa que ela esta aberta. Retirado o modo "comandando as chaves" (so calcula, nada e comandado). Sempre ha Fechar (e o X): fechar no meio guarda o que ja foi conferido como INTERROMPIDA. Um unico botao "Exportar" (JSON ou CSV); arquivo conferencia_patamar_AAAAMMDD_HHMMSS (hora local, com o _). Textos longos viraram icone i. Revalidar catalogo guarda ate 500 problemas e rola na tela. So roda com Demo/SIDSE (nunca com DSE real) e com o ensaio parado.',
+    'DEV: caixa "liberar chaves sem Ligar banco" em Detalhes > Ajustes (so Demo/SIDSE; com DSE real o bloqueio volta). Serve para testar o Patamar sem gerador real. Nao muda o PLC: o intertravamento dele pode continuar recusando comandos.',
+    'DADOS DO ENSAIO: PS/NS + Enter limpa o restante dos campos e preenche kVA/Hz, PN, NS e Potencia; guarda um rascunho escondido (nao envia ao PLC nem fecha a janela). PS/NS, PN e NS passam a ir ao registro do ensaio (flow v1.11 / DB2100 v0.3, campos novos no fim do DB; sem o DB novo no PLC o registro fica como na v1.10).'
+  ]},
+  {v:"1.10.253",d:"10/12/2026",i:[
+    'DADOS DO ENSAIO: RETIRADA a barra do modo "Por no de serie (MES)" ("Gerador - ETD 091 rev.05 - no 45", chips "NS 4", "catalogo 5", "2 alterados" e o painel i). Era so um resumo; o preenchimento pelo NS e as barras de cor de origem nos campos continuam. Modulo dados_ensaio_ns v0.3 (MOSTRA_BARRA = false volta a barra).'
+  ]},
+  {v:"1.10.252",d:"10/12/2026",i:[
+    'DADOS DO ENSAIO: o campo PS/NS agora tambem separa o texto em dois campos abaixo dele: PN (tudo antes do S que abre o numero de serie) e NS (do S em diante). Ex.: M9SGD40060019SDSWA00903 -> PN M9SGD40060019, NS SDSWA00903. Sem esse S, so kVA e Hz sao lidos. PN e NS ficam na tela (nao entram no registro do ensaio nem no relatorio nesta versao).'
+  ]},
+  {v:"1.10.251",d:"10/12/2026",i:[
+    'DADOS DO ENSAIO: novo campo "PS/NS" (digite ou cole o texto do 4E, ex.: M9SGD40060019SDSWA00903, e de Enter ou saia do campo). Le SO duas coisas: depois do 5o caractere, a potencia em kVA (2 a 4 digitos) e a frequencia (50 ou 60); preenche Frequencia e, em 60 Hz, a Potencia (kW) pela Tabela de potencia 60 Hz. Todo o resto continua digitado a mao. Texto que nao se encaixa nao altera nada e mostra o motivo.'
+  ]},
+  {v:"1.10.250",d:"10/12/2026",i:[
+    'PATAMAR: novo bloco "Conferencia do calculo" no card do Patamar. "Conferir passo a passo (so calcula)" percorre o ciclo REAL do Patamar (mesmo sugere, plano de sub-degraus e passos) degrau a degrau: mostra o que liga/desliga, a carga depois do passo, o alvo, o limite e as chaves de cada banco; o operador marca Confere ou Nao confere (com observacao). Nada e comandado: o estado das chaves e virtual. "Conferir comandando as chaves" faz o mesmo, mas cada passo conferido e executado de verdade (mesmo executaPasso do Aplicar), so com a carga DESACOPLADA e com confirmacao.',
+    'Diferenca de ate 0,05 kW e arredondamento e NAO reprova. Reprova so o que passa do limite de seguranca; fora da faixa do trecho vira aviso.',
+    'Cada conferencia concluida fica guardada no navegador (modelo, kW a 100 %, modo, resultado) e pode ser exportada em JSON e CSV. "Revalidar catalogo" roda o ciclo (so calcula) em todos os modelos do catalogo, com os bancos marcados no momento, e lista os que passam do limite ou saem da faixa.',
+    'Interno: o corpo de cada passo do Aplicar virou a funcao executaPasso (sem mudar o comportamento) para a conferencia usar o mesmo codigo.'
+  ]},
+  {v:"1.10.249",d:"10/12/2026",i:[
+    'PATAMAR: o "Ajustes avancados" deixou de ser editavel. Virou o card "Parametros do Patamar" (somente leitura, por secao: Seguranca, Entrada das chaves, Sub-degraus) com os mesmos valores de antes (limite 110 %, excesso 2,5 pts, degrau teorico 30 %, pausa 5 s, DSE 5 s, grupo de 3, 1000 ms entre grupos, janela 1 s, passos 5/10/3 e 4 pts, sobreposicao 5 pts). Nada e guardado no navegador: cada operador ve os mesmos valores; para mudar, so por versao nova. Somente o combustivel continua sendo escolha do operador.',
+    'CALCULO EXATO: alvo em kW, excesso, teto da sobreposicao, degrau e sub-degraus passaram a usar aritmetica de inteiros (milesimos de kW e centesimos de ponto %) nas funcoes RodizioChaves.alvoKw e subDegraus (modulo v0.7). Teste novo tests/fb/degraus_exatos.test.js compara com conta exata para todas as potencias do catalogo x 30/50/100/107 %.'
+  ]},
+  {v:"1.10.248",d:"09/12/2026",i:[
+    'RETIRADO o botao "⚠ Registrar defeito" (RNC) e todo o modulo rnc_defeito (janela, aviso de serie bloqueada, fila de envio) e a fase RNC do robo Dev/Operador oculto (decisao do Reginaldo: enxugar o codigo). Os arquivos ficaram em dashboard/modulos-fonte/arquivo/ e no historico do Git. O fluxo Node-RED rnc-api NAO foi alterado nem removido de producao.'
+  ]},
+  {v:"1.10.247",d:"09/12/2026",i:[
+    'RETIRADO o menu ☰ (arquivo menu_dev_v0.3.js): nao e mais necessario (decisao do Reginaldo). O medidor deixa de carregar arquivo externo e fica 100 % autocontido. As ferramentas continuam abrindo pelo index.html.',
+    'ESCONDIDO o botao "🧠 Patamar no PLC" do card Patamar: ele chama a rota /api/patamar/ (fluxo patamar-plc-api) e o FB108, que ainda nao estao em producao no PC BT2. O codigo continua no medidor: para reabilitar, PATAMAR_PLC_VISIVEL = true em 42_patamar_plc.js.'
+  ]},
+  {v:"1.10.246",d:"09/12/2026",i:[
+    'RETIRADO o botão "🧪 Teste de chaves" do card Patamar (janela com Rápido, Completo, Validação, Ensaio reduzido e Personalizado), o módulo 41_teste_acionamento_chaves.js e o gancho CH_TESTE_REQ. Motivo: era uma ferramenta de bancada que manda comando às chaves reais dentro do HTML de produção, e a medição de tempo por etapa agora é feita pelo registro_tempos_chaves (ferramenta do notebook) com os blocos de tempo dos PLCs (FB109, FB4, FB5). O Patamar (Guiado e no PLC), CH_LOTE, CH_PLC_ATIVO, CH_EM_VOO e a abertura urgente NÃO mudaram. O módulo ficou guardado em dashboard/arquivo/.'
+  ]},
+  {v:"1.10.245",d:"03/12/2026",i:[
+    'Ensaio reduzido: nenhum patamar e mais PULADO. Com modelos pequenos (ex.: 9 kW a 100 %, chaves de 3 a 5 kW) o patamar de 50 % caia no mesmo conjunto de 30 % e nada era comandado. Agora, quando so somar nao resolve (mesmas chaves do patamar anterior ou erro acima da tolerancia), o plano TROCA chaves: primeiro desliga as que saem (lote de desligar, por seguranca) e depois liga as novas. A previa mostra "TROCA: desliga N chave(s)" e avisa se ainda restar um patamar igual ao anterior; o relatorio traz as chaves desligadas por patamar.'
+  ]},
+  {v:"1.10.244",d:"03/12/2026",i:[
+    'Teste de chaves: quando o teste TERMINA, o painel do meio vira um aviso grande e colorido (verde "TESTE CONCLUÍDO", âmbar "INTERROMPIDO", vermelho "COM FALHA") com o número de passos, de falhas e o veredito (Validação/Reduzido); a linha de status final também fica em negrito. Antes o painel ficava parado no último passo ("passo 3 de ~3") e o fim passava despercebido.'
+  ]},
+  {v:"1.10.243",d:"03/12/2026",i:[
+    'Ensaio reduzido: o plano de chaves agora testa varias estrategias (subir do menor para o maior patamar guardando as chaves pequenas para o ajuste fino, e escolher de tras para a frente) e fica com a de MENOR erro maximo. Na bancada (BC56+BC400, modelo de 378 kW) a 100 % o erro era +11 kW; agora fica em poucos kW. Tolerancia padrao 3 kW (campo "Tolerância ± kW", ajustável de 0,5 a 50): as chaves vao de 3 a 50 kW e o menor erro possivel depende de quais chaves estao habilitadas.'
+  ]},
+  {v:"1.10.242",d:"03/12/2026",i:[
+    'Teste de chaves › novo preset "ENSAIO REDUZIDO": escolhe um modelo na MESMA lista da Tabela de potência (só os que cabem nos bancos marcados; ⭐ = pior caso, mais chaves ligadas), calcula os patamares 30/50/100/107 % e comuta as chaves de verdade com poucos segundos por patamar. Confere a comutação (cb do PLC e retorno do ET200), o degrau (máx. % do kW a 100 %, padrão 30 %, provisório) e o kW ligado contra o alvo (± tolerância). Avanço AUTOMÁTICO ou MANUAL (botão "Aplicar patamar" libera cada patamar). Para na primeira falha e abre tudo. O relatório (.md/.json) traz a tabela por patamar. Cálculo próprio do teste: não comanda o Patamar Guiado. Carga DESACOPLADA.'
+  ]},
+  {v:"1.10.241",d:"02/12/2026",i:[
+    'Painel "Patamar no PLC": os textos deixam de citar número de bloco do PLC (o Patamar do PLC é o FB108; a 1.10.240 dizia FB106 por engano de numeração, FB106 já é o rascunho do lote por máscara). Mesma função da 1.10.240; precisa do fluxo patamar-plc-api v0.2.'
+  ]},
+  {v:"1.10.240",d:"02/12/2026",i:[
+    'PATAMAR CONDUZIDO PELO PLC (fase 2): novo botão "🧠 Patamar no PLC" (junto do Teste de chaves) abre o painel que PEDE e MOSTRA o Patamar do PLC (FB106): escolha das chaves (clique), Enviar seleção, Aplicar (Manual), Rearmar falha, modo Manual/Auto, parâmetros (grupo, espaço, kW por passo e total). Só envia o pedido à API do Node-RED (/api/patamar/{56,400}); nunca comanda chave por fora. "PLC conduz o Patamar" só habilita depois de marcar "carga DESACOPLADA" e o padrão no PLC é desativado. Mostra plano (tracejada), comandada (âmbar), confirmada (verde), falha (vermelha), desabilitada (riscada), kW plano/aplicado/diferença, passo, motivo e batimento (vida). Com o Patamar ativo o Node-RED recusa LIGAR por fora (409) e o painel explica. Exige os fluxos patamar-plc-api v0.1 e chaves v3.17/v3.16 e o FB106 no PLC (rascunho).'
+  ]},
+  {v:"1.10.239",d:"02/12/2026",i:[
+    'TESTE DE CHAVES (pedidos do Reginaldo): (1) janela mais enxuta: aviso de uma linha, tipos de teste como botões pequenos (a explicação fica no balão ao passar o mouse), tempos e opções em linhas compactas; (2) BANCOS sempre visíveis no topo e valem para Rápido, Completo, Validação e Personalizado (a escolha fica lembrada neste navegador); (3) novo tipo VALIDAÇÃO: o que o Patamar usa (lote, grupos de 1, 3 e 8, 10 repetições); no fim a leitura rápida diz APROVADO ou REPROVADO (0 passos com falha, 0 erros 504, 0 perdidos); (4) conta as REESCRITAS que o fluxo novo (chaves-56 v3.15 etc.) fez sozinho: coluna Reesc. na tabela e frase na leitura rápida; (5) painel visual animado acima da tabela: Comando (HTTP) → PLC 1515 (cb) → ET200 (retorno), com os tempos de cada etapa e as chaves acendendo (tracejada = esperando, âmbar = o PLC mostrou o comando, verde = ligada, vermelha = faltou); respeita "reduzir movimento".'
+  ]},
+  {v:"1.10.238",d:"01/12/2026",i:[
+    'TESTE DE CHAVES: o nome dos arquivos exportados (teste_chaves_AAAAMMDD_HHMMSS) usava a hora UTC e saía 3 h adiantado em relação ao Gerenciador de logs; agora usa a hora local do PC, igual ao Gerenciador. As datas dentro do JSON continuam em UTC (padrão ISO, terminam em Z).'
+  ]},
+  {v:"1.10.237",d:"01/12/2026",i:[
+    'TESTE DE CHAVES, depois da primeira bancada (pedidos do Reginaldo): (1) o teste detecta o Node-RED SEM a rota /lote (404) e PULA o modo Lote com aviso, em vez de gastar 15 s por passo e encher o relatório de falsos erros (na bancada 48 de 104 passos eram só isso); (2) janela mais simples: 3 tipos de teste, Rápido (padrão: grupos de 1, 2, 4 e 8 nos dois bancos, 2 repetições, estimativa de tempo na tela), Completo e Personalizado (só este mostra as opções); (3) quando um passo falha guarda o diagnóstico do banco (falha de retorno, contator colado, eco, comunicação), marca "PERDIDO" quando o PLC nunca mostrou o comando em 15 s, repete sozinho a chave perdida e traz uma "Leitura rápida" no relatório (tempo por comando, perdidos, repetições); (4) ícone animado no título (chave que abre e fecha enquanto roda, respeita "reduzir movimento") e janela que nasce em esquerda 175 / topo 38 / largura 849. Nada muda nos comandos existentes.'
+  ]},
+  {v:"1.10.236",d:"01/12/2026",i:[
+    'TESTE DE ACIONAMENTO DAS CHAVES (ideia do Reginaldo, para "descomplicar o problema das chaves"): novo botão "🧪 Teste de chaves" no card Patamar, só no modo DEMO + PLC. Liga e desliga as chaves REAIS de forma individual e em grupos de 2, 3, 4, 5, 8 (muitas) ou todas, em lote, em rajada (como era antes) ou um a um, mede o tempo do comando, o tempo até o 1515 mostrar o comando (cbLigar) e até o ET200 devolver o retorno (ligada), e registra erros (504 etc.). Só roda com o ensaio parado, o Patamar Guiado desligado e a caixa "carga de potência DESACOPLADA" marcada; confere que o banco está ligado/em Auto e que todas as chaves estão abertas antes de começar; no fim (ou em Parar teste) reabre tudo pela abertura urgente. Cada passo vai para o log de desenvolvimento (card bco.TST) e para a tabela; Exportar baixa relatório (.md), dados (.json) e tabela (.csv). Não muda nenhum comando existente. Usa o mesmo caminho de POST das chaves (gancho window.CH_TESTE_REQ). Rodar só com a carga desacoplada e mandar o relatório para análise.'
+  ]},
+  {v:"1.10.235",d:"01/12/2026",i:[
+    'CORREÇÃO DE SEGURANÇA (BUG-20261201-RH3K, achado da inspeção do Patamar pela skill do Sandeco): "Abrir TODAS" (e a parada por DSE sem resposta e o degrau de 0 %) NÃO abria as chaves que ainda estavam sendo enviadas ao PLC: o clique de abrir era ignorado para chave "em envio" e, com o comando em lote (1.10.233/234), até 3 chaves terminavam LIGADAS por até 6 s sem ninguém reabri-las (reproduzido: as 3 chaves do lote ficaram ligadas). Agora, com o PLC real, a abertura é URGENTE: um comando só por banco (/lote com "desligar", que o fluxo trata como segurança e passa pela quarentena), sem esperar vaga na fila de envio do navegador, cancelando qualquer "ligar" que ainda esperava na fila; inclui também as chaves LIGADAS (feedback do PLC) e as de estado INCERTO (comando que deu 504 e que o PLC ainda pode aplicar). Fluxo antigo sem /lote: desliga chave a chave em paralelo. Falha ao abrir vira o alerta CHV-009. Demo local e o clique do OPERADOR numa chave em envio não mudam. Não resolve: nova tentativa após 504, rearme do FB mãe em FALHA, estimativa de duração do plano (BK-PLC-04, BK-FBV-01, BUG-6427). Um "ligar" já ENVIADO por outra conexão pode, em tese, chegar ao fluxo depois do desligar (corrida de milissegundos): confirmar na bancada.'
+  ]},
+  {v:"1.10.234",d:"01/12/2026",i:[
+    'GRUPOS DE CHAVES no Patamar (pedido do Reginaldo: "não precisa entrar chave a chave; pode entrar de 2 a 3 por vez, respeitando o tempo entre os agrupados"). Cada passo do Escalonador passa a entrar em GRUPOS de até 3 chaves por banco (novo campo "Chaves por grupo", padrão 3), com uma pausa entre os grupos (campo "Tempo entre grupos (ms)", padrão 1000), contada depois que o PLC confirmou o grupo anterior. Com Node-RED que tem o comando em lote, cada grupo é um comando só (tudo ou nada); sem ele, o grupo vai por cliques, no máximo 2 juntos (a fila do fluxo antigo leva ~0,6 s por comando e a janela é de 2 s). Os dois bancos andam em paralelo; dentro de um banco os grupos andam em fila, inclusive de um passo para o seguinte. A duração estimada do plano soma as pausas e o tempo de cada grupo. Abrir TODAS ou um novo Aplicar cancelam os grupos que faltam. Substitui o "Espaço entre chaves" da 1.10.232/233 (o campo de tempo passou a valer entre grupos, não entre chaves). Continua aberto: nova tentativa após 504 e rearme do FB mãe (BK-PLC-04, BK-FBV-01). 3 por grupo e 1000 ms são ASSUMIDOS: confirmar na bancada.'
+  ]},
+  {v:"1.10.233",d:"01/12/2026",i:[
+    'COMANDO EM LOTE no Patamar (pedido do Reginaldo: simplificar; causa vista no teste de bancada de 30/11, ver docs/bt2/ensaio/ANALISE_TESTE_BANCADA_2026-11-30.md). Com o Node-RED real, cada passo do Escalonador manda UM comando por banco com todas as chaves do passo (rota POST /api/chaves/{banco}/lote, que já existe nos fluxos chaves-56 v3.13 e chaves-400 v3.12), em vez de um comando por chave: acaba a fila de ~0,6 s por chave e o 504 do último da rajada. Tudo ou nada: se o lote falhar, a tela reverte todas as chaves dele. Fluxo antigo sem a rota (o PC da bancada tem v3.7/v3.6): o medidor percebe o 404 e volta sozinho ao espaço entre chaves da 1.10.232 (500 ms). Nova caixa "Comando em lote (1 por banco)" nos Detalhes do Patamar (marcada por padrão). A duração do plano não soma mais o espaçamento quando o lote está em uso. Sem Node-RED real (Demo local) nada muda. NÃO muda: nova tentativa após 504 e rearme do FB mãe (continuam abertos, BK-PLC-04 e BK-FBV-01). Para usar o lote na bancada é preciso importar os fluxos v3.13/v3.12 no Node-RED (backup antes, com OK do Reginaldo).'
+  ]},
+  {v:"1.10.232",d:"01/12/2026",i:[
+    'ESPAÇO ENTRE CHAVES no Patamar (achado do teste de bancada de 30/11, ver docs/bt2/ensaio/ANALISE_TESTE_BANCADA_2026-11-30.md): o Escalonador mandava 3 a 5 chaves no mesmo milissegundo; o fluxo leva ~0,6 s por comando e a confirmação do PLC vence em 2 s, então a última da fila dava 504 e a carga ficava incompleta (13 kW a menos no degrau de 100 %). Agora cada passo comanda UMA chave por vez, com 500 ms entre elas (novo campo "Espaço entre chaves (ms)" nos Detalhes do Patamar; 0 = como antes). O estado da chave é conferido na hora de cada clique; "Abrir TODAS" e um novo Aplicar cancelam os cliques que faltam. A duração do plano passa a incluir o espaçamento, então o cronômetro e o FB mãe esperam o tempo certo. Não muda mais nada: sem retentativa após 504 e sem mudar o rearme do FB mãe (ficam para outra versão, com OK). 500 ms é ASSUMIDO: confirmar na bancada.'
+  ]},
   {v:"1.10.231",d:"19/11/2026",i:[
     'Passo 6 da auditoria: DEBOUNCE E HISTERESE de alarmes por criticidade (pedido do Reginaldo, que decidiu por critério técnico). As ocorrências de comunicação/disponibilidade (COM-001, COM-002, COM-003, COM-005, DSE-001, DSE-002, CHV-005, CHV-006) só aparecem se a causa durar 10 s e, depois de ativas, só normalizam depois de 5 s normais; uma causa que some antes nunca aparece (45 de 88 ciclos da bancada de 17/11 duraram menos de 10 s). NUNCA se atrasam: chave sem retorno e contator colado (CHV-007/008), comando não executado (CHV-001), Node-RED zerou as chaves (CHV-004), estado seguro não confirmado (CHV-009), comando bloqueado (CHV-002), dados do ensaio (ENS-001/002/003), erro interno (SIS-001) e os alarmes e proteções do DSE. Os tempos são ASSUMIDOS: a Engenharia confirma por categoria. window.OCOR_DEBOUNCE_ESCALA = 0 desliga (só diagnóstico).'
   ]},

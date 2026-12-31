@@ -1,0 +1,19 @@
+diff --git a/dashboard/src/js/principal/19_historico_de_versoes.js b/dashboard/src/js/principal/19_historico_de_versoes.js
+index 5dc051b..1d1ab2b 100644
+--- a/dashboard/src/js/principal/19_historico_de_versoes.js
++++ b/dashboard/src/js/principal/19_historico_de_versoes.js
+@@ -1,4 +1,7 @@
+ const HISTORICO=[
++  {v:"1.10.235",d:"01/12/2026",i:[
++    'CORREÇÃO DE SEGURANÇA (BUG-20261201-RH3K, achado da inspeção do Patamar pela skill do Sandeco): "Abrir TODAS" (e a parada por DSE sem resposta e o degrau de 0 %) NÃO abria as chaves que ainda estavam sendo enviadas ao PLC: o clique de abrir era ignorado para chave "em envio" e, com o comando em lote (1.10.233/234), até 3 chaves terminavam LIGADAS por até 6 s sem ninguém reabri-las (reproduzido: as 3 chaves do lote ficaram ligadas). Agora, com o PLC real, a abertura é URGENTE: um comando só por banco (/lote com "desligar", que o fluxo trata como segurança e passa pela quarentena), sem esperar vaga na fila de envio do navegador, cancelando qualquer "ligar" que ainda esperava na fila; inclui também as chaves LIGADAS (feedback do PLC) e as de estado INCERTO (comando que deu 504 e que o PLC ainda pode aplicar). Fluxo antigo sem /lote: desliga chave a chave em paralelo. Falha ao abrir vira o alerta CHV-009. Demo local e o clique do OPERADOR numa chave em envio não mudam. Não resolve: nova tentativa após 504, rearme do FB mãe em FALHA, estimativa de duração do plano (BK-PLC-04, BK-FBV-01, BUG-6427). Um "ligar" já ENVIADO por outra conexão pode, em tese, chegar ao fluxo depois do desligar (corrida de milissegundos): confirmar na bancada.'
++  ]},
+   {v:"1.10.234",d:"01/12/2026",i:[
+     'GRUPOS DE CHAVES no Patamar (pedido do Reginaldo: "não precisa entrar chave a chave; pode entrar de 2 a 3 por vez, respeitando o tempo entre os agrupados"). Cada passo do Escalonador passa a entrar em GRUPOS de até 3 chaves por banco (novo campo "Chaves por grupo", padrão 3), com uma pausa entre os grupos (campo "Tempo entre grupos (ms)", padrão 1000), contada depois que o PLC confirmou o grupo anterior. Com Node-RED que tem o comando em lote, cada grupo é um comando só (tudo ou nada); sem ele, o grupo vai por cliques, no máximo 2 juntos (a fila do fluxo antigo leva ~0,6 s por comando e a janela é de 2 s). Os dois bancos andam em paralelo; dentro de um banco os grupos andam em fila, inclusive de um passo para o seguinte. A duração estimada do plano soma as pausas e o tempo de cada grupo. Abrir TODAS ou um novo Aplicar cancelam os grupos que faltam. Substitui o "Espaço entre chaves" da 1.10.232/233 (o campo de tempo passou a valer entre grupos, não entre chaves). Continua aberto: nova tentativa após 504 e rearme do FB mãe (BK-PLC-04, BK-FBV-01). 3 por grupo e 1000 ms são ASSUMIDOS: confirmar na bancada.'
+   ]},
+diff --git a/dashboard/src/versao.json b/dashboard/src/versao.json
+index 744a158..90eee09 100644
+--- a/dashboard/src/versao.json
++++ b/dashboard/src/versao.json
+@@ -1 +1 @@
+-{"nome": "medidor_gerador", "versao": "1.10.234", "data": "01/12/2026"}
++{"nome": "medidor_gerador", "versao": "1.10.235", "data": "01/12/2026"}

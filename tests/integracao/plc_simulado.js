@@ -11,7 +11,7 @@ const dorme = ms => new Promise(r => setTimeout(r, ms));
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 function parseAddr(addr) {
-  const m = /^DB(\d+),(X|BYTE|INT|REAL|S)(\d+)(?:\.(\d+))?$/.exec(String(addr).trim());
+  const m = /^DB(\d+),(X|BYTE|WORD|DINT|INT|REAL|S)(\d+)(?:\.(\d+))?$/.exec(String(addr).trim());
   if (!m) throw new Error('endereco S7 nao reconhecido: ' + addr);
   const db = +m[1], tipo = m[2], ofs = +m[3], n = m[4] == null ? null : +m[4];
   if (tipo === 'X') return { db, tipo, byte: ofs, bit: n || 0 };
@@ -65,6 +65,8 @@ class PlcSimulado {
       case 'X': return ((b[a.byte] >> a.bit) & 1) === 1;
       case 'BYTE': return a.n == null ? b[a.ofs] : Array.from(b.subarray(a.ofs, a.ofs + a.n));
       case 'INT': return b.readInt16BE(a.ofs);
+      case 'WORD': return b.readUInt16BE(a.ofs);
+      case 'DINT': return b.readInt32BE(a.ofs);
       case 'REAL': {
         if (a.n == null) return b.readFloatBE(a.ofs);
         const v = []; for (let i = 0; i < a.n; i++) v.push(b.readFloatBE(a.ofs + 4 * i)); return v;
@@ -82,6 +84,8 @@ class PlcSimulado {
       case 'X': { const bit = a.bit; b[a.byte] = valor ? (b[a.byte] | (1 << bit)) : (b[a.byte] & ~(1 << bit)); return; }
       case 'BYTE': { const v = flat(valor); const cap = a.n == null ? 1 : a.n; for (let i = 0; i < Math.min(v.length, cap); i++) b[a.ofs + i] = (+v[i]) & 0xff; return; }
       case 'INT': b.writeInt16BE(Math.round(+valor), a.ofs); return;
+      case 'WORD': b.writeUInt16BE(Math.round(+valor) & 0xFFFF, a.ofs); return;
+      case 'DINT': b.writeInt32BE(Math.round(+valor), a.ofs); return;
       case 'REAL': { const v = flat(valor); const cap = a.n == null ? 1 : a.n; for (let i = 0; i < Math.min(v.length, cap); i++) b.writeFloatBE(+v[i] || 0, a.ofs + 4 * i); return; }
       case 'S': { const s = String(valor).slice(0, a.n); b[a.ofs] = a.n; b[a.ofs + 1] = s.length; b.write(s, a.ofs + 2, 'latin1'); return; }
     }

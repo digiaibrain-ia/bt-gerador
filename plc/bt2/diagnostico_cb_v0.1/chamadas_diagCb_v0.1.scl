@@ -1,0 +1,43 @@
+// ============================================================================
+// chamadas_diagCb_v0.1 (01/12/2026) - RASCUNHO, nao compilado. DUAS chamadas por banco no OB1 (mesma instancia):
+//   (A) "ANTES"  = no INICIO do OB1, antes de db3005i_BC56_ComEt200 (fb101) e de db3004i_BC56_SetupChaves (fb100);
+//   (B) "DEPOIS" = no FIM, depois do fb100.
+// Instancias a criar: "db3010i_BC56_DiagCb" (DB3010) e "db3110i_BC400_DiagCb" (DB3110) - confira no TIA se esses numeros estao livres; se nao, use outros.
+// POSICAO NO OB1 (confirmada com o projeto em campo, 02/12/2026): o FB101 de cada banco esta nas networks 1 a 4 do OB1; o FB100 de cada banco esta DENTRO do
+// fc100_cardBancoCargas_BT2 (Network 5 do OB1). Entao:
+//   (A) ANTES  = no INICIO do OB1, antes da primeira chamada de fb101_ComEt200 (BC56 e BC400);
+//   (B) DEPOIS = no OB1, na Network 6, logo DEPOIS da chamada do FC100 (que ja executou os dois fb100). NAO colocar o DEPOIS antes do FC100 e nao editar o FC100.
+// Ordem por ciclo: A -> fb101 (BC56, BC400) -> FC100 { fb100 BC56, fb100 BC400 } -> B.
+// ============================================================================
+
+// ---------- BC56 -- (A) ANTES ----------
+"db3010i_BC56_DiagCb"(Depois := FALSE,
+    LigarBanco := "db3000_BC56_Chaves".cbBanco.ligar, SeletoraAuto := "db3000_BC56_Chaves".sbBanco.seletoraAuto, ComOk := "db3000_BC56_Chaves".sbBanco.comEt200Ok,
+    ChaveSel := "db3000_BC56_Chaves".setup.chaveSel,
+    CbLigar := "db3000_BC56_Chaves".cb.ligar, SbLigada := "db3000_BC56_Chaves".sb.ligada, Habilitada := "db3000_BC56_Chaves".setup.habilitada,
+    FalhaRetorno := "db3000_BC56_Chaves".sbRet.falhaRetorno, ContatorColado := "db3000_BC56_Chaves".sbRet.contatorColado);
+
+//   ... aqui ficam as chamadas ja existentes: "db3005i_BC56_ComEt200"(...);  "db3004i_BC56_SetupChaves"(...);
+
+// ---------- BC56 -- (B) DEPOIS ----------
+"db3010i_BC56_DiagCb"(Depois := TRUE,
+    LigarBanco := "db3000_BC56_Chaves".cbBanco.ligar, SeletoraAuto := "db3000_BC56_Chaves".sbBanco.seletoraAuto, ComOk := "db3000_BC56_Chaves".sbBanco.comEt200Ok,
+    ChaveSel := "db3000_BC56_Chaves".setup.chaveSel,
+    CbLigar := "db3000_BC56_Chaves".cb.ligar, SbLigada := "db3000_BC56_Chaves".sb.ligada, Habilitada := "db3000_BC56_Chaves".setup.habilitada,
+    FalhaRetorno := "db3000_BC56_Chaves".sbRet.falhaRetorno, ContatorColado := "db3000_BC56_Chaves".sbRet.contatorColado);
+
+// ---------- BC400 -- (A) ANTES ----------
+"db3110i_BC400_DiagCb"(Depois := FALSE,
+    LigarBanco := "db3100_BC400_Chaves".cbBanco.ligar, SeletoraAuto := "db3100_BC400_Chaves".sbBanco.seletoraAuto, ComOk := "db3100_BC400_Chaves".sbBanco.comEt200Ok,
+    ChaveSel := "db3100_BC400_Chaves".setup.chaveSel,
+    CbLigar := "db3100_BC400_Chaves".cb.ligar, SbLigada := "db3100_BC400_Chaves".sb.ligada, Habilitada := "db3100_BC400_Chaves".setup.habilitada,
+    FalhaRetorno := "db3100_BC400_Chaves".sbRet.falhaRetorno, ContatorColado := "db3100_BC400_Chaves".sbRet.contatorColado);
+
+//   ... aqui ficam as chamadas ja existentes do BC400 (fb101 e fb100).
+
+// ---------- BC400 -- (B) DEPOIS ----------
+"db3110i_BC400_DiagCb"(Depois := TRUE,
+    LigarBanco := "db3100_BC400_Chaves".cbBanco.ligar, SeletoraAuto := "db3100_BC400_Chaves".sbBanco.seletoraAuto, ComOk := "db3100_BC400_Chaves".sbBanco.comEt200Ok,
+    ChaveSel := "db3100_BC400_Chaves".setup.chaveSel,
+    CbLigar := "db3100_BC400_Chaves".cb.ligar, SbLigada := "db3100_BC400_Chaves".sb.ligada, Habilitada := "db3100_BC400_Chaves".setup.habilitada,
+    FalhaRetorno := "db3100_BC400_Chaves".sbRet.falhaRetorno, ContatorColado := "db3100_BC400_Chaves".sbRet.contatorColado);

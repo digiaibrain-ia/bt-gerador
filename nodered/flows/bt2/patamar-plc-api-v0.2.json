@@ -1,0 +1,690 @@
+[
+    {
+        "id": "pat_tab",
+        "type": "tab",
+        "label": "Patamar PLC (API) v0.2",
+        "disabled": false,
+        "env": [
+            {
+                "name": "CONF_JANELA_MS",
+                "value": "2000",
+                "type": "num"
+            },
+            {
+                "name": "REESCREVE_APOS_MS",
+                "value": "800",
+                "type": "num"
+            },
+            {
+                "name": "REESCREVE_MAX",
+                "value": "2",
+                "type": "num"
+            }
+        ],
+        "info": "v0.2 (02/12/2026; v0.1 dizia FB106 por erro de numeracao) - API do Patamar conduzido pelo PLC (FB108). GET /api/patamar/{56,400}; POST .../pedido, .../aplicar, .../rearma. Le/grava a interface udt_patamarIf (DB3008 BC56, DB3108 BC400). ativo=FALSE e o padrao no PLC: instalar nao muda nada. Gerado por nodered/gerador/gerar_patamar_api_v0.2.py."
+    },
+    {
+        "id": "pat_ep56",
+        "type": "s7 endpoint",
+        "transport": "iso-on-tcp",
+        "address": "${PLC_IP}",
+        "port": "102",
+        "rack": "0",
+        "slot": "1",
+        "localtsaphi": "01",
+        "localtsaplo": "00",
+        "remotetsaphi": "01",
+        "remotetsaplo": "00",
+        "connmode": "rack-slot",
+        "adapter": "",
+        "busaddr": "2",
+        "cycletime": "200",
+        "timeout": "2000",
+        "name": "PLC de Ensaio (1515) - Patamar BC56",
+        "vartable": [
+            {
+                "name": "P56_ativo",
+                "addr": "DB3008,X0.0"
+            },
+            {
+                "name": "P56_modo",
+                "addr": "DB3008,INT2"
+            },
+            {
+                "name": "P56_selecao",
+                "addr": "DB3008,WORD4"
+            },
+            {
+                "name": "P56_selId",
+                "addr": "DB3008,WORD6"
+            },
+            {
+                "name": "P56_aplicarId",
+                "addr": "DB3008,WORD8"
+            },
+            {
+                "name": "P56_rearmaId",
+                "addr": "DB3008,WORD10"
+            },
+            {
+                "name": "P56_grupo",
+                "addr": "DB3008,INT12"
+            },
+            {
+                "name": "P56_espacoMs",
+                "addr": "DB3008,DINT14"
+            },
+            {
+                "name": "P56_confMs",
+                "addr": "DB3008,DINT18"
+            },
+            {
+                "name": "P56_histMs",
+                "addr": "DB3008,DINT22"
+            },
+            {
+                "name": "P56_kwPassoMax",
+                "addr": "DB3008,REAL26"
+            },
+            {
+                "name": "P56_kwTotalMax",
+                "addr": "DB3008,REAL30"
+            },
+            {
+                "name": "P56_respAplicarId",
+                "addr": "DB3008,WORD34"
+            },
+            {
+                "name": "P56_estado",
+                "addr": "DB3008,INT36"
+            },
+            {
+                "name": "P56_motivo",
+                "addr": "DB3008,INT38"
+            },
+            {
+                "name": "P56_passo",
+                "addr": "DB3008,INT40"
+            },
+            {
+                "name": "P56_planoMask",
+                "addr": "DB3008,WORD42"
+            },
+            {
+                "name": "P56_aplicadaMask",
+                "addr": "DB3008,WORD44"
+            },
+            {
+                "name": "P56_confirmadaMask",
+                "addr": "DB3008,WORD46"
+            },
+            {
+                "name": "P56_pendenteMask",
+                "addr": "DB3008,WORD48"
+            },
+            {
+                "name": "P56_bloqueadaMask",
+                "addr": "DB3008,WORD50"
+            },
+            {
+                "name": "P56_falhaMask",
+                "addr": "DB3008,WORD52"
+            },
+            {
+                "name": "P56_kwPlano",
+                "addr": "DB3008,REAL54"
+            },
+            {
+                "name": "P56_kwAplicado",
+                "addr": "DB3008,REAL58"
+            },
+            {
+                "name": "P56_kwDiferenca",
+                "addr": "DB3008,REAL62"
+            },
+            {
+                "name": "P56_vida",
+                "addr": "DB3008,WORD66"
+            }
+        ],
+        "info": "Interface do Patamar do BC56 (DB3008). Uma conexao por banco: se o DB de um banco nao existir no PLC, o outro continua lendo."
+    },
+    {
+        "id": "pat_ep400",
+        "type": "s7 endpoint",
+        "transport": "iso-on-tcp",
+        "address": "${PLC_IP}",
+        "port": "102",
+        "rack": "0",
+        "slot": "1",
+        "localtsaphi": "01",
+        "localtsaplo": "00",
+        "remotetsaphi": "01",
+        "remotetsaplo": "00",
+        "connmode": "rack-slot",
+        "adapter": "",
+        "busaddr": "2",
+        "cycletime": "200",
+        "timeout": "2000",
+        "name": "PLC de Ensaio (1515) - Patamar BC400",
+        "vartable": [
+            {
+                "name": "P400_ativo",
+                "addr": "DB3108,X0.0"
+            },
+            {
+                "name": "P400_modo",
+                "addr": "DB3108,INT2"
+            },
+            {
+                "name": "P400_selecao",
+                "addr": "DB3108,WORD4"
+            },
+            {
+                "name": "P400_selId",
+                "addr": "DB3108,WORD6"
+            },
+            {
+                "name": "P400_aplicarId",
+                "addr": "DB3108,WORD8"
+            },
+            {
+                "name": "P400_rearmaId",
+                "addr": "DB3108,WORD10"
+            },
+            {
+                "name": "P400_grupo",
+                "addr": "DB3108,INT12"
+            },
+            {
+                "name": "P400_espacoMs",
+                "addr": "DB3108,DINT14"
+            },
+            {
+                "name": "P400_confMs",
+                "addr": "DB3108,DINT18"
+            },
+            {
+                "name": "P400_histMs",
+                "addr": "DB3108,DINT22"
+            },
+            {
+                "name": "P400_kwPassoMax",
+                "addr": "DB3108,REAL26"
+            },
+            {
+                "name": "P400_kwTotalMax",
+                "addr": "DB3108,REAL30"
+            },
+            {
+                "name": "P400_respAplicarId",
+                "addr": "DB3108,WORD34"
+            },
+            {
+                "name": "P400_estado",
+                "addr": "DB3108,INT36"
+            },
+            {
+                "name": "P400_motivo",
+                "addr": "DB3108,INT38"
+            },
+            {
+                "name": "P400_passo",
+                "addr": "DB3108,INT40"
+            },
+            {
+                "name": "P400_planoMask",
+                "addr": "DB3108,WORD42"
+            },
+            {
+                "name": "P400_aplicadaMask",
+                "addr": "DB3108,WORD44"
+            },
+            {
+                "name": "P400_confirmadaMask",
+                "addr": "DB3108,WORD46"
+            },
+            {
+                "name": "P400_pendenteMask",
+                "addr": "DB3108,WORD48"
+            },
+            {
+                "name": "P400_bloqueadaMask",
+                "addr": "DB3108,WORD50"
+            },
+            {
+                "name": "P400_falhaMask",
+                "addr": "DB3108,WORD52"
+            },
+            {
+                "name": "P400_kwPlano",
+                "addr": "DB3108,REAL54"
+            },
+            {
+                "name": "P400_kwAplicado",
+                "addr": "DB3108,REAL58"
+            },
+            {
+                "name": "P400_kwDiferenca",
+                "addr": "DB3108,REAL62"
+            },
+            {
+                "name": "P400_vida",
+                "addr": "DB3108,WORD66"
+            }
+        ],
+        "info": "Interface do Patamar do BC400 (DB3108). Uma conexao por banco: se o DB de um banco nao existir no PLC, o outro continua lendo."
+    },
+    {
+        "id": "pat_out",
+        "type": "http response",
+        "z": "pat_tab",
+        "name": "HTTP response",
+        "statusCode": "",
+        "headers": {
+            "Content-Type": "application/json"
+        },
+        "x": 1500,
+        "y": 300
+    },
+    {
+        "id": "pat_get",
+        "type": "function",
+        "z": "pat_tab",
+        "name": "GET patamar (cache da leitura ciclica)",
+        "func": "// GET /api/patamar/:banco - responde do cache da leitura ciclica\nconst banco = String(msg.req.params.banco);\nmsg.headers = { 'Content-Type': 'application/json' };\nif (banco !== '56' && banco !== '400') { msg.statusCode = 404; msg.payload = { ok: false, erro: 'banco desconhecido (use 56 ou 400)' }; return msg; }\nconst live = (flow.get('pat_live') || {})[banco], ts = flow.get('pat_live_ts_' + banco) || 0, idade = ts ? Date.now() - ts : null;\nif (!live || idade === null || idade > 2500) { msg.statusCode = 503; msg.payload = { ok: false, erro: 'PLC sem leitura recente do Patamar (DB de interface) - ' + (idade === null ? 'nenhuma leitura desde o deploy' : 'ha ' + Math.round(idade / 1000) + ' s') + '; confira rede/PLC e se o DB' + (banco === '56' ? '3008' : '3108') + ' existe', idadeMs: idade }; return msg; }\nconst arr = m => { const a = []; for (let i = 1; i <= 16; i++) if (((m >> (i - 1)) & 1) === 1) a.push(i); return a; };\nconst EST = ['ocioso', 'executando', 'aguarda-aplicar', 'bloqueado', 'falha', 'desativado'], MOT = ['', 'intertravamento', 'sem-retorno', 'passo-excede-limite', 'total-excede-limite', 'aguardando-histerese'];\nconst r2 = x => (typeof x === 'number' && isFinite(x)) ? Math.round(x * 100) / 100 : null;\nmsg.statusCode = 200;\nmsg.payload = { ok: true, banco, ativo: live.ativo === true, modo: live.modo === 1 ? 'auto' : 'manual', selecao: arr(live.selecao), selId: live.selId, aplicarId: live.aplicarId, respAplicarId: live.respAplicarId, rearmaId: live.rearmaId,\n  params: { grupo: live.grupo, espacoMs: live.espacoMs, confMs: live.confMs, histMs: live.histMs, kwPassoMax: r2(live.kwPassoMax), kwTotalMax: r2(live.kwTotalMax) },\n  estado: live.estado, estadoTxt: EST[live.estado] || '?', motivo: live.motivo, motivoTxt: MOT[live.motivo] || '', passo: live.passo,\n  plano: arr(live.planoMask), aplicada: arr(live.aplicadaMask), confirmada: arr(live.confirmadaMask), pendente: arr(live.pendenteMask), bloqueada: arr(live.bloqueadaMask), falha: arr(live.falhaMask),\n  kw: { plano: r2(live.kwPlano), aplicado: r2(live.kwAplicado), diferenca: r2(live.kwDiferenca) }, vida: live.vida, lidoEm: new Date(ts).toISOString() };\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "wires": [
+            [
+                "pat_out"
+            ]
+        ],
+        "x": 420,
+        "y": 80
+    },
+    {
+        "id": "pat_in_get",
+        "type": "http in",
+        "z": "pat_tab",
+        "name": "GET /api/patamar/:banco",
+        "url": "/api/patamar/:banco",
+        "method": "get",
+        "upload": false,
+        "wires": [
+            [
+                "pat_get"
+            ]
+        ],
+        "x": 150,
+        "y": 80
+    },
+    {
+        "id": "pat_valida",
+        "type": "function",
+        "z": "pat_tab",
+        "name": "valida e abre o pedido (um por vez)",
+        "func": "// POST /api/patamar/:banco/(pedido|aplicar|rearma): valida, monta as escritas e abre o pedido (um por vez)\nconst banco = String(msg.req.params.banco);\nconst rota = String(msg.req.path || msg.req.url || '').replace(/\\?.*$/, '').split('/').filter(Boolean).pop();\nconst falha = (t, code, extra) => { msg.statusCode = code || 400; msg.payload = Object.assign({ ok: false, erro: t }, extra || {}); msg.headers = { 'Content-Type': 'application/json' }; return [null, msg]; };\nif (banco !== '56' && banco !== '400') return falha('banco desconhecido (use 56 ou 400)', 404);\nconst live = (flow.get('pat_live') || {})[banco], ts = flow.get('pat_live_ts_' + banco) || 0;\nif (!live || Date.now() - ts > 2500) return falha('PLC sem leitura recente do Patamar (DB' + (banco === '56' ? '3008' : '3108') + ')', 503);\nconst ocu = flow.get('pat_ocupado'); if (ocu && Date.now() - ocu.ts < 7000) return falha('outro pedido do Patamar esta em andamento: tente de novo', 429);\nconst b = msg.payload || {}, writes = [], esp = {}, N = 13;\nconst W = (campo, valor) => { writes.push({ variable: 'P' + banco + '_' + campo, payload: valor }); esp[campo] = valor; };\nconst inteiro = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;\nconst real = v => typeof v === 'number' && isFinite(v) && v >= 0 && v <= 100000;\nif (rota === 'pedido') {\n  if (typeof b !== 'object' || Array.isArray(b)) return falha('corpo deve ser um objeto JSON');\n  if (b.grupo !== undefined) { if (!inteiro(b.grupo, 1, 8)) return falha('grupo deve ser inteiro de 1 a 8'); W('grupo', b.grupo); }\n  if (b.espacoMs !== undefined) { if (!inteiro(b.espacoMs, 0, 60000)) return falha('espacoMs deve ser inteiro de 0 a 60000'); W('espacoMs', b.espacoMs); }\n  if (b.confMs !== undefined) { if (!inteiro(b.confMs, 500, 30000)) return falha('confMs deve ser inteiro de 500 a 30000'); W('confMs', b.confMs); }\n  if (b.histMs !== undefined) { if (!inteiro(b.histMs, 0, 60000)) return falha('histMs deve ser inteiro de 0 a 60000'); W('histMs', b.histMs); }\n  if (b.kwPassoMax !== undefined) { if (!real(b.kwPassoMax)) return falha('kwPassoMax deve ser numero >= 0'); W('kwPassoMax', b.kwPassoMax); }\n  if (b.kwTotalMax !== undefined) { if (!real(b.kwTotalMax)) return falha('kwTotalMax deve ser numero >= 0'); W('kwTotalMax', b.kwTotalMax); }\n  if (b.selecao !== undefined) {\n    if (!Array.isArray(b.selecao) || b.selecao.some(i => !inteiro(i, 1, N)) || new Set(b.selecao).size !== b.selecao.length) return falha('selecao deve ser lista de indices inteiros de 1 a ' + N + ', sem repetir');\n    W('selecao', b.selecao.reduce((m, i) => m | (1 << (i - 1)), 0)); W('selId', ((live.selId || 0) + 1) & 0xFFFF);\n  }\n  if (b.modo !== undefined) { const m = (b.modo === 'auto' || b.modo === 1) ? 1 : (b.modo === 'manual' || b.modo === 0) ? 0 : null; if (m === null) return falha(\"modo deve ser 'manual' ou 'auto'\"); W('modo', m); }\n  if (b.ativo !== undefined) { if (typeof b.ativo !== 'boolean') return falha('ativo deve ser true/false'); W('ativo', b.ativo); }   // ultimo: so passa a valer depois do resto\n  if (!writes.length) return falha('informe ao menos um campo: ativo, modo, selecao, grupo, espacoMs, confMs, histMs, kwPassoMax, kwTotalMax');\n} else if (rota === 'aplicar') {\n  if (live.ativo !== true) return falha('o Patamar do PLC esta desativado (ativo=false): ative antes de aplicar', 409, { codigo: 'PATAMAR_DESATIVADO' });\n  const novo = ((live.aplicarId || 0) + 1) & 0xFFFF; W('aplicarId', novo); esp.respAplicarId = novo;     // confirma pelo ECO do PLC\n} else if (rota === 'rearma') {\n  W('rearmaId', ((live.rearmaId || 0) + 1) & 0xFFFF);\n} else return falha('rota desconhecida', 404);\nconst reqId = Date.now() + '_' + Math.random().toString(36).slice(2, 8);\nconst cache = flow.get('pat_req_cache') || {}; cache[reqId] = { req: msg.req, res: msg.res }; flow.set('pat_req_cache', cache);\nflow.set('pat_ocupado', { ts: Date.now(), reqId });\nflow.set('pat_ctx', { reqId, banco, rota, writes, esp, t0: Date.now(), tUlt: Date.now(), reesc: 0, lerAgora: false });\nreturn [{ _reqId: reqId, payload: null }, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "wires": [
+            [
+                "pat_escreve"
+            ],
+            [
+                "pat_out"
+            ]
+        ],
+        "x": 420,
+        "y": 240
+    },
+    {
+        "id": "pat_in_pedido",
+        "type": "http in",
+        "z": "pat_tab",
+        "name": "POST /api/patamar/:banco/pedido",
+        "url": "/api/patamar/:banco/pedido",
+        "method": "post",
+        "upload": false,
+        "wires": [
+            [
+                "pat_valida"
+            ]
+        ],
+        "x": 150,
+        "y": 200
+    },
+    {
+        "id": "pat_in_aplicar",
+        "type": "http in",
+        "z": "pat_tab",
+        "name": "POST /api/patamar/:banco/aplicar",
+        "url": "/api/patamar/:banco/aplicar",
+        "method": "post",
+        "upload": false,
+        "wires": [
+            [
+                "pat_valida"
+            ]
+        ],
+        "x": 150,
+        "y": 250
+    },
+    {
+        "id": "pat_in_rearma",
+        "type": "http in",
+        "z": "pat_tab",
+        "name": "POST /api/patamar/:banco/rearma",
+        "url": "/api/patamar/:banco/rearma",
+        "method": "post",
+        "upload": false,
+        "wires": [
+            [
+                "pat_valida"
+            ]
+        ],
+        "x": 150,
+        "y": 300
+    },
+    {
+        "id": "pat_escreve",
+        "type": "function",
+        "z": "pat_tab",
+        "name": "escreve (pedido ou reescrita)",
+        "func": "// escreve as variaveis do pedido (ou so as que faltam, na reescrita) no s7 out do banco e dispara a espera de 450 ms e o vigia\nconst ctx = flow.get('pat_ctx'); if (!ctx || ctx.reqId !== msg._reqId) return null;\nctx.tUlt = Date.now(); ctx.lerAgora = false; flow.set('pat_ctx', ctx);\nlet ws = ctx.writes; if (Array.isArray(msg._falta)) { const f = ws.filter(w => msg._falta.includes(w.variable)); if (f.length) ws = f; }\nws = ws.map(w => Object.assign({}, w, { _reqId: ctx.reqId }));\nreturn [ctx.banco === '56' ? ws : null, ctx.banco === '400' ? ws : null, { payload: null, _reqId: ctx.reqId }, msg._rew ? null : { payload: null, _reqId: ctx.reqId }];",
+        "outputs": 4,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "wires": [
+            [
+                "pat_s7w56"
+            ],
+            [
+                "pat_s7w400"
+            ],
+            [
+                "pat_delay450"
+            ],
+            [
+                "pat_delay_wd"
+            ]
+        ],
+        "x": 700,
+        "y": 240
+    },
+    {
+        "id": "pat_s7w56",
+        "type": "s7 out",
+        "z": "pat_tab",
+        "endpoint": "pat_ep56",
+        "variable": "",
+        "name": "escreve DB3008",
+        "wires": [],
+        "x": 980,
+        "y": 200
+    },
+    {
+        "id": "pat_s7r56",
+        "type": "s7 in",
+        "z": "pat_tab",
+        "endpoint": "pat_ep56",
+        "mode": "all",
+        "variable": "",
+        "diff": false,
+        "name": "le DB3008 (todas)",
+        "wires": [
+            [
+                "pat_confere",
+                "pat_cache56"
+            ]
+        ],
+        "x": 1260,
+        "y": 360
+    },
+    {
+        "id": "pat_cache56",
+        "type": "function",
+        "z": "pat_tab",
+        "name": "guarda leitura BC56 (cache + patamar_ativo)",
+        "func": "// tap da leitura ciclica: guarda o estado do banco e publica \"patamar_ativo_<banco>\" para os fluxos de chaves\nconst p = msg.payload || {}; const banco = '56';\nconst o = {}; for (const c of [\"ativo\", \"modo\", \"selecao\", \"selId\", \"aplicarId\", \"rearmaId\", \"grupo\", \"espacoMs\", \"confMs\", \"histMs\", \"kwPassoMax\", \"kwTotalMax\", \"respAplicarId\", \"estado\", \"motivo\", \"passo\", \"planoMask\", \"aplicadaMask\", \"confirmadaMask\", \"pendenteMask\", \"bloqueadaMask\", \"falhaMask\", \"kwPlano\", \"kwAplicado\", \"kwDiferenca\", \"vida\"]) o[c] = p['P' + banco + '_' + c];\nif (o.ativo === undefined) return null;\nconst live = flow.get('pat_live') || {}; live[banco] = o; flow.set('pat_live', live); flow.set('pat_live_ts_' + banco, Date.now());\nglobal.set('patamar_ativo_' + banco, { ativo: o.ativo === true, ts: Date.now() });\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "wires": [
+            []
+        ],
+        "x": 1500,
+        "y": 360
+    },
+    {
+        "id": "pat_s7w400",
+        "type": "s7 out",
+        "z": "pat_tab",
+        "endpoint": "pat_ep400",
+        "variable": "",
+        "name": "escreve DB3108",
+        "wires": [],
+        "x": 980,
+        "y": 280
+    },
+    {
+        "id": "pat_s7r400",
+        "type": "s7 in",
+        "z": "pat_tab",
+        "endpoint": "pat_ep400",
+        "mode": "all",
+        "variable": "",
+        "diff": false,
+        "name": "le DB3108 (todas)",
+        "wires": [
+            [
+                "pat_confere",
+                "pat_cache400"
+            ]
+        ],
+        "x": 1260,
+        "y": 440
+    },
+    {
+        "id": "pat_cache400",
+        "type": "function",
+        "z": "pat_tab",
+        "name": "guarda leitura BC400 (cache + patamar_ativo)",
+        "func": "// tap da leitura ciclica: guarda o estado do banco e publica \"patamar_ativo_<banco>\" para os fluxos de chaves\nconst p = msg.payload || {}; const banco = '400';\nconst o = {}; for (const c of [\"ativo\", \"modo\", \"selecao\", \"selId\", \"aplicarId\", \"rearmaId\", \"grupo\", \"espacoMs\", \"confMs\", \"histMs\", \"kwPassoMax\", \"kwTotalMax\", \"respAplicarId\", \"estado\", \"motivo\", \"passo\", \"planoMask\", \"aplicadaMask\", \"confirmadaMask\", \"pendenteMask\", \"bloqueadaMask\", \"falhaMask\", \"kwPlano\", \"kwAplicado\", \"kwDiferenca\", \"vida\"]) o[c] = p['P' + banco + '_' + c];\nif (o.ativo === undefined) return null;\nconst live = flow.get('pat_live') || {}; live[banco] = o; flow.set('pat_live', live); flow.set('pat_live_ts_' + banco, Date.now());\nglobal.set('patamar_ativo_' + banco, { ativo: o.ativo === true, ts: Date.now() });\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "wires": [
+            []
+        ],
+        "x": 1500,
+        "y": 440
+    },
+    {
+        "id": "pat_delay450",
+        "type": "delay",
+        "z": "pat_tab",
+        "name": "espera 450 ms (> ciclo S7 200 ms)",
+        "pauseType": "delay",
+        "timeout": "450",
+        "timeoutUnits": "milliseconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "wires": [
+            [
+                "pat_le"
+            ]
+        ],
+        "x": 980,
+        "y": 360
+    },
+    {
+        "id": "pat_le",
+        "type": "function",
+        "z": "pat_tab",
+        "name": "pede a leitura de confirmacao",
+        "func": "// pede a leitura de confirmacao ao s7 in do banco\nconst ctx = flow.get('pat_ctx'); if (!ctx || ctx.reqId !== msg._reqId) return null;\nctx.lerAgora = true; flow.set('pat_ctx', ctx);\nreturn ctx.banco === '56' ? [msg, null] : [null, msg];",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "wires": [
+            [
+                "pat_s7r56"
+            ],
+            [
+                "pat_s7r400"
+            ]
+        ],
+        "x": 1220,
+        "y": 360
+    },
+    {
+        "id": "pat_confere",
+        "type": "function",
+        "z": "pat_tab",
+        "name": "confere leitura x pedido",
+        "func": "// confere a leitura de volta; reescreve (idempotente) se nao bateu em REESCREVE_APOS_MS; 504 se passar da janela\nconst ctx = flow.get('pat_ctx'); if (!ctx || !ctx.lerAgora) return null;\nconst p = msg.payload || {}; if (p['P' + ctx.banco + '_ativo'] === undefined) return null;     // leitura do outro banco\nctx.lerAgora = false; flow.set('pat_ctx', ctx);\nconst lido = c => p['P' + ctx.banco + '_' + c];\nconst falta = Object.keys(ctx.esp).filter(c => { const e = ctx.esp[c], l = lido(c); return (typeof e === 'number' && !Number.isInteger(e)) ? !(typeof l === 'number' && Math.abs(l - e) < 0.01) : l !== e; });\nconst JANELA = Number(env.get('CONF_JANELA_MS')) || 2000, APOS = Number(env.get('REESCREVE_APOS_MS')) || 800, MAX = (env.get('REESCREVE_MAX') === undefined || env.get('REESCREVE_MAX') === '') ? 2 : Number(env.get('REESCREVE_MAX'));\nconst fim = (cod, corpo) => { const cache = flow.get('pat_req_cache') || {}; const o = cache[ctx.reqId]; if (!o) return null; delete cache[ctx.reqId]; flow.set('pat_req_cache', cache); flow.set('pat_ctx', null); flow.set('pat_ocupado', null);\n  return [null, { req: o.req, res: o.res, statusCode: cod, payload: corpo, headers: { 'Content-Type': 'application/json' } }, null]; };\nif (!falta.length) { const r = { ok: true, banco: ctx.banco, rota: ctx.rota, ms: Date.now() - ctx.t0 }; if (ctx.reesc) r.reescritas = ctx.reesc; if (ctx.rota === 'aplicar') r.respAplicarId = lido('respAplicarId'); return fim(200, r); }\nconst dt = Date.now() - ctx.t0;\nif (dt < JANELA) {\n  if (ctx.reesc < MAX && Date.now() - ctx.tUlt >= APOS) { ctx.reesc++; flow.set('pat_ctx', ctx); return [{ _reqId: ctx.reqId, _rew: true, _falta: falta.map(c => 'P' + ctx.banco + '_' + c), payload: null }, null, null]; }\n  return [null, null, { _reqId: ctx.reqId, payload: null }];                  // tenta ler de novo em 200 ms\n}\nreturn fim(504, { ok: false, incerto: true, banco: ctx.banco, rota: ctx.rota, reescritas: ctx.reesc, erro: 'comando enviado, sem confirmacao do PLC em ' + JANELA + ' ms (nao conferiu: ' + falta.join(', ') + '): confira o estado antes de repetir' });",
+        "outputs": 3,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "wires": [
+            [
+                "pat_escreve"
+            ],
+            [
+                "pat_out"
+            ],
+            [
+                "pat_delay200"
+            ]
+        ],
+        "x": 1500,
+        "y": 480
+    },
+    {
+        "id": "pat_delay200",
+        "type": "delay",
+        "z": "pat_tab",
+        "name": "retenta a confirmacao em 200 ms",
+        "pauseType": "delay",
+        "timeout": "200",
+        "timeoutUnits": "milliseconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "wires": [
+            [
+                "pat_le"
+            ]
+        ],
+        "x": 1220,
+        "y": 480
+    },
+    {
+        "id": "pat_delay_wd",
+        "type": "delay",
+        "z": "pat_tab",
+        "name": "vigia 7 s",
+        "pauseType": "delay",
+        "timeout": "7000",
+        "timeoutUnits": "milliseconds",
+        "rate": "1",
+        "nbRateUnits": "1",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": false,
+        "allowrate": false,
+        "outputs": 1,
+        "wires": [
+            [
+                "pat_wd"
+            ]
+        ],
+        "x": 980,
+        "y": 420
+    },
+    {
+        "id": "pat_wd",
+        "type": "function",
+        "z": "pat_tab",
+        "name": "vigia: 503 de timeout",
+        "func": "// vigia: o pedido nao terminou em 7 s (sem leitura do PLC)\nconst ctx = flow.get('pat_ctx'); if (!ctx || ctx.reqId !== msg._reqId) return null;\nconst cache = flow.get('pat_req_cache') || {}; const o = cache[ctx.reqId]; if (!o) { flow.set('pat_ctx', null); flow.set('pat_ocupado', null); return null; }\ndelete cache[ctx.reqId]; flow.set('pat_req_cache', cache); flow.set('pat_ctx', null); flow.set('pat_ocupado', null);\nreturn { req: o.req, res: o.res, statusCode: 503, headers: { 'Content-Type': 'application/json' }, payload: { ok: false, erro: 'tempo esgotado aguardando o PLC (Patamar). Confira se o PLC esta online e se os DB3008/DB3108 existem.' } };",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "wires": [
+            [
+                "pat_out"
+            ]
+        ],
+        "x": 1220,
+        "y": 420
+    },
+    {
+        "id": "pat_catch",
+        "type": "catch",
+        "z": "pat_tab",
+        "name": "erro de escrita S7 -> 500",
+        "scope": null,
+        "uncaught": true,
+        "wires": [
+            [
+                "pat_resp500"
+            ]
+        ],
+        "x": 700,
+        "y": 560
+    },
+    {
+        "id": "pat_resp500",
+        "type": "function",
+        "z": "pat_tab",
+        "name": "resposta 500 (erro explicito)",
+        "func": "if (!msg._reqId) { node.warn('catch (sem requisicao): ' + (msg.error && msg.error.message)); return null; }\nconst ctx = flow.get('pat_ctx'); const cache = flow.get('pat_req_cache') || {}; const o = cache[msg._reqId]; if (!o) return null;\ndelete cache[msg._reqId]; flow.set('pat_req_cache', cache); if (ctx && ctx.reqId === msg._reqId) { flow.set('pat_ctx', null); flow.set('pat_ocupado', null); }\nreturn { req: o.req, res: o.res, statusCode: 500, headers: { 'Content-Type': 'application/json' }, payload: { ok: false, erro: 'erro interno: ' + (msg.error && msg.error.message ? msg.error.message : 'desconhecido') } };",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "wires": [
+            [
+                "pat_out"
+            ]
+        ],
+        "x": 980,
+        "y": 560
+    }
+]

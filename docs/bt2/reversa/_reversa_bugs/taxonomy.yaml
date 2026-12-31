@@ -1,0 +1,15 @@
+# Vocabulário controlado de area/module/feature (semeado à mão a partir de docs/bt2; o projeto não tem _reversa_sdd/architecture.md)
+area:
+  - bancada-bt2
+module:
+  - medidor-html
+  - fluxo-chaves-nodered
+  - plc-1515
+  - plc-et200
+  - fb-mae-virtual
+feature:
+  - patamar-guiado
+  - escalonador
+  - comando-em-lote
+  - abrir-todas
+  - confirmacao-fisica

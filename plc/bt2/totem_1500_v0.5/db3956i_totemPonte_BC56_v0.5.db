@@ -1,0 +1,12 @@
+DATA_BLOCK "db3956i_totemPonte_BC56"
+TITLE = db3956i_totemPonte_BC56 v0.5 (DB3956)
+{ S7_Optimized_Access := 'FALSE' }
+AUTHOR : 'Reginaldo Lobo'
+VERSION : 0.5
+NON_RETAIN
+//// DB de INSTANCIA do fb951_totemPonte para o banco BC56 (RASCUNHO v0.5, 19/12/2026, nao compilado no TIA). Importe DEPOIS do FB951.
+   "fb951_totemPonte"
+
+BEGIN
+
+END_DATA_BLOCK

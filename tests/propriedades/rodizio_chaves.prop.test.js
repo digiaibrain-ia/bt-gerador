@@ -10,7 +10,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fc = require('fast-check');
 const path = require('path');
-const R = require(process.env.RODIZIO_MODULO ? path.resolve(process.env.RODIZIO_MODULO) : path.join(__dirname, '../../dashboard/modulos-fonte/rodizio_chaves_v0.6.js'));
+const R = require(process.env.RODIZIO_MODULO ? path.resolve(process.env.RODIZIO_MODULO) : path.join(__dirname, '../../dashboard/modulos-fonte/rodizio_chaves_v0.7.js'));
 const cfg = { numRuns: +process.env.FC_RUNS || 400, seed: +process.env.FC_SEED || 20261119 };
 const arred = x => Math.round(x * 1000) / 1000;
 const kwBom = fc.constantFrom(0.5, 1, 2, 3, 4, 5, 10, 25, 50, 100);

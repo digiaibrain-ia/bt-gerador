@@ -1,7 +1,7 @@
 
 /* ===== JANELAS FLUTUANTES ARRASTÁVEIS (pela barra de título) ===== */
 (function(){
-  const pos=new Map(); // lembra onde o operador deixou cada janela
+  const pos=new Map([['dlgChHD',{l:483,t:6}]]); // lembra onde o operador deixou cada janela; v1.10.261: posição inicial de Habilitar/Desabilitar (medida pelo operador). Duplo clique no título apaga e volta ao centro
   const nativoModal=HTMLDialogElement.prototype.showModal;
   const nativoShow=HTMLDialogElement.prototype.show;
   const aplica=(d,p)=>{
@@ -150,10 +150,10 @@
   });
 })();
 
-/* ===== v1.9.33: POPUP "MODO DE OPERAÇÃO" (reúne tipo de ensaio, salvamento, gráfico e modo do Node-RED) ===== */
+/* ===== v1.9.33: POPUP "MODO DE OPERAÇÃO" (reúne tipo de ensaio, salvamento, gráfico e visão do operador) ===== */
 (function(){
-  // o seletor Manual/Automático do Node-RED sai da barra e vem pra cá (mesmos ids: a lógica existente continua valendo)
-  const seg=document.querySelector('#ensbar .ensseg');if(seg)$('mdNode').appendChild(seg);
+  // v1.10.261: o seletor 'Modo do ensaio' (Manual/Automático do Node-RED) saiu da tela; os ids e a lógica continuam no código, só escondidos
+  document.querySelectorAll('#ensbar .el,#ensbar .ensseg').forEach(x=>{x.hidden=true});
   const rotulo=()=>{
     const t=MODO==='carga'?'Livre':'Guiado';
     $('bModo').textContent='⚙ Modo: '+t+(MODO==='carga'?'':' · '+(PORPAT?'salva por patamar':salvarManual?'salva manual':'salva auto'))+(GRAF_MODO==='off'?' · sem gráfico':GRAF_MODO==='classico'?' · gráfico relógio':'');

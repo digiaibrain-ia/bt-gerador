@@ -1,0 +1,22 @@
+DATA_BLOCK "db3999_diagBit"
+TITLE = db3999_diagBit (DB3999) - SO BANCADA
+{ S7_Optimized_Access := 'FALSE' }
+AUTHOR : 'Reginaldo Lobo'
+VERSION : 0.1
+NON_RETAIN
+////====================================
+//// db3999_diagBit (DB3999) - DB de TESTE para medir a perda do 1o envio de um bit (03/12/2026, RASCUNHO, nao compilado no TIA)
+//// PARA QUE SERVE (leigo): 32 bits "livres" que NENHUM programa do 1515 le nem escreve. O fluxo diag-perda-bit-scratch-* do Node-RED liga e
+////             desliga esses bits e confere se chegaram. Se aqui NAO perde e no DB3000 (CbLigar) perde, a causa esta no programa do PLC;
+////             se aqui tambem perde, a causa esta na comunicacao S7 (Node-RED/driver/conexao).
+//// COMO USAR : 1) backup do TIA (regra do projeto); 2) importar este DB so no 1515 de BANCADA; 3) garantir PUT/GET habilitado (ja e assim
+////             para o DB3000); 4) NAO chamar em nenhum OB; 5) depois do teste, apagar o DB. Acesso otimizado DESLIGADO (offsets fixos).
+//// NUMERO    : DB3999 e PROVISORIO - confirmar contra a planilha de numeracao (Excel) antes de importar. Se mudar, gere de novo o fluxo:
+////             python3 nodered/gerador/gerar_diag_perda_bit_v0.1.py --db-scratch <numero>
+//// LIMITES   : nao testa o ET200 nem o FB101 (PUT/GET para o ET200). Mede so Node-RED -> 1515.
+////=====================================
+   VAR
+      bit : Array[0..31] of Bool;   // byte 0..3, bit 0..7: o fluxo chama de b<byte>_<bit> (X0.0 = b0_0 ... X3.7 = b3_7)
+   END_VAR
+BEGIN
+END_DATA_BLOCK
